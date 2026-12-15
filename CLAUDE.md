@@ -46,3 +46,4 @@ pnpm dev:mobile                       # Expo (cuando exista apps/mobile)
 ```
 - Migraciones SQL: `apps/server/supabase/migrations/` (nombre `AAAAMMDDHHMMSS_descripcion.sql`). Se prueban con PGlite en `supabase/migrations.test.ts` y se ejecutan en Supabase desde el SQL Editor, en orden. Nunca editar una migración ya ejecutada.
 - Variables del servidor: copiar `apps/server/.env.example` a `.env.local`. Nunca subir claves.
+- Base local del celular: el esquema está en `apps/mobile/src/db/schema.ts`. Si cambia, correr `pnpm --filter @numis/mobile db:generate` (crea la migración SQL y regenera `src/db/migrations/index.ts`) y subir ambos. Las pruebas de `src/repos` usan `node:sqlite` con el mismo driver de Drizzle que el celular.
