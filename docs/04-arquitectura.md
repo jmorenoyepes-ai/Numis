@@ -1,0 +1,140 @@
+# 04 · Arquitectura
+
+## Vista general
+
+```mermaid
+flowchart LR
+  subgraph Celular["📱 App móvil (Expo)"]
+    UI[Pantallas<br/>Expo Router] --> Repo[Repositorios<br/>Drizzle]
+    Repo --> DB[(SQLite local<br/>fuente de verdad<br/>para la UI)]
+    Sync[Motor de<br/>sincronización] --> DB
+    Auth[Sesión<br/>SecureStore]
+  end
+  subgraph Server["☁️ apps/server (Next.js en Vercel)"]
+    API[/api/v1/*<br/>Route Handlers + Zod/]
+    Web[Páginas web<br/>(Fase 7)]
+  end
+  subgraph Supabase["🗄️ Supabase"]
+    SA[Auth]
+    PG[(Postgres + RLS)]
+  end
+  Sync -- "push / pull (HTTPS + JWT)" --> API
+  Auth -- "login / refresh" --> SA
+  API --> PG
+  API --> SA
+  Web --> API
+```
+
+**Regla de oro:** la interfaz **solo lee y escribe en SQLite**. Nunca llama a la API directamente para mostrar datos. El motor de sincronización es el único que habla con el servidor, en segundo plano.
+
+## Stack
+
+| Capa | Tecnología | Por qué |
+|---|---|---|
+| Lenguaje | **TypeScript estricto** en todo | Contratos compartidos entre app y API |
+| Monorepo | **pnpm workspaces** + Turborepo | Un repo, tareas en paralelo y con caché |
+| Móvil | **Expo** (SDK estable más reciente) + **Expo Router** | Navegación por archivos, funciona en Expo Go |
+| BD local | **expo-sqlite** + **Drizzle ORM** | Migraciones tipadas; el mismo esquema se prueba en Node con `better-sqlite3` |
+| Estado UI | **Zustand** (estado de sesión, bloqueo, preferencias) + consultas reactivas de Drizzle (`useLiveQuery`) | Sin caché duplicada: SQLite ya es la fuente |
+| Formularios | react-hook-form + Zod | Validación compartida |
+| Gráficas | **Victory Native** (Skia) | Rápido, compatible con Expo |
+| Animación | Reanimated + Gesture Handler + expo-haptics | Interacciones a 60 fps |
+| Seguridad | expo-local-authentication, expo-secure-store | Huella/PIN del sistema y tokens cifrados |
+| Notificaciones | expo-notifications (solo **locales**) | Sin servidor de push |
+| Red | @react-native-community/netinfo | Detectar cuándo vuelve el internet |
+| API | **Next.js** (App Router, Route Handlers) | API ahora, web después, despliegue gratis en Vercel |
+| Validación | **Zod** (en `packages/shared`) | Un esquema valida en la app y en el servidor |
+| Base de datos | **Supabase Postgres** con RLS | Plan gratuito, autenticación incluida |
+| Autenticación | **Supabase Auth** (correo + contraseña) | Recuperación de contraseña incluida |
+| Pruebas | Vitest, Jest + RNTL, Maestro | Ver [14-pruebas](14-pruebas.md) |
+| CI | GitHub Actions | Gratis en repos públicos y privados (con límite) |
+| Builds | EAS Build (APK) | Plan gratuito |
+
+## Estructura del monorepo
+
+```
+numis/
+├── apps/
+│   ├── mobile/                  # Expo (SDK 58: las rutas viven en src/app)
+│   │   ├── src/
+│   │   │   ├── app/             # Rutas (Expo Router)
+│   │   │   │   ├── (auth)/      # bienvenida, registro, login, recuperar
+│   │   │   │   ├── (onboarding)/ # desbloqueo, categorías, saldo inicial
+│   │   │   │   ├── (app)/(tabs)/ # inicio, movimientos, reportes, metas
+│   │   │   │   ├── (app)/registro.tsx    # registro rápido (modal)
+│   │   │   │   ├── bolsillo/registro.tsx # modo bolsillo (sin desbloqueo)
+│   │   │   │   └── bloqueo.tsx
+│   │   │   ├── db/              # esquema Drizzle, migraciones, cliente
+│   │   │   ├── repos/           # transacciones.ts, bolsillos.ts… (única puerta a la BD)
+│   │   │   ├── sync/            # motor de sincronización
+│   │   │   ├── features/        # lógica por módulo (metas, reportes, presupuestos…)
+│   │   │   ├── ui/              # componentes del sistema de diseño
+│   │   │   ├── theme/           # tokens (colores, tipografía, espacios)
+│   │   │   ├── lib/             # auth, lock, notificaciones, formato de dinero
+│   │   │   └── stores/          # Zustand
+│   │   └── app.config.ts
+│   └── server/                  # Next.js
+│       ├── app/api/v1/          # endpoints
+│       ├── app/(web)/           # páginas web (Fase 7)
+│       ├── lib/                 # supabase admin, auth guard, errores
+│       └── supabase/migrations/ # SQL de Postgres (Supabase CLI)
+├── packages/
+│   └── shared/
+│       ├── src/schemas/         # Zod: entidades, payloads de sync, auth
+│       ├── src/money.ts         # formato y parseo de COP
+│       ├── src/calc/            # metas, reportes, disponible hoy, hormiga, recurrentes
+│       └── src/dates.ts         # semanas (lunes), rangos de periodo
+├── docs/                        # esta especificación
+├── .github/workflows/ci.yml
+├── CLAUDE.md
+└── README.md
+```
+
+## Capas dentro de la app
+
+```
+Pantalla (app/)  →  hook de feature (src/features)  →  repositorio (src/repos)  →  Drizzle/SQLite
+                                                       ↑
+                                       motor de sync (src/sync) ↔ API
+```
+- Las pantallas **no** usan Drizzle directamente: siempre pasan por un repositorio.
+- Cada repositorio, al escribir, pone `updated_at = ahora`, `sync_status = 'pending'` e incrementa `local_version` (ver [06-sincronizacion](06-sincronizacion.md)). Así ninguna pantalla puede "olvidar" marcar algo para sincronizar.
+- Los **cálculos** (saldos por SQL; metas, promedios, disponible hoy en `packages/shared/calc`) son funciones puras y probadas, y la web reutiliza las mismas.
+
+## Funciones y Expo Go
+
+El compañero de diseño usa **iPhone** y no puede instalar el APK; los builds de desarrollo para iOS requieren una cuenta de Apple paga. Por eso:
+
+| Función | Expo Go (iPhone y Android) | APK / dev build (Android) |
+|---|---|---|
+| SQLite, Drizzle, huella/PIN, SecureStore, notificaciones locales, gráficas, háptica | ✅ | ✅ |
+| Cifrado SQLCipher | ❌ (sin cifrar en desarrollo) | ✅ |
+| Acciones rápidas del ícono | ❌ | ✅ |
+| Widget de Android | ❌ | ✅ |
+| Reconocimiento de voz | ❌ | ✅ |
+
+Las funciones que requieren módulos nativos se envuelven con un chequeo (`isExpoGo` o `Platform.OS`) para que la app **nunca falle** en Expo Go; simplemente se ocultan.
+
+## Ambientes
+
+| Ambiente | Móvil | API | BD |
+|---|---|---|---|
+| Local | Expo Go / dev build | `next dev` en la red local | Proyecto Supabase **dev** (gratis) |
+| Producción | APK (EAS) | Vercel | Proyecto Supabase **prod** (gratis) |
+
+> El plan gratis de Supabase **pausa** proyectos con 7 días sin actividad. Se reactivan desde el panel; tenerlo en cuenta en pausas largas.
+
+Variables de entorno: ver plantillas `.env.example` en cada app (se crean en el Sprint 0). La `SUPABASE_SERVICE_ROLE_KEY` solo vive en `apps/server` y en Vercel, nunca en la app.
+
+## Decisiones de arquitectura (ADR)
+| # | Decisión | Alternativa descartada | Razón |
+|---|---|---|---|
+| ADR-01 | Next.js + TypeScript para la API | Express + JavaScript | Tipos compartidos y web incluida |
+| ADR-02 | Monorepo único | 3 repositorios | Cambios de contrato en un solo PR |
+| ADR-03 | Sincronización propia (push/pull) | PowerSync, ElectricSQL, WatermelonDB sync | Objetivo de aprendizaje; el dominio es simple (un usuario, sin colaboración) |
+| ADR-04 | Saldos y progreso de metas **calculados** | Guardar `balance` en bolsillos | Un campo de saldo editado en dos celulares se descuadra; una suma de movimientos no |
+| ADR-05 | Conflictos: gana la edición más reciente por registro | Fusión por campo, CRDT | Suficiente para un solo dueño de los datos; fácil de explicar |
+| ADR-06 | Auth con Supabase, datos por la API propia | Usar PostgREST de Supabase directo | Aprender a construir la API; control del contrato de sync |
+| ADR-07 | Dinero en enteros (pesos) | `NUMERIC`/`float` | Sin errores de redondeo; COP no usa centavos en la práctica |
+| ADR-08 | IDs UUID v7 generados en el cliente | IDs autoincrementales del servidor | Se puede crear sin internet; v7 es ordenable por tiempo |
+| ADR-09 | Notificaciones solo locales | Push con servidor | Funcionan offline y cuestan $ 0 |

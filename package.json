@@ -1,0 +1,19 @@
+{
+  "name": "numis",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev:mobile": "pnpm --filter @numis/mobile start",
+    "dev:server": "pnpm --filter @numis/server dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "turbo run lint typecheck test",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.14"
+  }
+}

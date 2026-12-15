@@ -1,0 +1,90 @@
+# 07 · Contrato de la API
+
+Base: `https://<proyecto>.vercel.app/api/v1` · JSON · HTTPS.
+Los esquemas de entrada y salida están en `packages/shared/src/schemas/` (Zod); esta página es el resumen. En el Sprint 0 se genera un `openapi.json` a partir de esos esquemas (con `zod-to-openapi`) para probar con Bruno o Postman.
+
+## Convenciones
+- **Autenticación:** `Authorization: Bearer <access_token de Supabase>`. El servidor lo verifica con Supabase y obtiene el `user_id`.
+- **Fechas:** ISO 8601 en UTC (`2026-12-15T17:05:00.000Z`); fechas de calendario `YYYY-MM-DD`.
+- **Dinero:** enteros en pesos.
+- **Errores:** siempre con esta forma:
+```json
+{ "error": { "code": "USERNAME_TAKEN", "message": "Ese usuario ya está pedido", "details": {} } }
+```
+| HTTP | `code` típicos |
+|---|---|
+| 400 | `VALIDATION_ERROR` |
+| 401 | `UNAUTHORIZED`, `INVALID_CREDENTIALS` |
+| 403 | `FORBIDDEN` |
+| 409 | `USERNAME_TAKEN`, `EMAIL_TAKEN` |
+| 429 | `RATE_LIMITED` |
+| 500 | `INTERNAL` |
+
+## Endpoints
+
+### Salud
+`GET /health` → `200 { "ok": true, "version": "1.0.0" }`
+
+### Autenticación
+| Método y ruta | Auth | Cuerpo / query | Respuesta |
+|---|---|---|---|
+| `GET /auth/username-available?u=juanito` | No | | `{ available: boolean }` |
+| `POST /auth/signup` | No | `{ email, username, password, displayName }` | `201 { session, profile }` |
+| `POST /auth/login` | No | `{ identifier, password }` (correo **o** usuario) | `200 { session, profile }` |
+| `POST /auth/recover` | No | `{ email }` | `202` siempre (no revela si el correo existe) |
+
+- `session` = `{ access_token, refresh_token, expires_at }`. La app llama `supabase.auth.setSession(session)` y desde ahí **supabase-js refresca el token solo**.
+- `signup` crea el usuario en Supabase Auth y la fila de `profiles` en una sola operación; si falla la segunda, borra la primera.
+- `login` con usuario: el servidor busca el correo por `username` (con la service role) e inicia sesión. Devuelve el mismo error para usuario inexistente o contraseña incorrecta.
+
+### Perfil
+| Método y ruta | Cuerpo | Respuesta |
+|---|---|---|
+| `GET /me` | | `{ profile }` |
+| `PATCH /me` | `{ displayName?, avatarColor?, prefs? }` | `{ profile }` |
+| `POST /me/password` | `{ currentPassword, newPassword }` | `204` |
+| `DELETE /me` | `{ confirmUsername }` | `204` — borra todos los datos y el usuario de Auth |
+
+> Las preferencias también viajan por el sync como parte de `profiles`; `PATCH /me` existe para la web.
+
+### Sincronización (ver [06-sincronizacion](06-sincronizacion.md))
+
+**`POST /sync/push`**
+```json
+{
+  "deviceId": "0193f0c2-…",
+  "changes": [
+    { "table": "transactions",
+      "row": { "id": "0193f0c3-…", "type": "expense", "amount": 3200,
+               "pocket_id": "…", "category_id": "…", "note": null,
+               "occurred_at": "2026-12-15T12:30:00.000Z", "source": "manual",
+               "created_at": "…", "updated_at": "…", "deleted_at": null } }
+  ]
+}
+```
+Máx. 200 cambios por petición. Respuesta `200`:
+```json
+{ "results": [
+  { "id": "0193f0c3-…", "status": "accepted", "serverVersion": 18422 },
+  { "id": "0193f0c4-…", "status": "conflict", "serverRow": { "…": "…" } },
+  { "id": "0193f0c5-…", "status": "invalid",  "reason": "amount debe ser > 0" }
+] }
+```
+
+**`GET /sync/pull?cursor=18000&limit=500`**
+```json
+{ "changes": [ { "table": "pockets", "row": { "…": "…", "server_version": 18001 } } ],
+  "nextCursor": 18422,
+  "hasMore": false }
+```
+Ordenado por `server_version` ascendente, incluye filas con `deleted_at`.
+
+### Exportación
+`GET /export.csv?from=2026-01-01&to=2026-12-31` → `text/csv` (lo usa la web; la app exporta localmente).
+
+### Para la web (Fase 7, se detallan al empezar esa fase)
+`GET/POST/PATCH/DELETE` sobre `/pockets`, `/categories`, `/goals`, `/transactions` y `GET /reports/summary?period=month&date=2026-12-01`. Escriben con las **mismas reglas** que el push (pasan `updated_at` del servidor), así lo que se edita en la web llega a la app por el pull.
+
+## Límites
+- `signup`, `login`, `recover`: además de los límites de Supabase, máx. 10 intentos por IP cada 10 min (en memoria o con Upstash gratis).
+- Tamaño máximo del cuerpo: 1 MB.

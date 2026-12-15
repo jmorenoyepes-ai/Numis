@@ -1,0 +1,72 @@
+# 11 · Roadmap
+
+No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se trabaja en **sprints de 1 semana**, cada uno con una demo funcionando al final. Cada fase termina en algo **usable**, no en "partes sueltas".
+
+> Regla SDD: **ninguna historia se programa sin que su especificación esté en `docs/` y aprobada por los dos.** Si al programar algo cambia, primero se actualiza el documento (en el mismo PR).
+
+| Fase | Sprints | Resultado al final |
+|---|---|---|
+| **0 · Cimientos** | S0 | Monorepo andando, app "hola mundo" en los dos celulares, API desplegada, CI verde |
+| **1 · MVP local** | S1–S3 | App usable **solo en el celular**: registro/login, bloqueo, bolsillos, categorías, registro rápido, lista, Inicio, tema |
+| **2 · Sincronización** | S4–S5 | Datos respaldados y en varios dispositivos |
+| **3 · Reportes y metas** | S6–S7 | Reportes día/semana/mes, metas con plan de ahorro |
+| **4 · Más rápido** | S8–S9 | Favoritos, acciones rápidas, modo bolsillo, widget, recordatorios, rachas |
+| **5 · Inteligencia financiera** | S10–S11 | Presupuestos, hormiga, disponible hoy, redondeo, recurrentes |
+| **6 · Entrega v1.0** | S12 | Exportar, eliminar cuenta, cifrado, pulido, **APK v1.0** |
+| **7 · Web** | S13–S15 | Panel web en Next |
+| **8 · Extras e IA** | S16+ | Voz, servidor MCP de Numis, asistente con RAG |
+
+## Fase 0 · Sprint 0 — Cimientos
+| Tarea | Quién |
+|---|---|
+| Crear el repo en GitHub, ramas protegidas, plantilla de PR, tablero de GitHub Projects con las historias | L |
+| Monorepo pnpm + Turborepo, `packages/shared` con Zod y Vitest | L |
+| `apps/server` (Next) con `/api/v1/health`, desplegado en Vercel | L |
+| Proyectos Supabase `dev` y `prod`, primera migración (tablas + RLS + trigger de versión) | L |
+| CI en GitHub Actions: lint, typecheck, pruebas | L |
+| `apps/mobile` con Expo Router, fuentes, **tokens de tema** (claro/oscuro), componentes base: `Button`, `Text`, `Card`, `Chip`, `AmountText`, `Sheet`, `Toast` | D |
+| Wireframes en alta (Figma gratis) de: registro rápido, Inicio, bloqueo y onboarding | D |
+| Probar Expo Go en iPhone y Android; primer APK de desarrollo con EAS | D + L |
+| **Juntos:** revisar y aprobar `05-modelo-de-datos` y `06-sincronizacion` | D + L |
+
+## Fase 1 · MVP local (S1–S3)
+- **S1:** esquema Drizzle + migraciones locales + repositorios (L) · pantallas de bienvenida, registro, login y recuperar (D) · endpoints `signup`, `login`, `username-available`, `recover` (L).
+- **S2:** sesión en SecureStore, bloqueo con huella/PIN y rebloqueo (L) · onboarding y pantalla de bloqueo (D) · bolsillos y categorías: repos (L) y pantallas (D).
+- **S3:** **registro rápido** con teclado propio (D, con háptica y aviso de deshacer) · lista de movimientos, editar/borrar, transferencias (D + L) · Inicio con saldos calculados (D) · tema claro/oscuro (D) · cálculos de saldo con pruebas (L).
+- **Demo:** anotar gastos en modo avión, ver saldo, cerrar y abrir con la huella.
+
+## Fase 2 · Sincronización (S4–S5)
+- `/sync/push` y `/sync/pull` con pruebas de integración (L).
+- Motor de sync en el celular: disparadores, mutex, reintentos, aplicar cambios (L).
+- Indicador de pendientes, pantalla de estado de sincronización, primer pull con progreso, cerrar sesión seguro (D).
+- Los **8 casos de prueba** de [06-sincronizacion](06-sincronizacion.md) en verde.
+- **Demo:** gasto en el Android sin internet → aparece en el iPhone al volver la red.
+
+## Fase 3 · Reportes y metas (S6–S7)
+- Cálculos de reportes y metas en `shared` con pruebas (L).
+- Pantallas de reportes con gráficas (D).
+- Metas: creación, aporte/retiro, plan, vencida/cumplida, celebración (D + L).
+- Notificaciones locales de metas (L).
+
+## Fase 4 · Más rápido (S8–S9)
+- Favoritos (D + L) · acciones rápidas del ícono (L) · modo bolsillo (L: ruta aislada, D: interfaz) · widget Android (L) · recordatorio diario y rachas (L + D) · ocultar contenido en segundo plano y ocultar montos (D).
+
+## Fase 5 · Inteligencia financiera (S10–S11)
+- Recurrentes con ids deterministas (L) · presupuestos y avisos (L + D) · hormiga (L + D) · disponible hoy (L + D) · redondeo (D + L).
+
+## Fase 6 · Entrega v1.0 (S12)
+- SQLCipher en el APK, exportar CSV, eliminar cuenta, cambiar contraseña, política de privacidad.
+- Pasada de `break-ui` en todas las pantallas, pruebas E2E con Maestro, revisión de accesibilidad.
+- **APK firmada v1.0** publicada como *Release* en GitHub.
+
+## Fase 7 · Web (S13–S15)
+- Endpoints REST para la web, login, panel de reportes (reutiliza `shared/calc`), gestión y exportar. Diseño web con la skill `design-taste-frontend`.
+
+## Fase 8 · Extras e IA (S16+)
+- Registro por voz con parser de expresiones colombianas.
+- Servidor **MCP de Numis** y asistente con **RAG** (ver [15-ia-y-aprendizaje](15-ia-y-aprendizaje.md)).
+
+## Ritual semanal
+- **Lunes (30 min):** planear el sprint. Mover historias a "Por hacer", dividir en tareas de máximo 1 día.
+- **Diario (10 min, por chat):** qué hice, qué haré, qué me bloquea.
+- **Viernes (45 min):** demo en los dos celulares + retro (qué funcionó, qué cambiar) + actualizar `docs/` si algo cambió.
