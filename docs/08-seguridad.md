@@ -17,7 +17,8 @@ flowchart TD
 ```
 
 ## Sesión
-- Supabase entrega `access_token` (corto) y `refresh_token`. Ambos se guardan en **`expo-secure-store`** (Keychain en iOS, Keystore en Android) mediante el adaptador de almacenamiento de supabase-js.
+- Supabase entrega `access_token` (corto) y `refresh_token`. Ambos se guardan en **`expo-secure-store`** (Keychain en iOS, Keystore en Android) mediante el adaptador de almacenamiento de supabase-js. Como SecureStore admite ~2 KB por valor, el adaptador (`src/lib/secure-storage.ts`) parte la sesión en trozos.
+- Saber quién inició sesión **no** depende de internet ni de los tokens: el id del usuario se guarda en `device_settings` y su perfil en SQLite (RF-AUTH-06).
 - Sin internet no se refresca nada y la app sigue funcionando; los tokens solo se necesitan para sincronizar.
 - La contraseña **nunca** se guarda en el dispositivo.
 
