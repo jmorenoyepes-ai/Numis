@@ -1,0 +1,118 @@
+import { z } from 'zod';
+import { id } from './entities';
+
+/** Error body returned by every endpoint (docs/07 › Convenciones). */
+export const apiErrorCode = z.enum([
+  'VALIDATION_ERROR',
+  'UNAUTHORIZED',
+  'INVALID_CREDENTIALS',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'USERNAME_TAKEN',
+  'EMAIL_TAKEN',
+  'RATE_LIMITED',
+  'INTERNAL',
+]);
+export type ApiErrorCode = z.infer<typeof apiErrorCode>;
+
+export const apiErrorSchema = z.object({
+  error: z.object({
+    code: apiErrorCode,
+    message: z.string(),
+    details: z.record(z.string(), z.unknown()).optional(),
+  }),
+});
+export type ApiError = z.infer<typeof apiErrorSchema>;
+
+export const healthResponseSchema = z.object({ ok: z.literal(true), version: z.string() });
+export type HealthResponse = z.infer<typeof healthResponseSchema>;
+
+// ── Auth (RF-AUTH-01..05) ────────────────────────────────────────────────
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9._]{3,20}$/, 'De 3 a 20 caracteres: letras, números, punto o guion bajo');
+
+export const passwordSchema = z
+  .string()
+  .min(8, 'Mínimo 8 caracteres')
+  .regex(/[A-Za-z]/, 'Debe tener al menos una letra')
+  .regex(/\d/, 'Debe tener al menos un número');
+
+export const signupRequestSchema = z.object({
+  email: z.email(),
+  username: usernameSchema,
+  password: passwordSchema,
+  displayName: z.string().trim().min(1).max(40),
+});
+export type SignupRequest = z.infer<typeof signupRequestSchema>;
+
+export const loginRequestSchema = z.object({
+  identifier: z.string().trim().min(1),
+  password: z.string().min(1),
+});
+export type LoginRequest = z.infer<typeof loginRequestSchema>;
+
+export const recoverRequestSchema = z.object({ email: z.email() });
+
+export const sessionSchema = z.object({
+  access_token: z.string(),
+  refresh_token: z.string(),
+  expires_at: z.int(),
+});
+export type Session = z.infer<typeof sessionSchema>;
+
+// ── Sync (docs/06) ───────────────────────────────────────────────────────
+
+/** Push/pull order respects foreign keys. */
+export const SYNC_TABLES = [
+  'profiles',
+  'pockets',
+  'categories',
+  'goals',
+  'recurring_rules',
+  'quick_templates',
+  'budgets',
+  'transactions',
+] as const;
+export const syncTable = z.enum(SYNC_TABLES);
+export type SyncTable = z.infer<typeof syncTable>;
+
+export const MAX_PUSH_CHANGES = 200;
+export const MAX_PULL_LIMIT = 500;
+
+/** Rows are validated per table on the server; here we only check the envelope. */
+export const syncChangeSchema = z.object({
+  table: syncTable,
+  row: z.record(z.string(), z.unknown()).and(z.object({ id })),
+});
+export type SyncChange = z.infer<typeof syncChangeSchema>;
+
+export const pushRequestSchema = z.object({
+  deviceId: id,
+  changes: z.array(syncChangeSchema).max(MAX_PUSH_CHANGES),
+});
+export type PushRequest = z.infer<typeof pushRequestSchema>;
+
+export const pushResultSchema = z.discriminatedUnion('status', [
+  z.object({ id, status: z.literal('accepted'), serverVersion: z.int() }),
+  z.object({ id, status: z.literal('conflict'), serverRow: z.record(z.string(), z.unknown()) }),
+  z.object({ id, status: z.literal('invalid'), reason: z.string() }),
+]);
+export type PushResult = z.infer<typeof pushResultSchema>;
+
+export const pushResponseSchema = z.object({ results: z.array(pushResultSchema) });
+
+export const pullQuerySchema = z.object({
+  cursor: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(MAX_PULL_LIMIT).default(MAX_PULL_LIMIT),
+});
+
+export const pullResponseSchema = z.object({
+  changes: z.array(syncChangeSchema),
+  nextCursor: z.int(),
+  hasMore: z.boolean(),
+});
+export type PullResponse = z.infer<typeof pullResponseSchema>;
