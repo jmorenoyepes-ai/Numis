@@ -70,7 +70,7 @@ Respeta el tamaño de letra del sistema hasta 130 % (`maxFontSizeMultiplier={1.3
 - Escala de **4 pt**: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 - Márgenes de pantalla: 20. Separación entre tarjetas: 12.
 - Radios: chips `999` · botones `14` · tarjetas `20` · hojas `28` (arriba).
-- Sombras mínimas; la profundidad se logra con `surface` vs `bg`.
+- Sombras mínimas; la profundidad se logra con `surface` vs `bg` y superficies tipo vidrio (`expo-glass-effect` en iOS con respaldo translúcido `glassSurface` + borde `glassBorder` en Android para mantener consistencia visual entre plataformas).
 - **Íconos:** Phosphor (`phosphor-react-native`), estilo *duotone* para categorías y *regular* para la interfaz.
 - Objetivos táctiles ≥ 44 × 44. Teclas del teclado numérico: 64 de alto.
 
