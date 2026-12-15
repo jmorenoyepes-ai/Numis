@@ -64,6 +64,26 @@ export const sessionSchema = z.object({
 });
 export type Session = z.infer<typeof sessionSchema>;
 
+/** Row of `profiles` (docs/05). `id` is the Supabase Auth user id. */
+export const profileSchema = z.object({
+  id: z.uuid(),
+  username: usernameSchema,
+  display_name: z.string().min(1).max(40),
+  avatar_color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  prefs: z.record(z.string(), z.unknown()),
+  created_at: z.string(),
+  updated_at: z.string(),
+  server_version: z.int(),
+});
+export type Profile = z.infer<typeof profileSchema>;
+
+/** Response of signup and login (docs/07 › Autenticación). */
+export const authResponseSchema = z.object({ session: sessionSchema, profile: profileSchema });
+export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+export const usernameAvailableResponseSchema = z.object({ available: z.boolean() });
+export type UsernameAvailableResponse = z.infer<typeof usernameAvailableResponseSchema>;
+
 // ── Sync (docs/06) ───────────────────────────────────────────────────────
 
 /** Push/pull order respects foreign keys. */

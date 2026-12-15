@@ -1,0 +1,25 @@
+import type { Profile, Session } from '@numis/shared';
+
+/**
+ * What the auth endpoints need from Supabase. The real implementation lives in
+ * `supabase-backend.ts`; tests use an in-memory fake, so the rules can be tested
+ * without a database.
+ */
+export interface AuthBackend {
+  findProfileByUsername(username: string): Promise<Profile | null>;
+  getProfile(userId: string): Promise<Profile | null>;
+  getEmail(userId: string): Promise<string | null>;
+  /** Creates a confirmed user. */
+  createUser(email: string, password: string): Promise<{ id: string } | 'EMAIL_TAKEN'>;
+  deleteUser(userId: string): Promise<void>;
+  insertProfile(profile: NewProfile): Promise<Profile | 'USERNAME_TAKEN'>;
+  /** Returns null for wrong email/password. */
+  signIn(email: string, password: string): Promise<{ userId: string; session: Session } | null>;
+  sendPasswordRecovery(email: string): Promise<void>;
+}
+
+export interface NewProfile {
+  id: string;
+  username: string;
+  display_name: string;
+}
