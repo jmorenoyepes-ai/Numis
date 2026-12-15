@@ -100,6 +100,7 @@ Estos pasos necesitan la cuenta de jmorenoyepes-ai, así que ningún agente los 
 4. Recordar: Supabase gratis pausa los proyectos tras 7 días sin uso; se reactivan desde el panel.
 5. En `numis-dev`: *Authentication* › *Sign In / Providers* › *Email*: dejarlo activo y **apagar "Confirm email"** (solo en dev, para que las pruebas no dependan del correo).
 6. **Ejecutar la migración** (cuando L3 esté en `main`): *SQL Editor* › *New query* › pegar todo el contenido de `apps/server/supabase/migrations/20261215000000_esquema_inicial.sql` › *Run*. Debe decir *Success. No rows returned*. En *Table Editor* aparecen las 8 tablas con el candado de RLS activo. Cada migración nueva se ejecuta igual y **en orden**; nunca se edita una que ya se ejecutó.
+7. **Conectar el servidor local** a `numis-dev`: copiar `apps/server/.env.example` a `apps/server/.env.local` y pegar ahí (no en el chat ni en el repo) los valores de *Project Settings* › *API Keys* y *Data API*: `SUPABASE_URL` (Project URL), `SUPABASE_PUBLISHABLE_KEY` (Publishable key) y `SUPABASE_SECRET_KEY` (Secret key). Luego `pnpm dev:server` y abrir `http://localhost:3000/api/v1/auth/username-available?u=prueba` → debe responder `{"available":true}`.
 
 **5. Vercel** (después de que L2 esté en `main`): https://vercel.com › entrar con GitHub › *Add New* › *Project* › importar **Numis** › *Root Directory* = `apps/server` › agregar las variables de entorno de `numis-prod` › *Deploy*.
 
