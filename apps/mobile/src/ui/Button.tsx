@@ -25,7 +25,6 @@ export interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const PRESS_DURATION_MS = 120;
 
 export function Button({
@@ -99,7 +98,7 @@ export function Button({
   const textColor = variant === 'primary' ? 'onPrimary' : variant === 'ghost' ? 'primary' : 'ink';
 
   return (
-    <AnimatedPressable
+    <Pressable
       onPress={handlePress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
@@ -108,23 +107,28 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
-      style={({ pressed }: { pressed: boolean }) => [
-        styles.base,
-        {
-          borderRadius: radii.button,
-          paddingHorizontal: spacing.xl,
-          paddingVertical: spacing.md,
-          opacity: disabled ? 0.45 : 1,
-        },
-        getContainerColors(pressed && !disabled),
-        animatedStyle,
-        style,
-      ]}
     >
-      <Text variant="label" color={textColor} style={styles.label}>
-        {label}
-      </Text>
-    </AnimatedPressable>
+      {({ pressed }) => (
+        <Animated.View
+          style={[
+            styles.base,
+            {
+              borderRadius: radii.button,
+              paddingHorizontal: spacing.xl,
+              paddingVertical: spacing.md,
+              opacity: disabled ? 0.45 : 1,
+            },
+            getContainerColors(pressed && !disabled),
+            animatedStyle,
+            style,
+          ]}
+        >
+          <Text variant="label" color={textColor} style={styles.label}>
+            {label}
+          </Text>
+        </Animated.View>
+      )}
+    </Pressable>
   );
 }
 
