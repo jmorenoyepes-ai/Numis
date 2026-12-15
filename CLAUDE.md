@@ -36,4 +36,13 @@ App móvil **offline-first** de finanzas personales (Expo) con API en Next.js y 
 - `docs/` actualizado si cambió el comportamiento.
 
 ## Comandos
-(Se completan en el Sprint 0 cuando exista el monorepo.)
+Requisitos: Node 26 (`.nvmrc`) y pnpm 9.15.9; con otras versiones `pnpm install` falla a propósito (`engine-strict`).
+```bash
+pnpm install                          # desde la raíz
+pnpm check                            # lint + typecheck + test en todo el monorepo (lo mismo que el CI)
+pnpm --filter @numis/shared test      # pruebas de un solo paquete
+pnpm dev:server                       # API en http://localhost:3000/api/v1/health
+pnpm dev:mobile                       # Expo (cuando exista apps/mobile)
+```
+- Migraciones SQL: `apps/server/supabase/migrations/` (nombre `AAAAMMDDHHMMSS_descripcion.sql`). Se prueban con PGlite en `supabase/migrations.test.ts` y se ejecutan en Supabase desde el SQL Editor, en orden. Nunca editar una migración ya ejecutada.
+- Variables del servidor: copiar `apps/server/.env.example` a `.env.local`. Nunca subir claves.
