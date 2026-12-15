@@ -34,7 +34,7 @@ flowchart LR
 | Lenguaje | **TypeScript estricto** en todo | Contratos compartidos entre app y API |
 | Monorepo | **pnpm workspaces** + Turborepo | Un repo, tareas en paralelo y con caché |
 | Móvil | **Expo** (SDK estable más reciente) + **Expo Router** | Navegación por archivos, funciona en Expo Go |
-| BD local | **expo-sqlite** + **Drizzle ORM** | Migraciones tipadas; el mismo esquema se prueba en Node con `better-sqlite3` |
+| BD local | **expo-sqlite** + **Drizzle ORM** | Migraciones tipadas; el mismo esquema y el mismo driver se prueban en Node con `node:sqlite` (sin módulos nativos) |
 | Estado UI | **Zustand** (estado de sesión, bloqueo, preferencias) + consultas reactivas de Drizzle (`useLiveQuery`) | Sin caché duplicada: SQLite ya es la fuente |
 | Formularios | react-hook-form + Zod | Validación compartida |
 | Gráficas | **Victory Native** (Skia) | Rápido, compatible con Expo |
