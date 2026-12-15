@@ -68,7 +68,6 @@ beforeEach(async () => {
   db = new PGlite();
   await db.exec(read('test', 'supabase-stub.sql'));
   for (const sql of migrations) await db.exec(sql);
-  await db.exec(read('test', 'supabase-grants.sql'));
   await db.query('insert into auth.users (id) values ($1), ($2)', [userA, userB]);
 });
 
@@ -143,6 +142,23 @@ describe('RLS: each user only reaches their own rows (RNF-08)', () => {
     const updated = await db.query(`update pockets set name = 'hack' where user_id = $1`, [userB]);
     expect(updated.affectedRows).toBe(0);
     await asUser(null);
+  });
+
+  it('blocks hard deletes for signed-in users (soft delete only)', async () => {
+    await insertPocket(userA);
+    await asUser(userA);
+    await expect(db.query('delete from pockets')).rejects.toThrow(/permission denied/);
+    await asUser(null);
+  });
+
+  it('lets the server role (service_role) read and write every table', async () => {
+    await db.exec('set role service_role');
+    await insertPocket(userA);
+    await insertPocket(userB);
+    const all = await db.query<{ n: number }>('select count(*)::int as n from pockets');
+    expect(all.rows[0]?.n).toBe(2);
+    await db.query(`insert into profiles (id, username, display_name) values ($1, 'caro.92', 'Caro')`, [userA]);
+    await db.exec('reset role');
   });
 
   it('profiles: username must be lowercase and unique', async () => {
