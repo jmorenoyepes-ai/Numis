@@ -1,11 +1,11 @@
 # 12 · Reparto de trabajo
 
 ## Roles
-| | **Persona L · Lógica** | **Persona D · Diseño** |
+| | **L · Lógica · jmorenoyepes-ai** | **D · Diseño · marlon777-design** |
 |---|---|---|
 | Fortaleza | Lógica, datos, backend | Diseño, interfaz |
 | Celular | **Android**: prueba APK, widget, acciones rápidas, voz | **iPhone**: prueba en Expo Go la experiencia iOS |
-| Dueño de | `apps/server`, `packages/shared`, `apps/mobile/src/{db,repos,sync,lib}`, CI, Supabase | `apps/mobile/app/` (pantallas), `src/ui`, `src/theme`, animaciones, textos, íconos, logo, wireframes |
+| Dueño de | `apps/server`, `packages/shared`, `apps/mobile/src/{db,repos,sync,lib}`, CI, Supabase | `apps/mobile/src/app/` (pantallas), `src/ui`, `src/theme`, animaciones, textos, íconos, logo, wireframes |
 | Revisa | Los PRs de D que toquen datos | Los PRs de L que toquen pantallas o textos |
 
 > "Dueño" no quiere decir que el otro no pueda tocar esa parte. Quiere decir que esa persona revisa siempre los cambios en ella y decide en caso de duda.

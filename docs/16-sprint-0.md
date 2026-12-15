@@ -7,7 +7,7 @@ El Sprint 0 deja los **cimientos** listos para que los dos programen en paralelo
 | Persona | Rol | Celular | Carpetas que le pertenecen |
 |---|---|---|---|
 | **L** · jmorenoyepes-ai | Lógica | Android | `packages/shared`, `apps/server`, `.github/`, Supabase, y más adelante `apps/mobile/src/{db,repos,sync,lib}` |
-| **D** · compañero | Diseño | iPhone | `apps/mobile` (pantallas, `src/ui`, `src/theme`, `app.json`, assets) |
+| **D** · marlon777-design | Diseño | iPhone | `apps/mobile` (pantallas, `src/ui`, `src/theme`, `app.json`, assets) |
 
 ## Lo que ya está en `main` (primer commit)
 - La especificación completa en `docs/`, `README.md` y `CLAUDE.md`.
@@ -17,7 +17,7 @@ El Sprint 0 deja los **cimientos** listos para que los dos programen en paralelo
 ---
 
 ## Parte L · lógica (jmorenoyepes-ai + Claude)
-Cada punto va en su propia rama con PR, y D lo revisa.
+Cada punto va en su propia rama con PR, y marlon777-design lo revisa.
 
 | # | Tarea | Rama | Quién |
 |---|---|---|---|
@@ -25,21 +25,92 @@ Cada punto va en su propia rama con PR, y D lo revisa.
 | L2 | `apps/server` (Next.js): `GET /api/v1/health`, formato de errores, lectura del token | `feat/sprint0-server` | Claude |
 | L3 | Primera migración SQL: tablas, RLS, secuencia y trigger de `server_version` | `feat/sprint0-db` | Claude |
 | L4 | CI en GitHub Actions (lint, typecheck, test) + plantilla de PR | `chore/sprint0-ci` | Claude |
-| L5 | Crear los proyectos **Supabase** `numis-dev` y `numis-prod` (plan gratis) y pasar las claves por un canal privado, **nunca** en el repo | — | **Tú** (necesita tu cuenta) |
-| L6 | Conectar el repo a **Vercel** para desplegar `apps/server` | — | **Tú** |
-| L7 | En GitHub: invitar a D como colaborador (Settings › Collaborators) y proteger `main` (PR obligatorio, 1 aprobación, CI verde) | — | **Tú** |
-| L8 | Revisar el PR de D (`feat/sprint0-mobile-base`) | — | Tú + Claude |
+| L5 | Crear los proyectos **Supabase** `numis-dev` y `numis-prod` (plan gratis). Las claves **nunca** van al repo ni al chat | — | **jmorenoyepes-ai** (su cuenta) |
+| L6 | Conectar el repo a **Vercel** para desplegar `apps/server` (cuando L2 esté en `main`) | — | **jmorenoyepes-ai** |
+| L7 | En GitHub: invitar a marlon777-design como colaborador y proteger `main` | — | **jmorenoyepes-ai** |
+| L8 | Revisar el PR de marlon777-design (`feat/sprint0-mobile-base`) | — | jmorenoyepes-ai + Claude |
 
 ---
 
-## Parte D · diseño (compañero)
+## ¿Y Docker?
+**No se usa Docker para desarrollar** (ver ADR-10 en [04-arquitectura](04-arquitectura.md)). La app se prueba con Expo Go, y el iPhone tiene que conectarse por Wi-Fi al servidor Metro del computador; dentro de Docker en Windows eso se vuelve lento y frágil. El servidor se despliega en Vercel y la base de datos vive en Supabase, así que tampoco hay nada que "contenerizar".
+
+Las versiones se igualan en los dos computadores así:
+
+| Qué | Dónde | Efecto |
+|---|---|---|
+| Node **26** (LTS) | `.nvmrc` + `engines.node` en `package.json` | Con otra versión, `pnpm install` falla con un mensaje claro (`engine-strict=true` en `.npmrc`) |
+| pnpm **9.15.9** | `packageManager` + `engines.pnpm` | Los dos usan el mismo gestor |
+| Todas las librerías | `pnpm-lock.yaml` (se sube al repo) | Versiones exactas idénticas |
+| Expo SDK 58 | `apps/mobile/package.json` | Se instalan librerías solo con `npx expo install` |
+| Saltos de línea | `.gitattributes` | Sin conflictos falsos entre computadores |
+
+Docker solo aparecerá más adelante si deciden correr **Supabase en local** (su CLI lo necesita). Es opcional.
+
+## Preparar el computador (los dos, Windows)
+1. **Git:** instalar desde https://git-scm.com/download/win (opciones por defecto). Configurar la identidad:
+   ```powershell
+   git config --global user.name "TU_USUARIO_DE_GITHUB"
+   git config --global user.email "EL_CORREO_DE_TU_CUENTA_DE_GITHUB"
+   ```
+2. **Node 26 LTS:** instalar el `.msi` desde https://nodejs.org (versión 26). Cerrar y volver a abrir la terminal y comprobar:
+   ```powershell
+   node -v
+   where.exe node
+   ```
+   `node -v` debe mostrar `v26…`, y la **primera** ruta de `where.exe` debe ser `C:\Program Files\nodejs\node.exe`. Si aparece otra carpeta de Node antes, hay que quitarla del PATH (ver el paso 1 de jmorenoyepes-ai).
+3. **pnpm 9.15.9:**
+   ```powershell
+   npm install -g pnpm@9.15.9
+   ```
+   Comprobar que `pnpm -v` muestra `9.15.9` y que `pnpm exec node -v` muestra `v26…`.
+4. **VS Code** con Claude Code (o el agente de IA que use cada uno).
+5. **Clonar e instalar:**
+   ```powershell
+   git clone https://github.com/jmorenoyepes-ai/Numis.git
+   cd Numis
+   pnpm install
+   ```
+6. **Firewall de Windows:** la primera vez que se corra `pnpm dev:mobile`, Windows pregunta si Node puede usar la red. Hay que permitirlo en **redes privadas**; si no, el celular no encuentra Metro.
+7. **Celular:** instalar **Expo Go** (App Store o Play Store). El celular y el PC deben estar en la **misma red Wi-Fi**. Si la red de la universidad o del trabajo bloquea la conexión, usar `npx expo start --tunnel` dentro de `apps/mobile`.
+
+## Pasos manuales de jmorenoyepes-ai
+Estos pasos necesitan la cuenta de jmorenoyepes-ai, así que ningún agente los puede hacer por él.
+
+**1. Arreglar el Node viejo de su PC.** `pnpm` está instalado dentro de `C:\Users\Alejo\node-v20.18.1-win-x64` y corre con Node 20.18, demasiado viejo.
+1. Tecla Windows → escribir **"variables de entorno"** → abrir *Editar las variables de entorno de esta cuenta*.
+2. En **Variables de usuario** › `Path` › *Editar*: seleccionar `C:\Users\Alejo\node-v20.18.1-win-x64` › *Eliminar* › *Aceptar*.
+3. Revisar también **Variables del sistema** › `Path` por si aparece ahí.
+4. Cerrar **todas** las terminales y VS Code, abrir una nueva y seguir los pasos 2 y 3 de *Preparar el computador*.
+5. Cuando `pnpm exec node -v` muestre `v26…`, se puede borrar la carpeta `C:\Users\Alejo\node-v20.18.1-win-x64`.
+
+**2. Invitar a marlon777-design.** En GitHub: repo **Numis** › *Settings* › *Collaborators* › *Add people* › escribir `marlon777-design` › *Add*. Él recibe un correo y debe aceptar.
+
+**3. Proteger `main`.** *Settings* › *Rules* › *Rulesets* › *New ruleset* › *New branch ruleset*:
+- Nombre: `main protegida` · *Enforcement status*: **Active**.
+- *Target branches* › *Add target* › *Include default branch*.
+- Marcar **Restrict deletions**, **Block force pushes** y **Require a pull request before merging** con *Required approvals* = **1**.
+- *Require status checks to pass* se activa **después**, cuando el CI (L4) ya haya corrido una vez.
+- *Create*. Desde ese momento ni él ni marlon777-design pueden subir directo a `main`: todo entra por PR.
+
+**4. Crear Supabase** (https://supabase.com › *Start your project* › entrar con GitHub):
+1. *New project* › nombre `numis-dev` › región **South America (São Paulo)** (la más cercana a Colombia) › generar una contraseña de base de datos y guardarla en un gestor de contraseñas › plan **Free**.
+2. Repetir con `numis-prod`.
+3. En cada proyecto, *Project Settings* › *API Keys*: ahí están la **URL**, la clave **publishable/anon** y la clave **secret/service_role**. **No pegarlas en el chat ni en el repo.** Cuando exista `apps/server`, se copian a mano en `apps/server/.env.local` (que está en `.gitignore`) y, al conectar Vercel, en sus variables de entorno.
+4. Recordar: Supabase gratis pausa los proyectos tras 7 días sin uso; se reactivan desde el panel.
+
+**5. Vercel** (después de que L2 esté en `main`): https://vercel.com › entrar con GitHub › *Add New* › *Project* › importar **Numis** › *Root Directory* = `apps/server` › agregar las variables de entorno de `numis-prod` › *Deploy*.
+
+**6. Cuenta de Expo** (gratis, https://expo.dev/signup), necesaria más adelante para generar el APK con EAS.
+
+---
+
+## Parte D · diseño (marlon777-design)
 
 ### Antes de empezar
-1. Aceptar la invitación de colaborador en GitHub.
-2. Instalar **Node 22 o superior** y **pnpm 9** (`corepack enable` y luego `corepack prepare pnpm@9.15.9 --activate`).
-3. Instalar **Expo Go** en el iPhone (debe ser compatible con el **SDK 58**).
-4. Clonar: `git clone https://github.com/jmorenoyepes-ai/Numis.git` y abrir la carpeta con su agente de IA.
-5. Leer: `CLAUDE.md`, `docs/09-pantallas-y-flujos.md`, `docs/10-sistema-de-diseno.md` y este documento.
+1. Aceptar la invitación de colaborador que llega al correo de su cuenta de GitHub.
+2. Seguir **Preparar el computador** (arriba) completo.
+3. Leer: `CLAUDE.md`, `docs/09-pantallas-y-flujos.md`, `docs/10-sistema-de-diseno.md` y este documento.
 
 ### Tareas
 | # | Tarea | Hecho cuando… |
@@ -73,7 +144,7 @@ Cada punto va en su propia rama con PR, y D lo revisa.
 
 ### Instrucciones para pegarle a su agente de IA
 ```text
-Trabajo en el monorepo Numis (pnpm + Turborepo). Soy la persona D (diseño) y uso iPhone con Expo Go.
+Trabajo en el monorepo Numis (pnpm + Turborepo). Soy marlon777-design, la persona D (diseño); uso un PC con Windows y un iPhone con Expo Go.
 Antes de nada lee CLAUDE.md, docs/09-pantallas-y-flujos.md, docs/10-sistema-de-diseno.md y docs/16-sprint-0.md (sección "Parte D").
 Responde en español.
 
@@ -96,6 +167,6 @@ prueba en Expo Go y prepara el PR con capturas en claro y oscuro.
 ---
 
 ## Demo del viernes (fin del Sprint 0)
-- [ ] D muestra el Catálogo en el iPhone (claro y oscuro).
+- [ ] marlon777-design muestra el Catálogo en el iPhone (claro y oscuro).
 - [ ] L muestra `/api/v1/health` respondiendo desde Vercel y las pruebas de `shared` en verde en CI.
 - [ ] Los dos revisan juntos `docs/05` y `docs/06` antes de empezar la Fase 1.

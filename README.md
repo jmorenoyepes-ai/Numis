@@ -40,5 +40,5 @@ docs/           Esta especificación
 ```
 
 ## Equipo
-- **L · Lógica:** datos, API, sincronización (Android).
-- **D · Diseño:** interfaz, sistema de diseño, animaciones (iPhone).
+- **jmorenoyepes-ai · Lógica (L):** datos, API, sincronización (Android, PC Windows).
+- **marlon777-design · Diseño (D):** interfaz, sistema de diseño, animaciones (iPhone, PC Windows).

@@ -2,7 +2,10 @@
   "name": "numis",
   "private": true,
   "packageManager": "pnpm@9.15.9",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=26.0.0 <27",
+    "pnpm": "9.15.9"
+  },
   "scripts": {
     "dev:mobile": "pnpm --filter @numis/mobile start",
     "dev:server": "pnpm --filter @numis/server dev",

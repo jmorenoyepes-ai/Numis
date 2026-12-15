@@ -13,7 +13,7 @@ Se prueba más donde un error cuesta más: **el dinero y la sincronización**. L
 
 ## Ejemplos de casos unitarios obligatorios
 - `formatCOP(1284500)` → `"$ 1.284.500"`; `parseCOP("12.500")` → `12500`.
-- Semana del miércoles 17-dic-2026 → lunes 15 a domingo 21.
+- Semana del jueves 17-dic-2026 → lunes 14 a domingo 20.
 - Plan de meta $ 600.000 en 60 días → 10.000 / 70.000 / 300.000.
 - Meta con faltante 0 → plan en 0 y estado cumplida.
 - Disponible hoy negativo → mensaje de "ya te pasaste".

@@ -78,7 +78,7 @@ Búsqueda arriba y filtros como chips (Tipo · Categoría · Bolsillo · Fechas)
 
 ### Reportes
 ```
-[ Día | Semana | Mes ]       ‹ 8–14 dic ›
+[ Día | Semana | Mes ]       ‹ 7–13 dic ›
 Ingresos  +$ 1.500.000   Gastos −$ 112.000
 Balance   +$ 1.388.000
 Promedio diario de gastos $ 16.000 · 23 movimientos

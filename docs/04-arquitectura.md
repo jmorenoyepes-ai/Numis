@@ -103,7 +103,7 @@ Pantalla (app/)  →  hook de feature (src/features)  →  repositorio (src/repo
 
 ## Funciones y Expo Go
 
-El compañero de diseño usa **iPhone** y no puede instalar el APK; los builds de desarrollo para iOS requieren una cuenta de Apple paga. Por eso:
+marlon777-design (diseño) usa **iPhone** y no puede instalar el APK; los builds de desarrollo para iOS requieren una cuenta de Apple paga. Por eso:
 
 | Función | Expo Go (iPhone y Android) | APK / dev build (Android) |
 |---|---|---|
@@ -138,3 +138,4 @@ Variables de entorno: ver plantillas `.env.example` en cada app (se crean en el 
 | ADR-07 | Dinero en enteros (pesos) | `NUMERIC`/`float` | Sin errores de redondeo; COP no usa centavos en la práctica |
 | ADR-08 | IDs UUID v7 generados en el cliente | IDs autoincrementales del servidor | Se puede crear sin internet; v7 es ordenable por tiempo |
 | ADR-09 | Notificaciones solo locales | Push con servidor | Funcionan offline y cuestan $ 0 |
+| ADR-10 | Versiones fijadas con `.nvmrc`, `engines`, `packageManager`, `engine-strict` y `pnpm-lock.yaml` | Docker para el desarrollo | Expo Go necesita que Metro sea visible en la red Wi-Fi para el celular; dentro de Docker en Windows eso se complica y es lento. Docker se usará solo si se adopta Supabase local (su CLI lo requiere) |

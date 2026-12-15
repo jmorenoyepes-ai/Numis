@@ -20,7 +20,7 @@ App móvil **offline-first** de finanzas personales (Expo) con API en Next.js y 
 7. Cálculos de negocio (metas, reportes, disponible hoy, hormiga, redondeo) viven en `packages/shared/src/calc/` como funciones puras con pruebas Vitest.
 8. Esquemas Zod en `packages/shared`; la API valida toda entrada con ellos y usa el `user_id` del token, nunca uno del cuerpo.
 9. Tokens solo en `expo-secure-store`. `SUPABASE_SERVICE_ROLE_KEY` solo en `apps/server`.
-10. Las funciones núcleo deben funcionar en **Expo Go** (el compañero usa iPhone). Lo que requiere módulos nativos se protege con un chequeo y se oculta en Expo Go.
+10. Las funciones núcleo deben funcionar en **Expo Go** (marlon777-design usa iPhone). Lo que requiere módulos nativos se protege con un chequeo y se oculta en Expo Go.
 11. TypeScript estricto, sin `any`.
 
 ## Interfaz y diseño

@@ -21,7 +21,7 @@ El archivo `CLAUDE.md` en la raíz es la "memoria" del proyecto: Claude Code lo 
 
 ### Skills
 Una skill es una carpeta con un `SKILL.md`: instrucciones que Claude carga cuando la tarea lo requiere.
-- **Del usuario** (instaladas en su `~/.claude/skills/`): `design-taste-frontend`, `emil-design-eng`, `animate-expo`, `break-ui`, `mobile-native`, etc. Tu compañero puede no tenerlas; conviene que las instale también.
+- **Del usuario** (instaladas en su `~/.claude/skills/`): `design-taste-frontend`, `emil-design-eng`, `animate-expo`, `break-ui`, `mobile-native`, etc. marlon777-design puede no tenerlas; conviene que las instale también.
 - **Del proyecto** (se versionan en `.claude/skills/` del repo y las tienen los dos). Propuestas para crear en la Fase 1 con la skill `skill-creator`:
 
 | Skill | Qué hace |
