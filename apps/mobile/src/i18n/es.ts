@@ -1,0 +1,28 @@
+export const es = {
+  common: {
+    undo: 'Deshacer',
+    close: 'Cerrar',
+  },
+  catalog: {
+    title: 'Catálogo Terracota',
+    subtitle: 'Componentes base y paleta de Numis',
+    themeLabel: 'Modo oscuro',
+    themeHint: 'Cambia entre tema claro y oscuro',
+    typographySection: 'Tipografía',
+    amountsSection: 'Montos (tabular-nums)',
+    buttonsSection: 'Botones',
+    chipsSection: 'Chips con íconos',
+    cardsSection: 'Tarjetas y categorías',
+    overlaysSection: 'Hoja y aviso (Sheet & Toast)',
+    openSheet: 'Abrir hoja inferior',
+    showToast: 'Mostrar aviso "Listo"',
+    toastSaved: 'Listo: −$ 3.200 en Transporte',
+    sheetTitle: 'Detalle de ejemplo',
+    sheetBody: 'Puedes cerrar esta hoja arrastrando hacia abajo (también con un gesto rápido) o tocando el fondo.',
+    sheetAction: 'Entendido',
+    primaryBtn: 'Guardar gasto',
+    secondaryBtn: 'Cancelar',
+    ghostBtn: 'Omitir por ahora',
+    disabledBtn: 'Deshabilitado',
+  },
+} as const;
