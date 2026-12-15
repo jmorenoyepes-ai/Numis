@@ -1,0 +1,4 @@
+-- Permisos que Supabase da por defecto al rol authenticated (para que RLS sea la barrera).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
