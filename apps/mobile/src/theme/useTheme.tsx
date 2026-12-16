@@ -21,7 +21,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({
   children,
-  initialMode = 'system',
+  initialMode = 'light',
 }: {
   children: React.ReactNode;
   initialMode?: ThemeMode;
