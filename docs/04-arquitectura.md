@@ -134,6 +134,21 @@ marlon777-design (diseño) usa **iPhone** y no puede instalar el APK; los builds
 
 Las funciones que requieren módulos nativos se envuelven con un chequeo (`isExpoGo` o `Platform.OS`) para que la app **nunca falle** en Expo Go; simplemente se ocultan.
 
+### APK de desarrollo (Android)
+Es una "Expo Go propia": trae los módulos nativos de Numis (acciones rápidas y, más adelante, widget y SQLCipher) y carga el código desde el computador, con recarga en vivo. Se compila en la nube con **EAS**, así que no hace falta Android Studio.
+- **Configuración:** `apps/mobile/eas.json` tiene tres perfiles, todos con Node 26 y pnpm 9.15.9:
+  - `development`: APK con cliente de desarrollo.
+  - `preview`: APK para probar sin el computador.
+  - `production`: la APK firmada de la Fase 6.
+- **Paquete de Android:** `co.numis.app`. No se puede cambiar después de publicar en una tienda.
+- **Compilar** (desde `apps/mobile`, con sesión iniciada en `eas login`):
+  ```bash
+  pnpm build:apk-dev   # tarda unos 15 min en la nube; al final da un enlace y un QR para instalar el APK
+  ```
+  Solo hay que volver a compilar cuando cambian los módulos nativos (una librería nueva en `package.json` o en `plugins` de `app.json`). Los cambios de código no lo necesitan.
+- **Usar:** `pnpm start:dev-client` en el computador y abrir **Numis** en el celular, conectado a la misma red Wi-Fi.
+- El APK lee `EXPO_PUBLIC_*` de `apps/mobile/.env.local` al cargar el código desde el computador. Los perfiles `preview` y `production` las necesitan como variables de entorno en EAS.
+
 ## Ambientes
 
 | Ambiente | Móvil | API | BD |
