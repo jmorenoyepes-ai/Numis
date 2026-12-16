@@ -45,16 +45,22 @@ export function GlassSurface({
   const [reduceTransparency, setReduceTransparency] = useState(false);
 
   useEffect(() => {
+    if (
+      Platform.OS === 'web' ||
+      typeof AccessibilityInfo.isReduceTransparencyEnabled !== 'function'
+    ) {
+      return;
+    }
     let mounted = true;
     void AccessibilityInfo.isReduceTransparencyEnabled().then((enabled) => {
       if (mounted) setReduceTransparency(enabled);
     });
-    const sub = AccessibilityInfo.addEventListener('reduceTransparencyChanged', (enabled) => {
+    const sub = AccessibilityInfo.addEventListener?.('reduceTransparencyChanged', (enabled) => {
       setReduceTransparency(enabled);
     });
     return () => {
       mounted = false;
-      sub.remove();
+      sub?.remove?.();
     };
   }, []);
 

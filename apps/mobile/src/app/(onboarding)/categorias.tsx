@@ -13,6 +13,7 @@ import {
   CategoryIcon,
   Chip,
   ProgressBar,
+  ScreenHeader,
   TerracotaBackdrop,
   Text,
   resolveCategoryPair,
@@ -49,12 +50,15 @@ export default function OnboardingCategoriesStep() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <ScreenHeader
+          title={es.onboarding.categories.title}
+          onBack={() => router.back()}
+        />
         <View style={{ gap: spacing.xs }}>
           <ProgressBar progress={2 / 3} height={6} />
           <Text variant="caption" color="inkMuted">
             {es.onboarding.stepOf(2, 3)}
           </Text>
-          <Text variant="title">{es.onboarding.categories.title}</Text>
           <Text variant="body" color="inkMuted">
             {es.onboarding.categories.subtitle}
           </Text>

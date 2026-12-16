@@ -171,6 +171,26 @@ export function Button({
                 ? colors.glassSurfacePressed
                 : colors.glassSurface;
 
+        if (variant === 'primary' || variant === 'destructive') {
+          return (
+            <Animated.View
+              style={[
+                styles.base,
+                {
+                  minHeight: metrics.minHeight,
+                  paddingHorizontal: metrics.paddingHorizontal,
+                  borderRadius: radii.chip,
+                  backgroundColor: tintColor,
+                },
+                animatedStyle,
+                style,
+              ]}
+            >
+              {renderContent()}
+            </Animated.View>
+          );
+        }
+
         return (
           <Animated.View style={[animatedStyle, style]}>
             <GlassSurface

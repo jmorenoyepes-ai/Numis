@@ -9,6 +9,8 @@ import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
 import { Button, Card, ScreenHeader, Text, TextField, friendlyErrorMessage } from '@/ui';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function RecoverScreen() {
   const { colors, spacing } = useTheme();
   const { recover } = useAuthActions();
@@ -18,10 +20,17 @@ export default function RecoverScreen() {
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const trimmedEmail = email.trim();
+  const isValidEmail = EMAIL_REGEX.test(trimmedEmail);
+
   const handleSubmit = async () => {
+    if (!isValidEmail) {
+      setError('Escribe un correo electrónico válido');
+      return;
+    }
     setError(undefined);
     setSubmitting(true);
-    const result = await recover(email.trim());
+    const result = await recover(trimmedEmail);
     setSubmitting(false);
 
     if (!result.ok) {
@@ -72,7 +81,7 @@ export default function RecoverScreen() {
           variant="primary"
           size="lg"
           loading={submitting}
-          disabled={!email.trim() || sent}
+          disabled={!isValidEmail || sent}
           onPress={() => void handleSubmit()}
         />
 
