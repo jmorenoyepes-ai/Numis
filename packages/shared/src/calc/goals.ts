@@ -1,5 +1,6 @@
 import { roundUpTo } from '../money';
 import { addDays, daysBetween, parseCalendarDate, startOfDay } from '../dates';
+import type { TransactionType } from '../schemas/entities';
 
 /** Plan amounts are rounded up to the next $ 100 so they are easy to save. */
 const PLAN_STEP = 100;
@@ -76,4 +77,58 @@ export function savingsScenarios(
       const days = Math.ceil(remaining / dailyAmount);
       return { dailyAmount, days, reachedOn: addDays(startOfDay(today), days - 1) };
     });
+}
+
+/** The transaction fields the saved amount needs. */
+export interface GoalMovement {
+  type: TransactionType;
+  amount: number;
+  goal_id: string | null;
+  deleted_at: string | null;
+}
+
+/** Saved in each goal: deposits − withdrawals (docs/05 › Ahorrado y estado de una meta). */
+export function savedByGoal(movements: readonly GoalMovement[]): Map<string, number> {
+  const saved = new Map<string, number>();
+  for (const m of movements) {
+    if (m.deleted_at !== null || m.goal_id === null) continue;
+    const delta = m.type === 'goal_deposit' ? m.amount : m.type === 'goal_withdrawal' ? -m.amount : 0;
+    if (delta !== 0) saved.set(m.goal_id, (saved.get(m.goal_id) ?? 0) + delta);
+  }
+  return saved;
+}
+
+/** Progress from 0 to 1 for the bar (never more than 1). */
+export function goalProgress(goal: Pick<GoalState, 'targetAmount' | 'saved'>): number {
+  if (goal.targetAmount <= 0) return 0;
+  return Math.min(Math.max(goal.saved / goal.targetAmount, 0), 1);
+}
+
+/** Days before the deadline of the "falta poco" notice (RF-NOTIF-03). */
+export const GOAL_DUE_SOON_DAYS = 7;
+/** Local hour the goal notices are shown. */
+export const GOAL_NOTICE_HOUR = 9;
+
+export interface GoalReminder {
+  kind: 'due-soon' | 'expired';
+  at: Date;
+}
+
+/**
+ * Local notifications to schedule for a goal (RF-NOTIF-03, HU-34): 7 days before the
+ * deadline, and the morning after it if the goal is still not reached. Only future ones;
+ * none for goals without deadline, reached or archived.
+ */
+export function goalReminders(goal: GoalState, now: Date): GoalReminder[] {
+  if (goal.deadline === null || goalStatus(goal, now) !== 'active') return [];
+  const deadline = parseCalendarDate(goal.deadline);
+  const at = (days: number) => {
+    const d = addDays(deadline, days);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), GOAL_NOTICE_HOUR);
+  };
+  const reminders: GoalReminder[] = [
+    { kind: 'due-soon', at: at(-GOAL_DUE_SOON_DAYS) },
+    { kind: 'expired', at: at(1) },
+  ];
+  return reminders.filter((r) => r.at.getTime() > now.getTime());
 }

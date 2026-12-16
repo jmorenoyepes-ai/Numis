@@ -102,6 +102,13 @@ Pantalla (app/)  →  hook de feature (src/features)  →  repositorio (src/repo
 - Los **cálculos** (saldos por SQL; metas, promedios, disponible hoy en `packages/shared/calc`) son funciones puras y probadas, y la web reutiliza las mismas.
 - **Cómo se refrescan las pantallas:** los hooks leen con `useLocalQuery` y escriben con `useLocalWrite` (`src/features/data`). Toda escritura sube un contador de versión y cada lectura se vuelve a ejecutar; no hay caché que se desactualice. Las lecturas devuelven `undefined` mientras abre la base: ahí la pantalla muestra esqueletos.
 - **Hooks de la Fase 1** (`src/features/transactions/hooks.ts`): `useQuickAdd`, `useMovements`, `useMovement`, `useMovementActions`, `useHome`, `usePockets`, `useCategories` y `useOnboarding`.
+- **Hooks de la Fase 3:**
+  - Reportes (`src/features/reports/hooks.ts`): `useReport(period, date, pocketId?)`, con `previousPeriod` y `nextPeriod` para deslizar.
+  - Metas (`src/features/goals/hooks.ts`): `useGoals`, `useGoal`, `useGoalActions` y `useGoalNotifications`. `deposit` devuelve `completed: true` cuando ese aporte cumple la meta, para mostrar la celebración. Archivar o borrar una meta con plata lanza `GOAL_HAS_MONEY`; retirar más de lo ahorrado lanza `NOT_ENOUGH_MONEY`.
+- **Avisos de metas** (RF-NOTIF-03): son notificaciones locales, programadas en el celular, así que llegan sin internet.
+  - `useGoalNotifications` se monta una vez en el layout raíz, junto a `startSync`. Después de cada cambio vuelve a calcular el aviso "falta una semana" (7 días antes, 9:00 a. m.) y el de "se venció" (el día siguiente al plazo, 9:00 a. m.), y solo reprograma si algo cambió.
+  - El permiso se pide al crear una meta con fecha, no al abrir la app.
+  - "Meta cumplida" se celebra dentro de la app en el momento del aporte, no con una notificación: el usuario ya está mirando la pantalla.
 
 ## Funciones y Expo Go
 

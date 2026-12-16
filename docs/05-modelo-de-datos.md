@@ -217,7 +217,8 @@ proyección anual = total semanal × 52
 ### Reportes (RF-REP-02)
 - Periodo: día · semana (**lunes 00:00 a domingo 23:59**, hora local) · mes.
 - **Promedio diario** = total / días transcurridos del periodo (en el periodo actual cuentan solo los días hasta hoy).
-- **Comparación** = (total actual − total anterior) / total anterior. Si el periodo actual va por la mitad, se compara contra el **mismo tramo** del anterior (p. ej. lunes–miércoles contra lunes–miércoles).
+- **Comparación** = (total actual − total anterior) / total anterior. Si el periodo actual va por la mitad, se compara contra el **mismo tramo** del anterior (p. ej. lunes–miércoles contra lunes–miércoles). El tramo se cuenta en días completos, así que "hoy" se compara con todo "ayer". Si el mes anterior es más corto, se compara con el mes anterior completo. Se redondea a porcentaje entero y, si el anterior fue $ 0, no se muestra comparación.
+- **Dona por categoría:** los porcentajes son enteros y siempre suman 100 % (método del residuo mayor).
 - Las transferencias y los movimientos de metas **no** cuentan como ingreso ni gasto.
 
 ### Redondeo (RF-SMART-04)
