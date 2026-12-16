@@ -1,57 +1,48 @@
 import React from 'react';
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 export interface NumisLogoProps {
   size?: number;
 }
 
 /**
- * Orbit Monogram: architectural matte Terracota coin with an asymmetric orbital rim
- * and a continuous geometric "N" monogram (no plastic 3D sheen).
+ * Architectural folded-ribbon "N" emblem inside a warm espresso squircle.
+ * Clean geometric facets inspired by paper ledgers (no generic circle-with-letter).
  */
 export function NumisLogo({ size = 56 }: NumisLogoProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel="Logo de Numis">
       <Defs>
-        <LinearGradient id="numisClay" x1="12%" y1="8%" x2="88%" y2="92%">
-          <Stop offset="0%" stopColor="#CC673D" />
-          <Stop offset="100%" stopColor="#9A4322" />
+        <LinearGradient id="numisSquircle" x1="0%" y1="0%" x2="100%" y2="100%">
+          <Stop offset="0%" stopColor="#35241A" />
+          <Stop offset="100%" stopColor="#1E140E" />
+        </LinearGradient>
+        <LinearGradient id="numisRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+          <Stop offset="0%" stopColor="#E68356" />
+          <Stop offset="100%" stopColor="#B5562F" />
         </LinearGradient>
       </Defs>
 
-      {/* Subtle outer orbital arc (coin edge motif) */}
-      <Path
-        d="M 86 30 A 44 44 0 1 1 68 12"
-        fill="none"
-        stroke="#E07A4F"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeOpacity={0.65}
+      {/* Espresso rounded squircle base */}
+      <Rect
+        x="4"
+        y="4"
+        width="92"
+        height="92"
+        rx="26"
+        fill="url(#numisSquircle)"
+        stroke="#4D3628"
+        strokeWidth="1.5"
       />
 
-      {/* Matte Terracota coin disc */}
-      <Circle cx="50" cy="50" r="39" fill="url(#numisClay)" />
+      {/* Left vertical ledger pillar */}
+      <Path d="M 28 72 V 28 L 41 28 V 72 Z" fill="#FFFDF9" />
 
-      {/* Fine inner hairline */}
-      <Circle
-        cx="50"
-        cy="50"
-        r="33.5"
-        fill="none"
-        stroke="#FFFDF9"
-        strokeOpacity={0.22}
-        strokeWidth="1.2"
-      />
+      {/* Right vertical ledger pillar */}
+      <Path d="M 59 72 V 28 L 72 28 V 72 Z" fill="#FFFDF9" />
 
-      {/* Continuous architectural N monogram */}
-      <Path
-        d="M 35 66 V 34 L 65 66 V 34"
-        fill="none"
-        stroke="#FFFDF9"
-        strokeWidth="6.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {/* Folded terracotta diagonal ribbon connecting both pillars */}
+      <Path d="M 28 28 L 41 28 L 72 72 L 59 72 Z" fill="url(#numisRibbon)" />
     </Svg>
   );
 }
