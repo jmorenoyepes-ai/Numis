@@ -1,6 +1,6 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { ArrowRight, ArrowsLeftRight, Eye, EyeSlash, Fire, Plus, Target, Wallet } from 'phosphor-react-native';
+import { ArrowRight, ArrowsLeftRight, BugBeetle, Eye, EyeSlash, Fire, Plus, Target, Wallet } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { useSession } from '@/features/auth/useSession';
 import { useLocalQuery } from '@/features/data/useLocalData';
 import { useGoals } from '@/features/goals/hooks';
 import { habitFor } from '@/features/habits/service';
+import { useSmartHomePreview } from '@/features/smart/useSmartPreview';
 import { useQuickAddModal } from '@/features/transactions/QuickAddContext';
 import { useCategories, useHome } from '@/features/transactions/hooks';
 import { es } from '@/i18n/es';
@@ -41,6 +42,7 @@ export default function HomeScreen() {
   const home = useHome();
   const goalsOverview = useGoals();
   const habit = useLocalQuery((ctx) => habitFor(ctx, new Date()), []);
+  const smart = useSmartHomePreview();
   const { categories: expenseCats = [] } = useCategories('expense');
   const { categories: incomeCats = [] } = useCategories('income');
   const { openQuickAdd } = useQuickAddModal();
@@ -162,6 +164,27 @@ export default function HomeScreen() {
               )}
             </View>
           </View>
+
+          {/* Disponible hoy (Fase 5 preview) */}
+          <Pressable
+            onPress={() => router.push('/(app)/ajustes/presupuestos' as never)}
+            style={[
+              styles.availableBox,
+              { backgroundColor: colors.surface2, borderRadius: radii.button },
+            ]}
+          >
+            <View style={styles.rowBetween}>
+              <Text variant="caption" color="inkMuted">
+                Disponible hoy
+              </Text>
+              <Text variant="label" color="primary" tabularNums>
+                {hidden ? '••••' : formatCOP(smart.availableToday)}
+              </Text>
+            </View>
+            <Text variant="micro" color="inkMuted" tabularNums>
+              Ya gastaste {hidden ? '••••' : formatCOP(smart.spentToday)} hoy
+            </Text>
+          </Pressable>
         </Card>
 
         {/* Pockets horizontal strip */}
@@ -256,6 +279,18 @@ export default function HomeScreen() {
             })}
           </Card>
         ) : null}
+
+        {/* Hormiga card (Fase 5 preview) */}
+        <Card style={{ gap: 4 }}>
+          <View style={[styles.linkRow, { gap: 8 }]}>
+            <BugBeetle size={18} weight="duotone" color={colors.warning} />
+            <Text variant="label">Gastos hormiga esta semana</Text>
+          </View>
+          <Text variant="caption" color="inkMuted" tabularNums>
+            {hidden ? '••••' : formatCOP(smart.hormigaWeek)} ({smart.hormigaCount} gastos). Al año
+            serían ~{hidden ? '••••' : formatCOP(smart.hormigaYearly)}.
+          </Text>
+        </Card>
 
         {/* Recent movements */}
         <Card style={{ gap: spacing.md }}>
@@ -392,6 +427,10 @@ const styles = StyleSheet.create({
   },
   monthCell: {
     flex: 1,
+    padding: 12,
+    gap: 2,
+  },
+  availableBox: {
     padding: 12,
     gap: 2,
   },

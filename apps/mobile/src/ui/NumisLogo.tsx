@@ -1,59 +1,56 @@
 import React from 'react';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 export interface NumisLogoProps {
   size?: number;
 }
 
 /**
- * Pure vector Numis coin logo with transparent background (no square backdrop).
+ * Orbit Monogram: architectural matte Terracota coin with an asymmetric orbital rim
+ * and a continuous geometric "N" monogram (no plastic 3D sheen).
  */
 export function NumisLogo({ size = 56 }: NumisLogoProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel="Logo de Numis">
       <Defs>
-        <LinearGradient id="coinFace" x1="15%" y1="10%" x2="85%" y2="90%">
-          <Stop offset="0%" stopColor="#D46C40" />
-          <Stop offset="55%" stopColor="#B5562F" />
-          <Stop offset="100%" stopColor="#84381B" />
-        </LinearGradient>
-        <LinearGradient id="coinGloss" x1="50%" y1="0%" x2="50%" y2="100%">
-          <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.34} />
-          <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+        <LinearGradient id="numisClay" x1="12%" y1="8%" x2="88%" y2="92%">
+          <Stop offset="0%" stopColor="#CC673D" />
+          <Stop offset="100%" stopColor="#9A4322" />
         </LinearGradient>
       </Defs>
 
-      {/* 3D Coin Edge */}
-      <Circle cx="53" cy="52" r="43" fill="#783117" />
-
-      {/* Coin Face */}
-      <Circle
-        cx="48"
-        cy="48"
-        r="43"
-        fill="url(#coinFace)"
-        stroke="#E4845B"
-        strokeWidth="2.5"
+      {/* Subtle outer orbital arc (coin edge motif) */}
+      <Path
+        d="M 86 30 A 44 44 0 1 1 68 12"
+        fill="none"
+        stroke="#E07A4F"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeOpacity={0.65}
       />
 
-      {/* Inner Engraved Ring */}
+      {/* Matte Terracota coin disc */}
+      <Circle cx="50" cy="50" r="39" fill="url(#numisClay)" />
+
+      {/* Fine inner hairline */}
       <Circle
-        cx="48"
-        cy="48"
-        r="34"
+        cx="50"
+        cy="50"
+        r="33.5"
         fill="none"
         stroke="#FFFDF9"
-        strokeOpacity={0.28}
-        strokeWidth="1.5"
+        strokeOpacity={0.22}
+        strokeWidth="1.2"
       />
 
-      {/* Top Specular Sheen */}
-      <Ellipse cx="48" cy="29" rx="28" ry="13" fill="url(#coinGloss)" />
-
-      {/* Crisp Geometric N Monogram */}
+      {/* Continuous architectural N monogram */}
       <Path
-        d="M34 65V31H42.5L54.5 52.5V31H62V65H53.5L41.5 43.5V65H34Z"
-        fill="#FFFDF9"
+        d="M 35 66 V 34 L 65 66 V 34"
+        fill="none"
+        stroke="#FFFDF9"
+        strokeWidth="6.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </Svg>
   );
