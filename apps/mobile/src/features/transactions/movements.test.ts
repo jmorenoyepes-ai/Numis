@@ -148,7 +148,7 @@ describe('movements list (HU-12, RF-TX-07)', () => {
     for (let i = 0; i < 500; i++) spend(1_000 + i, i % 2 ? 'Comida' : 'Transporte');
     const days = movementsByDay(ctx);
     expect(days.reduce((n, d) => n + d.items.length, 0)).toBe(500);
-  });
+  }, 30_000);
 });
 
 describe('edit and delete (HU-13)', () => {

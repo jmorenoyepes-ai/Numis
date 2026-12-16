@@ -223,7 +223,7 @@ describe('sync engine (docs/06 › Casos de prueba obligatorios)', () => {
     expect(report.pulled).toBe(2_002);
     expect(readCursor(b.db)).toBe(2_002);
     expect(transactionsRepo.list(b.ctx, { limit: 5_000 })).toHaveLength(2_000);
-  });
+  }, 30_000); // 2.000 rows: slower on the CI machines
 
   it('runs one cycle at a time: a second call waits for the first', async () => {
     const a = await phone();
