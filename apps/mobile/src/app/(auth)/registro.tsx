@@ -165,17 +165,19 @@ export default function SignupScreen() {
                 {getInitials(displayName)}
               </Text>
             )}
-            <View
-              style={[
-                styles.cameraBadge,
-                {
-                  backgroundColor: '#FFFDF9',
-                  borderColor: 'rgba(36, 24, 17, 0.16)',
-                },
-              ]}
-            >
-              <Camera size={12} weight="bold" color="#A84B25" />
-            </View>
+            {Platform.OS === 'web' ? (
+              <View
+                style={[
+                  styles.cameraBadge,
+                  {
+                    backgroundColor: '#FFFDF9',
+                    borderColor: 'rgba(36, 24, 17, 0.16)',
+                  },
+                ]}
+              >
+                <Camera size={12} weight="bold" color="#A84B25" />
+              </View>
+            ) : null}
           </Pressable>
 
           {Platform.OS === 'web' ? (

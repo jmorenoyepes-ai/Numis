@@ -75,6 +75,7 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
         visible={toast !== null}
         message={toast?.message ?? ''}
         actionLabel={es.common.undo}
+        bottomOffset={82}
         onAction={() => {
           toast?.onUndo();
           clearTimer();

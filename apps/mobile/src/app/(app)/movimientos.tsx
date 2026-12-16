@@ -22,6 +22,25 @@ import {
 
 type TypeFilter = 'all' | 'expense' | 'income' | 'transfer';
 
+function formatDayHeading(isoDay: string): string {
+  const [y, m, d] = isoDay.split('-').map(Number);
+  if (!y || !m || !d) return isoDay;
+  const date = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round((today.getTime() - date.getTime()) / 86_400_000);
+  if (diffDays === 0) return 'Hoy';
+  if (diffDays === 1) return 'Ayer';
+  const formatted = new Intl.DateTimeFormat('es-CO', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
+    .format(date)
+    .replaceAll('.', '');
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
 export default function MovementsScreen() {
   const { colors, isDark, radii, spacing, typography } = useTheme();
   const insets = useSafeAreaInsets();
@@ -120,7 +139,7 @@ export default function MovementsScreen() {
               <Card key={group.day} style={{ gap: spacing.sm }}>
                 <View style={styles.dayHeader}>
                   <Text variant="label" color="inkMuted">
-                    {group.day}
+                    {formatDayHeading(group.day)}
                   </Text>
                   <Text
                     variant="caption"
