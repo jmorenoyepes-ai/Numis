@@ -6,7 +6,7 @@ import { AuthShell } from '@/features/auth/AuthShell';
 import { useAuthActions } from '@/features/auth/useAuthActions';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
-import { Button, Card, Text, TextField, Toast, friendlyErrorMessage } from '@/ui';
+import { Button, Card, ScreenHeader, Text, TextField, Toast, friendlyErrorMessage } from '@/ui';
 
 export default function LoginScreen() {
   const { spacing } = useTheme();
@@ -32,7 +32,17 @@ export default function LoginScreen() {
   };
 
   return (
-    <AuthShell title={es.auth.login.title} subtitle={es.auth.login.subtitle}>
+    <AuthShell showBack={false}>
+      <ScreenHeader
+        title={es.auth.login.title}
+        onBack={() =>
+          router.canGoBack() ? router.back() : router.replace('/(auth)' as never)
+        }
+      />
+      <Text variant="body" color="inkMuted">
+        {es.auth.login.subtitle}
+      </Text>
+
       <Card style={{ gap: spacing.md }}>
         <TextField
           label={es.auth.login.identifierLabel}
@@ -62,19 +72,25 @@ export default function LoginScreen() {
 
       <View style={{ gap: spacing.sm }}>
         <Button
-          label={submitting ? es.common.loading : es.auth.login.submit}
+          label={es.auth.login.submit}
           variant="primary"
-          disabled={submitting}
+          size="lg"
+          loading={submitting}
+          disabled={!identifier.trim() || !password}
           onPress={() => void handleSubmit()}
         />
+
         <Button
           label={es.auth.login.forgotLink}
           variant="ghost"
+          size="md"
           onPress={() => router.push('/(auth)/recuperar' as never)}
         />
+
         <Button
           label={es.auth.login.noAccountLink}
           variant="secondary"
+          size="md"
           onPress={() => router.replace('/(auth)/registro' as never)}
         />
       </View>

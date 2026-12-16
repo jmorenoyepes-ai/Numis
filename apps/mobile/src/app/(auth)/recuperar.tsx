@@ -1,15 +1,16 @@
 import { router } from 'expo-router';
+import { CheckCircle } from 'phosphor-react-native';
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AuthShell } from '@/features/auth/AuthShell';
 import { useAuthActions } from '@/features/auth/useAuthActions';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
-import { Button, Card, Text, TextField, friendlyErrorMessage } from '@/ui';
+import { Button, Card, ScreenHeader, Text, TextField, friendlyErrorMessage } from '@/ui';
 
 export default function RecoverScreen() {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const { recover } = useAuthActions();
 
   const [email, setEmail] = useState('');
@@ -31,42 +32,67 @@ export default function RecoverScreen() {
   };
 
   return (
-    <AuthShell title={es.auth.recover.title} subtitle={es.auth.recover.subtitle}>
+    <AuthShell showBack={false}>
+      <ScreenHeader
+        title={es.auth.recover.title}
+        onBack={() =>
+          router.canGoBack() ? router.back() : router.replace('/(auth)/login' as never)
+        }
+      />
+      <Text variant="body" color="inkMuted">
+        {es.auth.recover.subtitle}
+      </Text>
+
       <Card style={{ gap: spacing.md }}>
+        <TextField
+          label={es.auth.recover.emailLabel}
+          placeholder={es.auth.recover.emailPlaceholder}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          error={error}
+        />
+
         {sent ? (
-          <Text variant="body" color="income">
-            {es.auth.recover.sentMessage}
-          </Text>
-        ) : (
-          <TextField
-            label={es.auth.recover.emailLabel}
-            placeholder={es.auth.recover.emailPlaceholder}
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="email-address"
-            textContentType="emailAddress"
-            error={error}
-          />
-        )}
+          <View style={[styles.sentRow, { gap: spacing.xs }]}>
+            <CheckCircle size={18} weight="duotone" color={colors.income} />
+            <Text variant="body" color="income" style={styles.flexOne}>
+              {es.auth.recover.sentMessage}
+            </Text>
+          </View>
+        ) : null}
       </Card>
 
       <View style={{ gap: spacing.sm }}>
-        {!sent ? (
-          <Button
-            label={submitting ? es.common.loading : es.auth.recover.submit}
-            variant="primary"
-            disabled={submitting}
-            onPress={() => void handleSubmit()}
-          />
-        ) : null}
+        <Button
+          label={es.auth.recover.submit}
+          variant="primary"
+          size="lg"
+          loading={submitting}
+          disabled={!email.trim() || sent}
+          onPress={() => void handleSubmit()}
+        />
+
         <Button
           label={es.auth.recover.backToLogin}
-          variant={sent ? 'primary' : 'ghost'}
+          variant="ghost"
+          size="md"
           onPress={() => router.replace('/(auth)/login' as never)}
         />
       </View>
     </AuthShell>
   );
 }
+
+const styles = StyleSheet.create({
+  sentRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  flexOne: {
+    flex: 1,
+  },
+});

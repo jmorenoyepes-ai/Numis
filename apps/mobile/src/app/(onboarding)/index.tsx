@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLock } from '@/features/lock/useLock';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
-import { Button, Card, TerracotaBackdrop, Text } from '@/ui';
+import { Button, Card, ProgressBar, TerracotaBackdrop, Text } from '@/ui';
 
 export default function OnboardingLockStep() {
   const { colors, spacing } = useTheme();
@@ -42,9 +42,13 @@ export default function OnboardingLockStep() {
         ]}
       >
         <View style={{ gap: spacing.md }}>
-          <Text variant="label" color="primary">
-            {es.onboarding.stepOf(1, 3)}
-          </Text>
+          <View style={{ gap: spacing.xs }}>
+            <ProgressBar progress={1 / 3} height={6} />
+            <Text variant="caption" color="inkMuted">
+              {es.onboarding.stepOf(1, 3)}
+            </Text>
+          </View>
+
           <Text variant="title">
             {noDeviceLock ? es.onboarding.lock.noDeviceTitle : es.onboarding.lock.title}
           </Text>
@@ -72,16 +76,18 @@ export default function OnboardingLockStep() {
             <Button
               label={es.onboarding.lock.openSettingsBtn}
               variant="primary"
+              size="lg"
               onPress={() => void Linking.openSettings()}
             />
           ) : (
             <Button
               label={es.onboarding.lock.enableBtn}
               variant="primary"
+              size="lg"
               onPress={() => void handleEnable()}
             />
           )}
-          <Button label={es.onboarding.lock.skipBtn} variant="ghost" onPress={handleSkip} />
+          <Button label={es.onboarding.lock.skipBtn} variant="ghost" size="md" onPress={handleSkip} />
         </View>
       </View>
     </View>

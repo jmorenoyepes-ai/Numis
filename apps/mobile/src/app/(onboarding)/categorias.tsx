@@ -7,7 +7,16 @@ import { useOnboardingDraft } from '@/features/onboarding/draft';
 import { es } from '@/i18n/es';
 import { SUGGESTED_CATEGORIES } from '@/repos/setup';
 import { useTheme } from '@/theme';
-import { Button, Card, CategoryIcon, Chip, TerracotaBackdrop, Text, resolveCategoryPair } from '@/ui';
+import {
+  Button,
+  Card,
+  CategoryIcon,
+  Chip,
+  ProgressBar,
+  TerracotaBackdrop,
+  Text,
+  resolveCategoryPair,
+} from '@/ui';
 
 export default function OnboardingCategoriesStep() {
   const { colors, isDark, spacing } = useTheme();
@@ -41,7 +50,8 @@ export default function OnboardingCategoriesStep() {
         showsVerticalScrollIndicator={false}
       >
         <View style={{ gap: spacing.xs }}>
-          <Text variant="label" color="primary">
+          <ProgressBar progress={2 / 3} height={6} />
+          <Text variant="caption" color="inkMuted">
             {es.onboarding.stepOf(2, 3)}
           </Text>
           <Text variant="title">{es.onboarding.categories.title}</Text>
@@ -119,6 +129,7 @@ export default function OnboardingCategoriesStep() {
         <Button
           label={es.onboarding.categories.continueBtn}
           variant="primary"
+          size="lg"
           onPress={handleContinue}
         />
       </ScrollView>
