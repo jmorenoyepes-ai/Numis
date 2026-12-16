@@ -15,7 +15,8 @@ export default function LockScreen() {
   const profile = useSession((s) => s.profile);
   const unlock = useLock((s) => s.unlock);
 
-  const firstName = profile?.display_name?.split(' ')[0] ?? 'de nuevo';
+  const firstName = profile?.display_name?.trim().split(' ')[0];
+  const greeting = firstName ? es.lock.greeting(firstName) : 'Hola de nuevo';
 
   useEffect(() => {
     void unlock();
@@ -39,7 +40,7 @@ export default function LockScreen() {
 
         <View style={[styles.textBlock, { gap: spacing.xs }]}>
           <Text variant="title" style={styles.centered}>
-            {es.lock.greeting(firstName)}
+            {greeting}
           </Text>
           <Text variant="body" color="inkMuted" style={styles.centered}>
             {es.lock.subtitle}
