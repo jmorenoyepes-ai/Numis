@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import React from 'react';
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
 import { Text } from './Text';
@@ -26,9 +26,17 @@ export function Chip({
 
   const handlePress = () => {
     if (!onPress) return;
-    void Haptics.selectionAsync();
+    if (Platform.OS !== 'web') void Haptics.selectionAsync();
     onPress();
   };
+
+  const webGlass =
+    Platform.OS === 'web'
+      ? ({
+          backdropFilter: 'blur(14px) saturate(150%)',
+          WebkitBackdropFilter: 'blur(14px) saturate(150%)',
+        } as unknown as ViewStyle)
+      : undefined;
 
   return (
     <Pressable
@@ -48,6 +56,7 @@ export function Chip({
           borderColor: selected ? colors.primary : colors.glassBorder,
           opacity: pressed ? 0.85 : 1,
         },
+        webGlass,
         style,
       ]}
     >

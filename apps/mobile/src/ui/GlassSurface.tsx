@@ -1,6 +1,6 @@
 import { GlassView, isGlassEffectAPIAvailable } from 'expo-glass-effect';
 import React from 'react';
-import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
 
@@ -15,8 +15,8 @@ export interface GlassSurfaceProps extends ViewProps {
 const canUseNativeGlass = isGlassEffectAPIAvailable();
 
 /**
- * Renders native iOS Liquid Glass when available, falling back to
- * translucent Terracota surface + highlight border on Android and older iOS.
+ * Renders native iOS Liquid Glass when available, real CSS frosted backdrop-filter on Web,
+ * and translucent Terracota surface + specular highlight border on Android/older iOS.
  */
 export function GlassSurface({
   children,
@@ -50,6 +50,14 @@ export function GlassSurface({
     );
   }
 
+  const webBlur =
+    Platform.OS === 'web'
+      ? ({
+          backdropFilter: 'blur(18px) saturate(165%)',
+          WebkitBackdropFilter: 'blur(18px) saturate(165%)',
+        } as unknown as ViewStyle)
+      : undefined;
+
   return (
     <View
       style={[
@@ -59,6 +67,7 @@ export function GlassSurface({
           backgroundColor: tintColor ?? colors.glassSurface,
           borderColor: colors.glassBorder,
         },
+        webBlur,
         style,
       ]}
       {...rest}

@@ -1,89 +1,115 @@
 import { router } from 'expo-router';
-import { Briefcase, Bus, Coffee, WifiSlash } from 'phosphor-react-native';
+import { Sparkle } from 'phosphor-react-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AuthShell } from '@/features/auth/AuthShell';
 import { es } from '@/i18n/es';
-import { getCategoryColor, useTheme } from '@/theme';
-import { AmountText, Button, Card, NumisLogo, Text } from '@/ui';
+import { useTheme } from '@/theme';
+import { Button, GlassSurface, NumisLogo, Text } from '@/ui';
 
-const PREVIEW_ROWS = [
-  { id: 'coffee', label: 'Tinto', time: '8:15 a. m.', amount: 2000, type: 'expense' as const, colorId: 'cobre', Icon: Coffee },
-  { id: 'bus', label: 'Pasaje', time: '12:30 p. m.', amount: 3200, type: 'expense' as const, colorId: 'petroleo', Icon: Bus },
-  { id: 'extra', label: 'Trabajo extra', time: 'ayer', amount: 50000, type: 'income' as const, colorId: 'oliva', Icon: Briefcase },
+const EDITORIAL_PILLARS = [
+  {
+    num: '01',
+    title: 'Anota en 3 segundos',
+    detail: 'Teclado propio y atajos para tu día a día.',
+  },
+  {
+    num: '02',
+    title: 'Tus bolsillos claros',
+    detail: 'Efectivo, cuentas y metas sin enredos.',
+  },
+  {
+    num: '03',
+    title: 'Siempre contigo',
+    detail: 'Funciona con o sin internet. Tu plata, tus reglas.',
+  },
 ] as const;
 
 export default function WelcomeScreen() {
-  const { colors, isDark, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
 
   return (
     <AuthShell showBack={false}>
       <View style={styles.content}>
-        <View style={{ gap: spacing.lg }}>
-          <View style={styles.brandHeader}>
-            <NumisLogo size={60} />
-            <View style={styles.brandMeta}>
-              <Text variant="title" color="primary">
-                {es.auth.welcome.brand}
-              </Text>
-              <View
-                style={[
-                  styles.offlinePill,
-                  {
-                    backgroundColor: colors.glassSurface,
-                    borderColor: colors.glassBorder,
-                  },
-                ]}
-              >
-                <WifiSlash size={13} weight="bold" color={colors.income} />
-                <Text variant="caption" color="income">
-                  {es.auth.welcome.demoPill}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={{ gap: spacing.xs }}>
-            <Text variant="title">{es.auth.welcome.tagline}</Text>
-            <Text variant="body" color="inkMuted">
-              {es.auth.welcome.subtitle}
+        {/* Minimal editorial top bar */}
+        <View style={styles.topBar}>
+          <View style={[styles.brandRow, { gap: spacing.sm }]}>
+            <NumisLogo size={42} />
+            <Text variant="heading" color="ink">
+              {es.auth.welcome.brand}
             </Text>
           </View>
 
-          <Card style={{ gap: spacing.sm }}>
-            {PREVIEW_ROWS.map(({ id, label, time, amount, type, colorId, Icon }) => {
-              const cat = getCategoryColor(colorId, isDark);
-              return (
-                <View
-                  key={id}
-                  style={[
-                    styles.ledgerRow,
-                    {
-                      paddingHorizontal: spacing.sm,
-                      paddingVertical: spacing.xs,
-                    },
-                  ]}
-                >
-                  <View style={styles.rowLeft}>
-                    <View style={[styles.iconBadge, { backgroundColor: cat.soft }]}>
-                      <Icon size={18} weight="duotone" color={cat.fg} />
-                    </View>
-                    <View>
-                      <Text variant="label">{label}</Text>
-                      <Text variant="caption" color="inkMuted">
-                        {time}
-                      </Text>
-                    </View>
-                  </View>
-                  <AmountText amount={amount} type={type} variant="label" />
-                </View>
-              );
-            })}
-          </Card>
+          <View style={[styles.tagPill, { borderColor: colors.border }]}>
+            <Text variant="micro" color="inkMuted">
+              LIBRETA PERSONAL
+            </Text>
+          </View>
         </View>
 
-        <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
+        {/* Editorial Hero */}
+        <View style={{ gap: spacing.md, marginTop: spacing.xl }}>
+          <View>
+            <Text style={styles.heroTitle} color="ink">
+              Tu libreta diaria,
+            </Text>
+            <Text style={styles.heroTitle} color="primary">
+              sin ruido bancario.
+            </Text>
+          </View>
+          <Text variant="body" color="inkMuted" style={styles.heroSubtitle}>
+            {es.auth.welcome.subtitle}
+          </Text>
+        </View>
+
+        {/* Floating iOS Glass Widget Preview */}
+        <GlassSurface borderRadius={22} style={styles.glassPreview}>
+          <View style={styles.previewHeader}>
+            <View style={styles.previewTag}>
+              <Sparkle size={13} weight="fill" color={colors.primary} />
+              <Text variant="micro" color="primary">
+                DISPONIBLE HOY
+              </Text>
+            </View>
+            <Text variant="micro" color="income">
+              SIN INTERNET ✓
+            </Text>
+          </View>
+          <View style={styles.previewMetrics}>
+            <Text variant="title" tabularNums color="ink">
+              $ 23.400
+            </Text>
+            <Text variant="caption" color="inkMuted" tabularNums>
+              Saldo total $ 1.284.500
+            </Text>
+          </View>
+        </GlassSurface>
+
+        {/* Hairline editorial index (no boxy AI card) */}
+        <View style={[styles.indexList, { borderTopColor: colors.border, marginTop: spacing.xl }]}>
+          {EDITORIAL_PILLARS.map((item) => (
+            <View
+              key={item.num}
+              style={[styles.indexRow, { borderBottomColor: colors.border, paddingVertical: 14 }]}
+            >
+              <Text variant="caption" color="primary" tabularNums style={styles.indexNum}>
+                {item.num}
+              </Text>
+              <View style={styles.indexCopy}>
+                <Text variant="subtitle" color="ink">
+                  {item.title}
+                </Text>
+                <Text variant="caption" color="inkMuted">
+                  {item.detail}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* Clean action dock */}
+        <View style={{ gap: spacing.xs, marginTop: spacing.xl }}>
           <Button
             label={es.auth.welcome.createAccount}
             variant="primary"
@@ -91,7 +117,7 @@ export default function WelcomeScreen() {
           />
           <Button
             label={es.auth.welcome.haveAccount}
-            variant="secondary"
+            variant="ghost"
             onPress={() => router.push('/(auth)/login' as never)}
           />
         </View>
@@ -104,41 +130,68 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'space-between',
-    paddingTop: 8,
+    paddingTop: 6,
   },
-  brandHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  brandMeta: {
-    gap: 4,
-    alignItems: 'flex-start',
-  },
-  offlinePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  ledgerRow: {
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  rowLeft: {
+  brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
   },
-  iconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+  tagPill: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  heroTitle: {
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -1.0,
+    fontFamily: 'PlusJakartaSans_600SemiBold',
+  },
+  heroSubtitle: {
+    maxWidth: 320,
+  },
+  glassPreview: {
+    padding: 16,
+    gap: 8,
+    marginTop: 16,
+  },
+  previewHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+  },
+  previewTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  previewMetrics: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  indexList: {
+    borderTopWidth: 1,
+  },
+  indexRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    borderBottomWidth: 1,
+    gap: 14,
+  },
+  indexNum: {
+    marginTop: 3,
+    width: 22,
+  },
+  indexCopy: {
+    flex: 1,
+    gap: 2,
   },
 });
