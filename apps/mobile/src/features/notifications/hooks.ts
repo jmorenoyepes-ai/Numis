@@ -5,6 +5,7 @@ import { goalsOverview } from '@/features/goals/service';
 import { DAILY_REMINDER_PREFIX, habitFor, planDailyReminder } from '@/features/habits/service';
 import { deviceNotifier, listenNoticeTaps, requestNotificationPermission } from '@/lib/notifications';
 import { profilesRepo } from '@/repos/profiles';
+import { ANT_NOTICE_PREFIX, antWeek, planAntNotices } from '@/features/smart/service';
 import { applyNotices, dailyReminderMinutes, noticeEnabled, noticesKey, type NoticeKind, type PlannedNotice } from './notices';
 
 const lastApplied = new Map<string, string>();
@@ -20,8 +21,8 @@ function keepScheduled(prefix: string, notices: PlannedNotice[]) {
 }
 
 /**
- * Keeps every local notice up to date: goal notices (RF-NOTIF-03) and the daily reminder
- * (RF-NOTIF-01). Mount it once in the root layout, next to `startSync`: it runs again
+ * Keeps every local notice up to date: goal notices (RF-NOTIF-03), the daily reminder
+ * (RF-NOTIF-01) and the weekly ant summary (RF-NOTIF-04). Mount it once in the root layout, next to `startSync`: it runs again
  * after every local write or sync. `onOpen` receives the route of a tapped notice
  * (e.g. `router.push`), which may be pocket mode.
  */
@@ -35,6 +36,8 @@ export function useLocalNotifications(onOpen?: (url: string) => void) {
     const prefs = profilesRepo.get(ctx.db, ctx.userId)?.prefs;
     keepScheduled(GOAL_NOTICE_PREFIX, goalNoticesEnabled(prefs) ? planGoalNotices(goalsOverview(ctx, now).goals, now) : []);
     keepScheduled(DAILY_REMINDER_PREFIX, planDailyReminder(prefs, habitFor(ctx, now), now));
+    // Sunday 7 p. m. ant summary (RF-NOTIF-04), only for weeks that have small expenses.
+    keepScheduled(ANT_NOTICE_PREFIX, noticeEnabled(prefs, 'ant_weekly') && antWeek(ctx, now).count > 0 ? planAntNotices(now) : []);
   }, [ctx, version]);
 
   useEffect(() => (onOpen ? listenNoticeTaps(onOpen) : undefined), [onOpen]);
@@ -53,6 +56,10 @@ export function useNotificationPrefs() {
     () => ({
       ready: prefs !== undefined,
       goals: noticeEnabled(prefs, 'goals'),
+      /** Budget alerts at 80 % and 100 % (RF-NOTIF-02). */
+      budgets: noticeEnabled(prefs, 'budgets'),
+      /** Sunday ant summary (RF-NOTIF-04). */
+      antWeekly: noticeEnabled(prefs, 'ant_weekly'),
       /** "HH:MM" or null when the daily reminder is off. */
       reminderTime: dailyReminderMinutes(prefs) === null ? null : (prefs?.reminder_time as string),
       setEnabled: (kind: NoticeKind, enabled: boolean) => {
