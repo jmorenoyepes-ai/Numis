@@ -20,6 +20,8 @@ const KEYS = {
   relockAfter: 'relock_after',
   deviceId: 'device_id',
   needsOnboarding: 'needs_onboarding',
+  pocketMode: 'pocket_mode',
+  hideAmounts: 'hide_amounts',
 } as const;
 
 function read(db: Db, key: string): string | undefined {
@@ -59,6 +61,17 @@ export const deviceSettingsRepo = {
    */
   needsOnboarding: (db: Db): boolean => read(db, KEYS.needsOnboarding) === '1',
   setNeedsOnboarding: (db: Db, value: boolean) => write(db, KEYS.needsOnboarding, value ? '1' : null),
+
+  /**
+   * Modo bolsillo (RF-LOCK-06): register from a shortcut, widget or reminder without
+   * unlocking. On by default; when off, those entries ask to unlock first.
+   */
+  pocketModeEnabled: (db: Db): boolean => read(db, KEYS.pocketMode) !== 'off',
+  setPocketModeEnabled: (db: Db, enabled: boolean) => write(db, KEYS.pocketMode, enabled ? null : 'off'),
+
+  /** Show "$ ••••" instead of amounts in Inicio (RF-SET-04). Off by default. */
+  hideAmounts: (db: Db): boolean => read(db, KEYS.hideAmounts) === '1',
+  setHideAmounts: (db: Db, hide: boolean) => write(db, KEYS.hideAmounts, hide ? '1' : null),
 
   /** Random id of this install, sent with each push (docs/07). Created the first time it is asked for. */
   deviceId: (db: Db): string => {
