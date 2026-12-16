@@ -167,3 +167,15 @@ describe('HU-23 · cerrar sesión con seguridad (RF-AUTH-08)', () => {
     expect(pocketsRepo.list({ db, userId }, { includeArchived: true })).toHaveLength(0);
   });
 });
+
+describe('onboarding only for new accounts (docs/06 › Primer inicio de sesión)', () => {
+  it('signing up asks for onboarding; signing in on another phone does not', async () => {
+    await signUp(deps, { email: 'caro@correo.co', username: 'caro.92', password: 'clave1234', displayName: 'Caro' });
+    expect(deviceSettingsRepo.needsOnboarding(db)).toBe(true);
+    const other = await createTestDb();
+    await signIn({ ...deps, db: other }, { identifier: 'caro.92', password: 'clave1234' });
+    expect(deviceSettingsRepo.needsOnboarding(other)).toBe(false);
+    await signOut(deps);
+    expect(deviceSettingsRepo.needsOnboarding(db)).toBe(false);
+  });
+});

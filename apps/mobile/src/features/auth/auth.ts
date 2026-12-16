@@ -31,7 +31,10 @@ async function finish(deps: AuthDeps, res: AuthResponse): Promise<ProfileRow> {
   await deps.storeSession(res.session);
   // Data of another account left on this phone (a sign-out that did not finish) never mixes in.
   const previous = deviceSettingsRepo.currentUserId(deps.db);
-  if (previous !== null && previous !== res.profile.id) wipeLocalData(deps.db);
+  if (previous !== null && previous !== res.profile.id) {
+    wipeLocalData(deps.db);
+    deviceSettingsRepo.setNeedsOnboarding(deps.db, false);
+  }
   const profile = profilesRepo.saveFromServer(deps.db, res.profile);
   deviceSettingsRepo.setCurrentUserId(deps.db, profile.id);
   return profile;
@@ -39,7 +42,9 @@ async function finish(deps: AuthDeps, res: AuthResponse): Promise<ProfileRow> {
 
 /** HU-01 · Crear cuenta. Needs internet. */
 export async function signUp(deps: AuthDeps, input: SignupRequest): Promise<ProfileRow> {
-  return finish(deps, await deps.api('/auth/signup', { method: 'POST', body: input, schema: authResponseSchema }));
+  const profile = await finish(deps, await deps.api('/auth/signup', { method: 'POST', body: input, schema: authResponseSchema }));
+  deviceSettingsRepo.setNeedsOnboarding(deps.db, true);
+  return profile;
 }
 
 /** HU-02 · Iniciar sesión con correo o usuario. Needs internet. */
@@ -67,6 +72,7 @@ export async function signOut(deps: AuthDeps): Promise<void> {
   deviceSettingsRepo.setCurrentUserId(deps.db, null);
   deviceSettingsRepo.setLockMode(deps.db, null);
   wipeLocalData(deps.db);
+  deviceSettingsRepo.setNeedsOnboarding(deps.db, false);
 }
 
 /** Changes not uploaded yet (RF-AUTH-08: warn before signing out). */

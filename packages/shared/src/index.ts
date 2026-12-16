@@ -6,3 +6,4 @@ export * from './schemas/api';
 export * from './calc/goals';
 export * from './calc/balances';
 export * from './schemas/sync';
+export * from './calc/movements';
