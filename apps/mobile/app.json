@@ -8,9 +8,11 @@
     "scheme": "numis",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "co.numis.app"
     },
     "android": {
+      "package": "co.numis.app",
       "adaptiveIcon": {
         "backgroundColor": "#B5562F",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
@@ -47,6 +49,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "638d7245-faad-4b9c-8f1a-d9670a035872"
+      }
+    },
+    "owner": "jmorenoyepes-ai"
   }
 }
