@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
+import { Sparkle } from 'phosphor-react-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AuthShell } from '@/features/auth/AuthShell';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
-import { Button, NumisLogo, Text } from '@/ui';
+import { Button, GlassSurface, NumisLogo, Text } from '@/ui';
 
 const EDITORIAL_PILLARS = [
   {
@@ -61,6 +62,29 @@ export default function WelcomeScreen() {
             {es.auth.welcome.subtitle}
           </Text>
         </View>
+
+        {/* Floating iOS Glass Widget Preview */}
+        <GlassSurface borderRadius={22} style={styles.glassPreview}>
+          <View style={styles.previewHeader}>
+            <View style={styles.previewTag}>
+              <Sparkle size={13} weight="fill" color={colors.primary} />
+              <Text variant="micro" color="primary">
+                DISPONIBLE HOY
+              </Text>
+            </View>
+            <Text variant="micro" color="income">
+              SIN INTERNET ✓
+            </Text>
+          </View>
+          <View style={styles.previewMetrics}>
+            <Text variant="title" tabularNums color="ink">
+              $ 23.400
+            </Text>
+            <Text variant="caption" color="inkMuted" tabularNums>
+              Saldo total $ 1.284.500
+            </Text>
+          </View>
+        </GlassSurface>
 
         {/* Hairline editorial index (no boxy AI card) */}
         <View style={[styles.indexList, { borderTopColor: colors.border, marginTop: spacing.xl }]}>
@@ -131,6 +155,27 @@ const styles = StyleSheet.create({
   },
   heroSubtitle: {
     maxWidth: 320,
+  },
+  glassPreview: {
+    padding: 16,
+    gap: 8,
+    marginTop: 16,
+  },
+  previewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  previewTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  previewMetrics: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   indexList: {
     borderTopWidth: 1,

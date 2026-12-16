@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Camera, Check, CheckSquare, Square } from 'phosphor-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { AuthShell } from '@/features/auth/AuthShell';
 import { useAuthActions } from '@/features/auth/useAuthActions';
@@ -121,8 +121,26 @@ export default function SignupScreen() {
 
   return (
     <AuthShell title={es.auth.signup.title} subtitle={es.auth.signup.subtitle}>
-      {/* Live Numis Identity Card */}
-      <Card style={{ gap: spacing.md }}>
+      {/* Live Apple-Wallet Style Numis Pass Card */}
+      <View
+        style={[
+          styles.walletPass,
+          {
+            backgroundColor: isDark ? '#2A1E17' : '#241811',
+            borderColor: 'rgba(255, 253, 249, 0.16)',
+            borderRadius: 24,
+            padding: spacing.lg,
+            gap: spacing.md,
+          },
+          Platform.OS === 'web'
+            ? ({
+                backgroundImage:
+                  'radial-gradient(circle at 88% 15%, rgba(224, 122, 79, 0.34), transparent 52%), linear-gradient(145deg, #2E1F16 0%, #1B120C 100%)',
+                boxShadow: '0 14px 30px rgba(36, 24, 17, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
+              } as unknown as ViewStyle)
+            : undefined,
+        ]}
+      >
         <View style={styles.carnetRow}>
           <Pressable
             onPress={() => {
@@ -151,12 +169,12 @@ export default function SignupScreen() {
               style={[
                 styles.cameraBadge,
                 {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
+                  backgroundColor: '#FFFDF9',
+                  borderColor: 'rgba(36, 24, 17, 0.16)',
                 },
               ]}
             >
-              <Camera size={12} weight="bold" color={colors.primary} />
+              <Camera size={12} weight="bold" color="#A84B25" />
             </View>
           </Pressable>
 
@@ -174,22 +192,26 @@ export default function SignupScreen() {
               }}
             />
           ) : null}
+
           <View style={styles.carnetInfo}>
-            <Text variant="caption" color="primary">
+            <Text variant="micro" style={{ color: '#E07A4F', letterSpacing: 1.2 }}>
               {es.auth.signup.cardBadge}
             </Text>
-            <Text variant="heading" numberOfLines={1}>
+            <Text variant="heading" numberOfLines={1} style={{ color: '#FFFDF9' }}>
               {displayName.trim() || es.auth.signup.cardEmptyName}
             </Text>
-            <Text variant="caption" color={usernameStatus === 'available' ? 'income' : 'inkMuted'}>
+            <Text
+              variant="caption"
+              style={{ color: usernameStatus === 'available' ? '#A3B56B' : '#B5A496' }}
+            >
               {username.trim() ? `@${username.trim().toLowerCase()}` : es.auth.signup.cardEmptyUser}
               {usernameStatus === 'available' ? ` · ${es.auth.signup.usernameAvailable}` : ''}
             </Text>
           </View>
         </View>
 
-        <View style={styles.colorRow}>
-          <Text variant="caption" color="inkMuted">
+        <View style={[styles.colorRow, { borderTopWidth: 1, borderTopColor: 'rgba(255,253,249,0.1)', paddingTop: 12 }]}>
+          <Text variant="caption" style={{ color: '#B5A496' }}>
             {es.auth.signup.avatarColorLabel}
           </Text>
           <View style={styles.dotsRow}>
@@ -212,7 +234,7 @@ export default function SignupScreen() {
                     styles.colorDot,
                     {
                       backgroundColor: pair.fg,
-                      borderColor: selected ? colors.ink : 'transparent',
+                      borderColor: selected ? '#FFFDF9' : 'transparent',
                     },
                   ]}
                 />
@@ -220,7 +242,7 @@ export default function SignupScreen() {
             })}
           </View>
         </View>
-      </Card>
+      </View>
 
       {/* Step 1: Identity */}
       <Card style={{ gap: spacing.md }}>
@@ -339,6 +361,9 @@ export default function SignupScreen() {
 }
 
 const styles = StyleSheet.create({
+  walletPass: {
+    borderWidth: 1,
+  },
   carnetRow: {
     flexDirection: 'row',
     alignItems: 'center',
