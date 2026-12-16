@@ -6,7 +6,7 @@ import { AuthShell } from '@/features/auth/AuthShell';
 import { useAuthActions } from '@/features/auth/useAuthActions';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
-import { Button, Card, NumisLogo, Text, TextField, Toast, friendlyErrorMessage } from '@/ui';
+import { Button, Card, Text, TextField, Toast, friendlyErrorMessage } from '@/ui';
 
 export default function LoginScreen() {
   const { spacing } = useTheme();
@@ -33,7 +33,6 @@ export default function LoginScreen() {
 
   return (
     <AuthShell title={es.auth.login.title} subtitle={es.auth.login.subtitle}>
-      <NumisLogo size={52} />
       <Card style={{ gap: spacing.md }}>
         <TextField
           label={es.auth.login.identifierLabel}

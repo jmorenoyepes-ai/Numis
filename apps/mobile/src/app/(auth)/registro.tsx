@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Check, CheckSquare, Square } from 'phosphor-react-native';
-import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Camera, Check, CheckSquare, Square } from 'phosphor-react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthShell } from '@/features/auth/AuthShell';
 import { useAuthActions } from '@/features/auth/useAuthActions';
@@ -30,7 +31,9 @@ export default function SignupScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [avatarColorId, setAvatarColorId] = useState<string>('arcilla');
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>('idle');
   const [usernameError, setUsernameError] = useState<string | undefined>();
@@ -121,11 +124,56 @@ export default function SignupScreen() {
       {/* Live Numis Identity Card */}
       <Card style={{ gap: spacing.md }}>
         <View style={styles.carnetRow}>
-          <View style={[styles.coinAvatar, { backgroundColor: activeCoin.soft, borderColor: activeCoin.fg }]}>
-            <Text variant="heading" style={{ color: activeCoin.fg }}>
-              {getInitials(displayName)}
-            </Text>
-          </View>
+          <Pressable
+            onPress={() => {
+              if (Platform.OS === 'web') {
+                fileInputRef.current?.click();
+              }
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Elegir foto de perfil"
+            style={[
+              styles.coinAvatar,
+              {
+                backgroundColor: activeCoin.soft,
+                borderColor: activeCoin.fg,
+              },
+            ]}
+          >
+            {avatarUri ? (
+              <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" />
+            ) : (
+              <Text variant="heading" style={{ color: activeCoin.fg }}>
+                {getInitials(displayName)}
+              </Text>
+            )}
+            <View
+              style={[
+                styles.cameraBadge,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Camera size={12} weight="bold" color={colors.primary} />
+            </View>
+          </Pressable>
+
+          {Platform.OS === 'web' ? (
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  setAvatarUri(URL.createObjectURL(file));
+                }
+              }}
+            />
+          ) : null}
           <View style={styles.carnetInfo}>
             <Text variant="caption" color="primary">
               {es.auth.signup.cardBadge}
@@ -152,7 +200,9 @@ export default function SignupScreen() {
                 <Pressable
                   key={cid}
                   onPress={() => {
-                    void Haptics.selectionAsync();
+                    if (Platform.OS !== 'web') {
+                      void Haptics.selectionAsync();
+                    }
                     setAvatarColorId(cid);
                   }}
                   accessibilityRole="button"
@@ -295,10 +345,27 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   coinAvatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  avatarImage: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    borderWidth: 2,
+  },
+  cameraBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

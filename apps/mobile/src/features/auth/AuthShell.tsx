@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
-import { TerracotaBackdrop, Text } from '@/ui';
+import { GlassSurface, NumisLogo, TerracotaBackdrop, Text } from '@/ui';
 
 export interface AuthShellProps {
   title?: string;
@@ -46,27 +46,25 @@ export function AuthShell({ title, subtitle, showBack = true, children }: AuthSh
           }}
         >
           {showBack ? (
-            <Pressable
-              onPress={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.replace('/(auth)' as never);
-                }
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={es.common.back}
-              style={({ pressed }) => [
-                styles.backBtn,
-                {
-                  backgroundColor: colors.glassSurface,
-                  borderColor: colors.glassBorder,
-                  opacity: pressed ? 0.75 : 1,
-                },
-              ]}
-            >
-              <ArrowLeft size={20} weight="regular" color={colors.ink} />
-            </Pressable>
+            <View style={styles.topRow}>
+              <Pressable
+                onPress={() => {
+                  if (router.canGoBack()) {
+                    router.back();
+                  } else {
+                    router.replace('/(auth)' as never);
+                  }
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={es.common.back}
+              >
+                <GlassSurface borderRadius={22} interactive style={styles.backBtn}>
+                  <ArrowLeft size={20} weight="regular" color={colors.ink} />
+                </GlassSurface>
+              </Pressable>
+
+              <NumisLogo size={38} />
+            </View>
           ) : null}
 
           {title ? (
@@ -94,11 +92,15 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   backBtn: {
     width: 44,
     height: 44,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
