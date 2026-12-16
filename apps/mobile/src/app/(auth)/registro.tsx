@@ -8,7 +8,7 @@ import { AuthShell } from '@/features/auth/AuthShell';
 import { useAuthActions } from '@/features/auth/useAuthActions';
 import { es } from '@/i18n/es';
 import { getCategoryColor, useTheme } from '@/theme';
-import { Button, Card, Text, TextField, Toast } from '@/ui';
+import { Button, Card, Text, TextField, Toast, friendlyErrorMessage } from '@/ui';
 
 type UsernameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
 
@@ -60,7 +60,7 @@ export default function SignupScreen() {
         if (cancelled) return;
         if (!res.valid) {
           setUsernameStatus('invalid');
-          setUsernameError(res.error);
+          setUsernameError(friendlyErrorMessage(res.error));
         } else if (!res.available) {
           setUsernameStatus('taken');
           setUsernameError(es.auth.signup.usernameTaken);
@@ -98,7 +98,7 @@ export default function SignupScreen() {
     setSubmitting(false);
 
     if (!result.ok) {
-      setFormError(result.message);
+      setFormError(friendlyErrorMessage(result.message));
       return;
     }
     setToastMsg(es.auth.signup.successToast);

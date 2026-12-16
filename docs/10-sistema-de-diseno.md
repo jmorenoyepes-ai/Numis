@@ -49,20 +49,22 @@ Todo par texto/fondo debe pasar **AA (4,5:1)**. Se verifica con un script en el 
 ## Tipografía
 | Rol | Fuente | Uso |
 |---|---|---|
-| Display | **Fraunces** (variable, eje *SOFT* alto) | Saldo total, montos grandes, títulos de pantalla. Le da el carácter cálido |
-| Texto / UI | **Figtree** | Todo lo demás |
+| Única (Display + UI) | **Plus Jakarta Sans** (`400`, `500`, `600`) | Toda la aplicación: montos, títulos, cuerpo, etiquetas y badges, con enfoque minimalista |
 
-- Las dos se instalan con `@expo-google-fonts` y se cargan **antes** de ocultar la pantalla de inicio.
-- **Montos siempre con números tabulares** (`fontVariant: ['tabular-nums']`), para que no "bailen" al escribir. Si la fuente no los trae, usar Figtree para los montos del teclado.
+- Se instala con `@expo-google-fonts/plus-jakarta-sans` y se carga **antes** de ocultar la pantalla de inicio.
+- **Montos siempre con números tabulares** (`fontVariant: ['tabular-nums']`), para que no "bailen" al escribir.
+- Sin peso `700` ni mezcla de serif: la jerarquía se apoya en tamaño, espaciado, tracking sutil y contraste tonal entre `ink` e `ink-muted`.
 
-| Escala | Tamaño / interlineado | Fuente |
-|---|---|---|
-| `amount-xl` | 48 / 52 | Fraunces 600 |
-| `title` | 28 / 34 | Fraunces 600 |
-| `heading` | 20 / 26 | Figtree 700 |
-| `body` | 16 / 24 | Figtree 400 |
-| `label` | 14 / 20 | Figtree 600 |
-| `caption` | 12 / 16 | Figtree 500 |
+| Escala | Tamaño / interlineado | Tracking | Fuente |
+|---|---|---|---|
+| `amount-xl` | 44 / 48 | `-0.03em` (`-1.3`) | Plus Jakarta Sans 600 |
+| `title` | 26 / 32 | `-0.025em` (`-0.65`) | Plus Jakarta Sans 600 |
+| `heading` | 18 / 24 | `-0.015em` (`-0.27`) | Plus Jakarta Sans 600 |
+| `subtitle` | 15 / 22 | `-0.01em` (`-0.15`) | Plus Jakarta Sans 500 |
+| `body` | 15 / 22 | `0` | Plus Jakarta Sans 400 |
+| `label` | 14 / 20 | `0` | Plus Jakarta Sans 500 |
+| `caption` | 12 / 16 | `0.01em` (`0.12`) | Plus Jakarta Sans 400 |
+| `micro` | 11 / 14 | `0.02em` (`0.22`) | Plus Jakarta Sans 500 |
 
 Respeta el tamaño de letra del sistema hasta 130 % (`maxFontSizeMultiplier={1.3}`).
 

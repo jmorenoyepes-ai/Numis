@@ -61,43 +61,59 @@ export const radii = {
 } as const;
 
 export const fontFamilies = {
-  display: 'Fraunces_600SemiBold',
-  regular: 'Figtree_400Regular',
-  medium: 'Figtree_500Medium',
-  semibold: 'Figtree_600SemiBold',
-  bold: 'Figtree_700Bold',
+  regular: 'PlusJakartaSans_400Regular',
+  medium: 'PlusJakartaSans_500Medium',
+  semibold: 'PlusJakartaSans_600SemiBold',
 } as const;
 
 export const typography = {
   amountXl: {
-    fontFamily: fontFamilies.display,
-    fontSize: 48,
-    lineHeight: 52,
+    fontFamily: fontFamilies.semibold,
+    fontSize: 44,
+    lineHeight: 48,
+    letterSpacing: -1.3,
   },
   title: {
-    fontFamily: fontFamilies.display,
-    fontSize: 28,
-    lineHeight: 34,
+    fontFamily: fontFamilies.semibold,
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.65,
   },
   heading: {
-    fontFamily: fontFamilies.bold,
-    fontSize: 20,
-    lineHeight: 26,
+    fontFamily: fontFamilies.semibold,
+    fontSize: 18,
+    lineHeight: 24,
+    letterSpacing: -0.27,
+  },
+  subtitle: {
+    fontFamily: fontFamilies.medium,
+    fontSize: 15,
+    lineHeight: 22,
+    letterSpacing: -0.15,
   },
   body: {
     fontFamily: fontFamilies.regular,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 15,
+    lineHeight: 22,
+    letterSpacing: 0,
   },
   label: {
-    fontFamily: fontFamilies.semibold,
+    fontFamily: fontFamilies.medium,
     fontSize: 14,
     lineHeight: 20,
+    letterSpacing: 0,
   },
   caption: {
-    fontFamily: fontFamilies.medium,
+    fontFamily: fontFamilies.regular,
     fontSize: 12,
     lineHeight: 16,
+    letterSpacing: 0.12,
+  },
+  micro: {
+    fontFamily: fontFamilies.medium,
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 0.22,
   },
 } as const;
 

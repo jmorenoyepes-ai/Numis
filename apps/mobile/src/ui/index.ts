@@ -1,10 +1,14 @@
 export { AmountText, type AmountTextProps, type AmountType } from './AmountText';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { CategoryIcon, resolveCategoryPair, type CategoryIconProps } from './CategoryIcon';
 export { Chip, type ChipProps } from './Chip';
 export { GlassSurface, type GlassSurfaceProps } from './GlassSurface';
+export { NetworkBanner } from './NetworkBanner';
 export { NumisLogo, type NumisLogoProps } from './NumisLogo';
+export { friendlyErrorMessage } from './friendlyError';
 export { Sheet, type SheetProps } from './Sheet';
+export { Skeleton, type SkeletonProps } from './Skeleton';
 export { TerracotaBackdrop } from './TerracotaBackdrop';
 export { Text, type TextColorToken, type TextProps } from './Text';
 export { TextField, type TextFieldProps } from './TextField';

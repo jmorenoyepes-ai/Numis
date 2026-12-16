@@ -20,6 +20,7 @@ export interface ButtonProps {
   variant?: ButtonVariant;
   disabled?: boolean;
   haptic?: boolean;
+  icon?: React.ReactNode;
   accessibilityLabel?: string;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
@@ -33,6 +34,7 @@ export function Button({
   variant = 'primary',
   disabled = false,
   haptic = true,
+  icon,
   accessibilityLabel,
   accessibilityHint,
   style,
@@ -126,6 +128,7 @@ export function Button({
           <Text variant="label" color={textColor} style={styles.label}>
             {label}
           </Text>
+          {icon}
         </Animated.View>
       )}
     </Pressable>
@@ -136,6 +139,8 @@ const styles = StyleSheet.create({
   base: {
     minHeight: 44,
     minWidth: 44,
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },

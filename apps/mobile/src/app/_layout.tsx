@@ -1,25 +1,103 @@
 import {
-  Figtree_400Regular,
-  Figtree_500Medium,
-  Figtree_600SemiBold,
-  Figtree_700Bold,
-} from '@expo-google-fonts/figtree';
-import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { getDb } from '@/db/client';
+import { useSession } from '@/features/auth/useSession';
+import { useLocalData } from '@/features/data/useLocalData';
+import { startLock, useLock } from '@/features/lock/useLock';
+import { useOnboarding } from '@/features/transactions/hooks';
+import { startSync } from '@/sync/useSync';
+import { NetworkBanner } from '@/ui';
 import { ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
-function RootNavigator() {
+function WebRootNavigator() {
   const { colors, isDark } = useTheme();
+
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      />
+    </>
+  );
+}
+
+function NativeRootNavigator() {
+  const { colors, isDark } = useTheme();
+  const router = useRouter();
+  const segments = useSegments();
+
+  const sessionStatus = useSession((s) => s.status);
+  const lockStatus = useLock((s) => s.status);
+  const { needsSetup } = useOnboarding();
+
+  useEffect(() => {
+    void useSession.getState().load();
+  }, []);
+
+  useEffect(() => {
+    if (sessionStatus !== 'signed-in') return;
+    let cancelled = false;
+    let stopLock: (() => void) | undefined;
+    let stopSync: (() => void) | undefined;
+
+    void getDb().then((db) => {
+      if (cancelled) return;
+      void useLocalData.getState().open();
+      stopLock = startLock(db);
+      stopSync = startSync(db, () => useLocalData.getState().changed());
+    });
+
+    return () => {
+      cancelled = true;
+      stopLock?.();
+      stopSync?.();
+    };
+  }, [sessionStatus]);
+
+  useEffect(() => {
+    const head = segments[0] as string | undefined;
+
+    if (sessionStatus === 'loading') return;
+
+    if (sessionStatus === 'signed-out') {
+      if (head !== '(auth)') router.replace('/(auth)');
+      return;
+    }
+
+    if (lockStatus === 'checking') return;
+
+    if (lockStatus === 'locked') {
+      if (head !== 'bloqueo') router.replace('/bloqueo');
+      return;
+    }
+
+    if (lockStatus === 'setup' || lockStatus === 'no-device-lock' || needsSetup === true) {
+      if (head !== '(onboarding)') router.replace('/(onboarding)' as never);
+      return;
+    }
+
+    if (needsSetup === false && head !== '(app)') {
+      router.replace('/(app)' as never);
+    }
+  }, [sessionStatus, lockStatus, needsSetup, segments, router]);
 
   return (
     <>
@@ -36,11 +114,9 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Fraunces_600SemiBold,
-    Figtree_400Regular,
-    Figtree_500Medium,
-    Figtree_600SemiBold,
-    Figtree_700Bold,
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
   });
 
   useEffect(() => {
@@ -57,7 +133,8 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <RootNavigator />
+          {Platform.OS === 'web' ? <WebRootNavigator /> : <NativeRootNavigator />}
+          <NetworkBanner />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
