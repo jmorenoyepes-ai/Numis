@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toCalendarDate } from '../dates';
-import { goalRemaining, goalStatus, savingsPlan, savingsScenarios, type GoalState } from './goals';
+import { goalProgress, goalReminders, goalRemaining, goalStatus, savedByGoal, savingsPlan, savingsScenarios, type GoalState } from './goals';
 
 const today = new Date(2026, 11, 15, 10); // 15-dec-2026, 10:00
 const goal = (over: Partial<GoalState> = {}): GoalState => ({
@@ -70,5 +70,49 @@ describe('savingsScenarios (RF-GOAL-04)', () => {
   it('uses default amounts and is empty when the goal is reached', () => {
     expect(savingsScenarios(goal(), today)).toHaveLength(3);
     expect(savingsScenarios(goal({ saved: 600_000 }), today)).toEqual([]);
+  });
+});
+
+describe('savedByGoal and goalProgress (HU-33)', () => {
+  const at = '2026-12-16T15:00:00.000Z';
+  it('adds deposits and subtracts withdrawals per goal, ignoring the rest', () => {
+    const saved = savedByGoal([
+      { type: 'goal_deposit', amount: 30_000, goal_id: 'viaje', deleted_at: null },
+      { type: 'goal_deposit', amount: 20_000, goal_id: 'viaje', deleted_at: null },
+      { type: 'goal_withdrawal', amount: 5_000, goal_id: 'viaje', deleted_at: null },
+      { type: 'goal_deposit', amount: 99_000, goal_id: 'viaje', deleted_at: at },
+      { type: 'goal_deposit', amount: 1_000, goal_id: 'moto', deleted_at: null },
+      { type: 'expense', amount: 7_000, goal_id: null, deleted_at: null },
+    ]);
+    expect(saved).toEqual(new Map([['viaje', 45_000], ['moto', 1_000]]));
+  });
+
+  it('progress goes from 0 to 1', () => {
+    expect(goalProgress({ targetAmount: 600_000, saved: 150_000 })).toBe(0.25);
+    expect(goalProgress({ targetAmount: 600_000, saved: 700_000 })).toBe(1);
+    expect(goalProgress({ targetAmount: 600_000, saved: 0 })).toBe(0);
+  });
+});
+
+describe('goalReminders (RF-NOTIF-03, HU-34)', () => {
+  const goal = { targetAmount: 600_000, saved: 100_000, deadline: '2027-01-31', archivedAt: null };
+
+  it('7 days before and the morning after the deadline, at 9:00', () => {
+    expect(goalReminders(goal, new Date(2026, 11, 16, 10))).toEqual([
+      { kind: 'due-soon', at: new Date(2027, 0, 24, 9) },
+      { kind: 'expired', at: new Date(2027, 1, 1, 9) },
+    ]);
+  });
+
+  it('only future ones', () => {
+    expect(goalReminders(goal, new Date(2027, 0, 28)).map((r) => r.kind)).toEqual(['expired']);
+  });
+
+  it('none without deadline, when reached, archived or already expired', () => {
+    const now = new Date(2026, 11, 16);
+    expect(goalReminders({ ...goal, deadline: null }, now)).toEqual([]);
+    expect(goalReminders({ ...goal, saved: 600_000 }, now)).toEqual([]);
+    expect(goalReminders({ ...goal, archivedAt: '2026-12-01T00:00:00.000Z' }, now)).toEqual([]);
+    expect(goalReminders(goal, new Date(2027, 1, 2))).toEqual([]);
   });
 });

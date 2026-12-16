@@ -21,6 +21,8 @@ export interface TransactionFilters {
   to?: string;
   pocketId?: string;
   categoryId?: string;
+  /** Deposits and withdrawals of one goal (HU-33). */
+  goalId?: string;
   types?: Transaction['type'][];
   /** Text inside the description, ignoring case ("empanada" finds "Empanada"). */
   search?: string;
@@ -71,7 +73,7 @@ export const transactionsRepo = {
    * Page with `limit`/`offset`; ties on the same instant keep a stable order by id.
    */
   list(ctx: RepoContext, filters: TransactionFilters = {}): TransactionRow[] {
-    const { from, to, pocketId, categoryId, types, limit = 50, offset = 0 } = filters;
+    const { from, to, pocketId, categoryId, goalId, types, limit = 50, offset = 0 } = filters;
     const search = filters.search?.trim();
     return ctx.db
       .select()
@@ -83,6 +85,7 @@ export const transactionsRepo = {
           to ? lt(transactions.occurred_at, to) : undefined,
           pocketId ? or(eq(transactions.pocket_id, pocketId), eq(transactions.to_pocket_id, pocketId)) : undefined,
           categoryId ? eq(transactions.category_id, categoryId) : undefined,
+          goalId ? eq(transactions.goal_id, goalId) : undefined,
           types?.length ? inArray(transactions.type, types) : undefined,
           search ? sql`${transactions.note} like ${contains(search)} escape '\\'` : undefined,
         ),
@@ -90,6 +93,32 @@ export const transactionsRepo = {
       .orderBy(desc(transactions.occurred_at), desc(transactions.id))
       .limit(limit)
       .offset(offset)
+      .all();
+  },
+
+  /**
+   * Income and expenses in [from, to) with only what reports need (RF-REP-07: computed
+   * locally). Not paged: a report needs every movement of its period.
+   */
+  forReport(ctx: RepoContext, from: string, to: string) {
+    return ctx.db
+      .select({
+        type: transactions.type,
+        amount: transactions.amount,
+        occurred_at: transactions.occurred_at,
+        deleted_at: transactions.deleted_at,
+        pocket_id: transactions.pocket_id,
+        category_id: transactions.category_id,
+      })
+      .from(transactions)
+      .where(
+        and(
+          mine(ctx),
+          inArray(transactions.type, ['income', 'expense']),
+          gte(transactions.occurred_at, from),
+          lt(transactions.occurred_at, to),
+        ),
+      )
       .all();
   },
 
