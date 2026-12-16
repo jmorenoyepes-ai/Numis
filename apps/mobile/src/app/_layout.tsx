@@ -22,7 +22,23 @@ import { ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
-function RootNavigator() {
+function WebRootNavigator() {
+  const { colors, isDark } = useTheme();
+
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.bg },
+        }}
+      />
+    </>
+  );
+}
+
+function NativeRootNavigator() {
   const { colors, isDark } = useTheme();
   const router = useRouter();
   const segments = useSegments();
@@ -32,12 +48,11 @@ function RootNavigator() {
   const { needsSetup } = useOnboarding();
 
   useEffect(() => {
-    if (Platform.OS === 'web') return;
     void useSession.getState().load();
   }, []);
 
   useEffect(() => {
-    if (Platform.OS === 'web' || sessionStatus !== 'signed-in') return;
+    if (sessionStatus !== 'signed-in') return;
     let cancelled = false;
     let stopLock: (() => void) | undefined;
     let stopSync: (() => void) | undefined;
@@ -57,7 +72,6 @@ function RootNavigator() {
   }, [sessionStatus]);
 
   useEffect(() => {
-    if (Platform.OS === 'web') return;
     const head = segments[0] as string | undefined;
     if (head === 'catalogo') return;
 
@@ -119,7 +133,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <RootNavigator />
+          {Platform.OS === 'web' ? <WebRootNavigator /> : <NativeRootNavigator />}
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
