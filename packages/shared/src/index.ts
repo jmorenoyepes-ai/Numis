@@ -8,3 +8,4 @@ export * from './calc/balances';
 export * from './schemas/sync';
 export * from './calc/movements';
 export * from './calc/reports';
+export * from './calc/habits';

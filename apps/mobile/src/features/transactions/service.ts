@@ -32,6 +32,8 @@ export interface QuickAddInput {
   note?: string | null;
   /** ISO instant; defaults to now. */
   occurredAt?: string;
+  /** Where it was registered from (docs/05 › transactions.source). Defaults to `manual`. */
+  source?: 'manual' | 'quick_template' | 'shortcut' | 'pocket_mode' | 'widget';
 }
 
 /** A pocket with its computed balance (RF-POCKET-04). */
@@ -80,6 +82,7 @@ export function saveQuickAdd(ctx: RepoContext, input: QuickAddInput): { transact
     category_id: input.categoryId,
     pocket_id: input.pocketId,
     note: input.note?.trim() || null,
+    ...(input.source ? { source: input.source } : {}),
     ...(input.occurredAt ? { occurred_at: input.occurredAt } : {}),
   });
   const category = categoriesRepo.get(ctx, input.categoryId);
