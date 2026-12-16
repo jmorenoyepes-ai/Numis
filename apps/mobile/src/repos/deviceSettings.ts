@@ -1,3 +1,4 @@
+import { newId } from '@numis/shared';
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/db/database';
 import { deviceSettings } from '@/db/schema';
@@ -17,6 +18,8 @@ const KEYS = {
   currentUserId: 'current_user_id',
   lockMode: 'lock_mode',
   relockAfter: 'relock_after',
+  deviceId: 'device_id',
+  needsOnboarding: 'needs_onboarding',
 } as const;
 
 function read(db: Db, key: string): string | undefined {
@@ -49,4 +52,20 @@ export const deviceSettingsRepo = {
     return (RELOCK_OPTIONS as readonly number[]).includes(v) ? (v as RelockAfter) : DEFAULT_RELOCK_AFTER;
   },
   setRelockAfter: (db: Db, seconds: RelockAfter) => write(db, KEYS.relockAfter, String(seconds)),
+
+  /**
+   * True right after creating an account, until onboarding finishes (HU-05, HU-06). Never set
+   * by signing in: that account's pockets and categories come from the sync (docs/06).
+   */
+  needsOnboarding: (db: Db): boolean => read(db, KEYS.needsOnboarding) === '1',
+  setNeedsOnboarding: (db: Db, value: boolean) => write(db, KEYS.needsOnboarding, value ? '1' : null),
+
+  /** Random id of this install, sent with each push (docs/07). Created the first time it is asked for. */
+  deviceId: (db: Db): string => {
+    const existing = read(db, KEYS.deviceId);
+    if (existing) return existing;
+    const id = newId();
+    write(db, KEYS.deviceId, id);
+    return id;
+  },
 };

@@ -118,3 +118,42 @@ export const transactionSchema = syncedRowBase
     if (!isGoal && tx.goal_id !== null) issue('goal_id', 'Solo aplica a movimientos de metas');
   });
 export type Transaction = z.infer<typeof transactionSchema>;
+
+const movementKind = z.enum(['expense', 'income']);
+
+export const recurringFrequency = z.enum(['daily', 'weekly', 'biweekly', 'monthly']);
+export const recurringRuleSchema = syncedRowBase
+  .extend({
+    label: name,
+    type: movementKind,
+    amount,
+    category_id: id,
+    pocket_id: id,
+    frequency: recurringFrequency,
+    anchor_date: calendarDate,
+    end_date: calendarDate.nullable(),
+    auto_confirm: z.boolean(),
+    paused_at: isoDateTime.nullable(),
+  })
+  .refine((r) => r.end_date === null || r.end_date >= r.anchor_date, {
+    path: ['end_date'],
+    message: 'Debe ser igual o posterior a la fecha de inicio',
+  });
+export type RecurringRule = z.infer<typeof recurringRuleSchema>;
+
+export const quickTemplateSchema = syncedRowBase.extend({
+  label: name,
+  type: movementKind,
+  amount,
+  category_id: id,
+  pocket_id: id,
+  sort_order: z.int(),
+});
+export type QuickTemplate = z.infer<typeof quickTemplateSchema>;
+
+export const budgetSchema = syncedRowBase.extend({
+  category_id: id,
+  period: z.enum(['weekly', 'monthly']),
+  amount,
+});
+export type Budget = z.infer<typeof budgetSchema>;

@@ -1,5 +1,6 @@
 import { categoryColors } from '@/theme/categoryColors';
 import type { RepoContext } from './base';
+import { deviceSettingsRepo } from './deviceSettings';
 import { categoriesRepo, type NewCategory } from './categories';
 import { pocketsRepo, type PocketRow } from './pockets';
 
@@ -52,12 +53,12 @@ export interface SetupInput {
 
 /** Onboarding / account setup (RF-POCKET-02, RF-POCKET-03, RF-CAT-02). */
 export const setupRepo = {
-  /** True while the account has no pockets and no categories on this phone. */
+  /**
+   * True only for a new account until it finishes onboarding. Signing in on another phone
+   * never asks again: its data arrives with the sync (docs/06 › Primer inicio de sesión).
+   */
   needsSetup(ctx: RepoContext): boolean {
-    return (
-      pocketsRepo.list(ctx, { includeArchived: true }).length === 0 &&
-      categoriesRepo.list(ctx, { includeArchived: true }).length === 0
-    );
+    return deviceSettingsRepo.needsOnboarding(ctx.db);
   },
 
   /**
@@ -72,6 +73,7 @@ export const setupRepo = {
     for (const { kind, name, icon, color: c } of categories) {
       if (!categoriesRepo.nameTaken(ctx, kind, name)) categoriesRepo.create(ctx, { kind, name, icon, color: c });
     }
+    deviceSettingsRepo.setNeedsOnboarding(ctx.db, false);
     return { pocket };
   },
 };

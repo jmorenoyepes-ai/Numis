@@ -1,6 +1,7 @@
 import { newId } from '@numis/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createTestDb } from '@/db/testing/node-sqlite';
+import { deviceSettingsRepo } from '@/repos/deviceSettings';
 import {
   categoriesRepo,
   pocketsRepo,
@@ -37,6 +38,8 @@ beforeEach(async () => {
 describe('onboarding (HU-05, HU-06, RF-POCKET-02)', () => {
   it('creates "Efectivo" with the cash typed and the checked categories', async () => {
     const fresh: RepoContext = { db: await createTestDb(), userId: newId() };
+    expect(setupRepo.needsSetup(fresh)).toBe(false);
+    deviceSettingsRepo.setNeedsOnboarding(fresh.db, true); // what signUp does
     expect(setupRepo.needsSetup(fresh)).toBe(true);
     const chosen = SUGGESTED_CATEGORIES.filter((c) => c.key !== 'ropa');
     const { pocket } = setupRepo.finish(fresh, { categories: [...chosen, { kind: 'expense', name: 'Mascotas', icon: 'Dog', color: '#4D5D30' }] });

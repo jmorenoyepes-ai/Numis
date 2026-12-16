@@ -1,0 +1,17 @@
+import { pullResponseSchema, pushResponseSchema } from '@numis/shared';
+import { ApiError, apiRequest } from '@/lib/api';
+import type { SyncTransport } from './engine';
+
+/** The real transport: /api/v1/sync with the session token (docs/07 › Sincronización). */
+export function apiTransport(baseUrl: string, token: () => Promise<string | null>): SyncTransport {
+  const auth = async () => {
+    const t = await token();
+    if (!t) throw new ApiError('UNAUTHORIZED', 'Inicia sesión de nuevo para sincronizar', 401);
+    return t;
+  };
+  return {
+    push: async (body) => apiRequest(baseUrl, '/sync/push', { method: 'POST', body, token: await auth(), schema: pushResponseSchema }),
+    pull: async (cursor, limit) =>
+      apiRequest(baseUrl, `/sync/pull?cursor=${cursor}&limit=${limit}`, { token: await auth(), schema: pullResponseSchema }),
+  };
+}

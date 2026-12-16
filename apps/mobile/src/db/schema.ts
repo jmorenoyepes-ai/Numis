@@ -147,6 +147,14 @@ export const syncState = sqliteTable('sync_state', {
   last_error: text('last_error'),
 });
 
+/** Why the server rejected a row (sync_status = 'error'), for Ajustes › Sincronización (HU-22). */
+export const syncErrors = sqliteTable('sync_errors', {
+  row_id: text('row_id').primaryKey(),
+  table_name: text('table_name').notNull(),
+  reason: text('reason').notNull(),
+  at: text('at').notNull(),
+});
+
 export const deviceSettings = sqliteTable('device_settings', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
