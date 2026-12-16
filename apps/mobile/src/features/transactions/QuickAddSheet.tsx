@@ -50,6 +50,8 @@ export function QuickAddSheet({
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showPockets, setShowPockets] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [dayOffset, setDayOffset] = useState<0 | 1 | 2>(0);
   const [error, setError] = useState<string | null>(null);
 
   const activeCategoryId = selectedCategoryId ?? last?.categoryId ?? categories[0]?.id ?? null;
@@ -94,11 +96,14 @@ export function QuickAddSheet({
       return;
     }
     try {
+      const occurred = new Date();
+      if (dayOffset > 0) occurred.setDate(occurred.getDate() - dayOffset);
       const res = save({
         amount,
         categoryId: activeCategoryId,
         pocketId: activePocket.id,
         note: note.trim() || null,
+        ...(dayOffset > 0 ? { occurredAt: occurred.toISOString() } : {}),
       });
       if (Platform.OS !== 'web') {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -177,25 +182,68 @@ export function QuickAddSheet({
             {formatCOP(amount)}
           </Text>
 
-          <Pressable
-            onPress={() => setShowPockets((v) => !v)}
-            style={[
-              styles.pocketPill,
-              {
-                backgroundColor: colors.surface2,
-                borderRadius: radii.chip,
-              },
-            ]}
-          >
-            <Text variant="caption" color="ink">
-              {activePocket ? activePocket.name : es.quickAdd.pocketLabel}
-            </Text>
-            <CaretDown size={12} weight="bold" color={colors.inkMuted} />
-            <Text variant="caption" color="inkMuted">
-              · {es.quickAdd.dateToday}
-            </Text>
-          </Pressable>
+          <View style={[styles.rowGap, { gap: spacing.xs }]}>
+            <Pressable
+              onPress={() => {
+                setShowPockets((v) => !v);
+                setShowDatePicker(false);
+              }}
+              style={[
+                styles.pocketPill,
+                {
+                  backgroundColor: colors.surface2,
+                  borderRadius: radii.chip,
+                },
+              ]}
+            >
+              <Text variant="caption" color="ink">
+                {activePocket ? activePocket.name : es.quickAdd.pocketLabel}
+              </Text>
+              <CaretDown size={12} weight="bold" color={colors.inkMuted} />
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                setShowDatePicker((v) => !v);
+                setShowPockets(false);
+              }}
+              style={[
+                styles.pocketPill,
+                {
+                  backgroundColor: colors.surface2,
+                  borderRadius: radii.chip,
+                },
+              ]}
+            >
+              <Text variant="caption" color="inkMuted">
+                {dayOffset === 0 ? es.quickAdd.dateToday : dayOffset === 1 ? 'Ayer' : 'Hace 2 días'}
+              </Text>
+              <CaretDown size={12} weight="bold" color={colors.inkMuted} />
+            </Pressable>
+          </View>
         </View>
+
+        {showDatePicker ? (
+          <View style={[styles.rowGap, { gap: spacing.xs, justifyContent: 'center' }]}>
+            {(
+              [
+                [0, es.quickAdd.dateToday],
+                [1, 'Ayer'],
+                [2, 'Hace 2 días'],
+              ] as const
+            ).map(([offset, label]) => (
+              <Chip
+                key={offset}
+                label={label}
+                selected={dayOffset === offset}
+                onPress={() => {
+                  setDayOffset(offset);
+                  setShowDatePicker(false);
+                }}
+              />
+            ))}
+          </View>
+        ) : null}
 
         {showPockets && pockets.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>

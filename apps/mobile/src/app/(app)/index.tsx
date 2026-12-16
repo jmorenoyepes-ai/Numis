@@ -1,6 +1,6 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { ArrowRight, ArrowsLeftRight, BugBeetle, Eye, EyeSlash, Fire, Plus, Target, Wallet } from 'phosphor-react-native';
+import { ArrowRight, ArrowsClockwise, ArrowsLeftRight, BugBeetle, Eye, EyeSlash, Fire, Plus, Target, Wallet } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { habitFor } from '@/features/habits/service';
 import { useSmartHomePreview } from '@/features/smart/useSmartPreview';
 import { useQuickAddModal } from '@/features/transactions/QuickAddContext';
 import { useCategories, useHome } from '@/features/transactions/hooks';
+import { useSync } from '@/sync/useSync';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
 import {
@@ -43,6 +44,8 @@ export default function HomeScreen() {
   const goalsOverview = useGoals();
   const habit = useLocalQuery((ctx) => habitFor(ctx, new Date()), []);
   const smart = useSmartHomePreview();
+  const syncStatus = useSync((s) => s.status);
+  const lastSyncAt = useSync((s) => s.lastSyncAt);
   const { categories: expenseCats = [] } = useCategories('expense');
   const { categories: incomeCats = [] } = useCategories('income');
   const { openQuickAdd } = useQuickAddModal();
@@ -95,6 +98,18 @@ export default function HomeScreen() {
             </GlassSurface>
           </Pressable>
         </View>
+
+        {/* First-pull progress indicator (HU-20) */}
+        {syncStatus === 'syncing' && !lastSyncAt ? (
+          <Card style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md }}>
+            <View style={[styles.linkRow, { gap: spacing.xs }]}>
+              <ArrowsClockwise size={16} color={colors.primary} />
+              <Text variant="caption" color="primary">
+                Bajando tus datos por primera vez…
+              </Text>
+            </View>
+          </Card>
+        ) : null}
 
         {/* Total balance card */}
         <Card style={{ gap: spacing.md }}>

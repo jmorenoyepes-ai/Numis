@@ -1,6 +1,6 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { ArrowLeft, Plus, Star, Trash } from 'phosphor-react-native';
+import { ArrowDown, ArrowLeft, ArrowUp, Plus, Star, Trash } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,7 +13,7 @@ import { Button, Card, Chip, Sheet, Skeleton, TerracotaBackdrop, Text, TextField
 export default function FavoritesSettingsScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { favorites, create, remove } = useFavorites();
+  const { favorites, create, reorder, remove } = useFavorites();
   const { categories = [] } = useCategories('expense');
   const { pockets = [] } = usePockets();
 
@@ -39,6 +39,16 @@ export default function FavoritesSettingsScreen() {
     setName('');
     setAmountStr('');
     setOpen(false);
+  };
+
+  const moveFavorite = (index: number, delta: -1 | 1) => {
+    if (!favorites) return;
+    const target = index + delta;
+    if (target < 0 || target >= favorites.length) return;
+    const next = [...favorites];
+    const [item] = next.splice(index, 1);
+    next.splice(target, 0, item);
+    reorder(next.map((f) => f.id));
   };
 
   return (
@@ -82,7 +92,10 @@ export default function FavoritesSettingsScreen() {
           </Card>
         ) : (
           <Card style={{ gap: spacing.sm }}>
-            {favorites.map((fav) => (
+            <Text variant="caption" color="inkMuted">
+              Los 2 primeros aparecen en las acciones rápidas del ícono de la app.
+            </Text>
+            {favorites.map((fav, idx) => (
               <View key={fav.id} style={styles.row}>
                 <View style={[styles.rowLeft, { gap: spacing.sm }]}>
                   <Star size={18} weight="duotone" color={colors.primary} />
@@ -94,9 +107,27 @@ export default function FavoritesSettingsScreen() {
                   </View>
                 </View>
 
-                <Pressable onPress={() => remove(fav.id)} hitSlop={8}>
-                  <Trash size={16} color={colors.inkMuted} />
-                </Pressable>
+                <View style={[styles.rowLeft, { gap: spacing.sm }]}>
+                  <Pressable
+                    onPress={() => moveFavorite(idx, -1)}
+                    disabled={idx === 0}
+                    hitSlop={8}
+                    style={{ opacity: idx === 0 ? 0.3 : 1 }}
+                  >
+                    <ArrowUp size={16} color={colors.inkMuted} />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => moveFavorite(idx, 1)}
+                    disabled={idx === favorites.length - 1}
+                    hitSlop={8}
+                    style={{ opacity: idx === favorites.length - 1 ? 0.3 : 1 }}
+                  >
+                    <ArrowDown size={16} color={colors.inkMuted} />
+                  </Pressable>
+                  <Pressable onPress={() => remove(fav.id)} hitSlop={8}>
+                    <Trash size={16} color={colors.inkMuted} />
+                  </Pressable>
+                </View>
               </View>
             ))}
           </Card>

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Archive, ArrowLeft, Plus } from 'phosphor-react-native';
+import { Archive, ArrowLeft, PencilSimple, Plus } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,26 +24,32 @@ export default function CategoriesScreen() {
   const { colors, isDark, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
-  const { categories, create, archive } = useCategories(kind, { includeArchived: true });
+  const { categories, create, update, archive } = useCategories(kind, { includeArchived: true });
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [selectedColor, setSelectedColor] = useState<string>(categoryColors[0].light.fg);
   const [error, setError] = useState<string | null>(null);
 
-  const handleCreate = () => {
+  const handleSave = () => {
     if (!name.trim()) return;
     try {
-      create({
-        name: name.trim(),
-        icon: kind === 'income' ? 'Briefcase' : 'Tag',
-        color: selectedColor,
-      });
+      if (editingId) {
+        update(editingId, { name: name.trim(), color: selectedColor });
+      } else {
+        create({
+          name: name.trim(),
+          icon: kind === 'income' ? 'Briefcase' : 'Tag',
+          color: selectedColor,
+        });
+      }
       setName('');
+      setEditingId(null);
       setError(null);
       setCreateOpen(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo crear');
+      setError(e instanceof Error ? e.message : 'No se pudo guardar');
     }
   };
 
@@ -84,7 +90,12 @@ export default function CategoriesScreen() {
         <Button
           label={es.settings.categories.newBtn}
           variant="primary"
-          onPress={() => setCreateOpen(true)}
+          onPress={() => {
+            setEditingId(null);
+            setName('');
+            setSelectedColor(categoryColors[0].light.fg);
+            setCreateOpen(true);
+          }}
           icon={<Plus size={18} color={colors.onPrimary} />}
         />
 
@@ -106,15 +117,31 @@ export default function CategoriesScreen() {
                     <Text variant="label">{cat.name}</Text>
                   </View>
 
-                  <Pressable onPress={() => archive(cat.id, !cat.archived_at)} hitSlop={8}>
-                    {cat.archived_at ? (
-                      <Text variant="caption" color="primary">
-                        {es.settings.categories.unarchiveBtn}
-                      </Text>
-                    ) : (
-                      <Archive size={18} color={colors.inkMuted} />
-                    )}
-                  </Pressable>
+                  <View style={[styles.rowLeft, { gap: spacing.sm }]}>
+                    {!cat.archived_at ? (
+                      <Pressable
+                        onPress={() => {
+                          setEditingId(cat.id);
+                          setName(cat.name);
+                          setSelectedColor(cat.color);
+                          setError(null);
+                          setCreateOpen(true);
+                        }}
+                        hitSlop={8}
+                      >
+                        <PencilSimple size={18} color={colors.inkMuted} />
+                      </Pressable>
+                    ) : null}
+                    <Pressable onPress={() => archive(cat.id, !cat.archived_at)} hitSlop={8}>
+                      {cat.archived_at ? (
+                        <Text variant="caption" color="primary">
+                          {es.settings.categories.unarchiveBtn}
+                        </Text>
+                      ) : (
+                        <Archive size={18} color={colors.inkMuted} />
+                      )}
+                    </Pressable>
+                  </View>
                 </View>
               );
             })}
@@ -124,7 +151,9 @@ export default function CategoriesScreen() {
 
       <Sheet visible={createOpen} onClose={() => setCreateOpen(false)}>
         <View style={{ gap: spacing.md }}>
-          <Text variant="heading">{es.settings.categories.newBtn}</Text>
+          <Text variant="heading">
+            {editingId ? 'Editar categoría' : es.settings.categories.newBtn}
+          </Text>
           <TextField
             label={es.settings.categories.nameLabel}
             placeholder={es.settings.categories.namePlaceholder}
@@ -158,7 +187,7 @@ export default function CategoriesScreen() {
             label={es.settings.categories.saveBtn}
             variant="primary"
             disabled={!name.trim()}
-            onPress={handleCreate}
+            onPress={handleSave}
           />
         </View>
       </Sheet>

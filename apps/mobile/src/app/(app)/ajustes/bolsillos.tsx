@@ -1,6 +1,6 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { Archive, ArrowLeft, ArrowsLeftRight, Plus, Wallet } from 'phosphor-react-native';
+import { Archive, ArrowLeft, ArrowsLeftRight, PencilSimple, Plus, Wallet } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,10 +14,11 @@ import { Button, Card, Chip, Sheet, Skeleton, TerracotaBackdrop, Text, TextField
 export default function PocketsScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { pockets, create, archive, transfer, nameTaken } = usePockets({ includeArchived: true });
+  const { pockets, create, update, archive, transfer, nameTaken } = usePockets({ includeArchived: true });
   const { showUndoToast } = useQuickAddModal();
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingPocketId, setEditingPocketId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [initialStr, setInitialStr] = useState('');
   const [createError, setCreateError] = useState<string | null>(null);
@@ -30,24 +31,29 @@ export default function PocketsScreen() {
 
   const activePockets = (pockets ?? []).filter((p) => !p.archived_at);
   const archivedPockets = (pockets ?? []).filter((p) => Boolean(p.archived_at));
-  const duplicateName = name.trim().length > 0 && nameTaken(name.trim());
+  const duplicateName = name.trim().length > 0 && nameTaken(name.trim(), editingPocketId ?? undefined);
 
-  const handleCreate = () => {
+  const handleCreateOrUpdate = () => {
     if (!name.trim() || duplicateName) return;
     try {
-      create({
-        name: name.trim(),
-        kind: 'bank',
-        icon: 'Wallet',
-        color: '#B5562F',
-        initial_balance: Number(initialStr.replaceAll(/\D/g, '')) || 0,
-      });
+      if (editingPocketId) {
+        update(editingPocketId, { name: name.trim() });
+      } else {
+        create({
+          name: name.trim(),
+          kind: 'bank',
+          icon: 'Wallet',
+          color: '#B5562F',
+          initial_balance: Number(initialStr.replaceAll(/\D/g, '')) || 0,
+        });
+      }
       setName('');
       setInitialStr('');
+      setEditingPocketId(null);
       setCreateError(null);
       setCreateOpen(false);
     } catch (e) {
-      setCreateError(e instanceof Error ? e.message : 'No se pudo crear');
+      setCreateError(e instanceof Error ? e.message : 'No se pudo guardar');
     }
   };
 
@@ -96,7 +102,12 @@ export default function PocketsScreen() {
           <Button
             label={es.settings.pockets.newBtn}
             variant="primary"
-            onPress={() => setCreateOpen(true)}
+            onPress={() => {
+              setEditingPocketId(null);
+              setName('');
+              setInitialStr('');
+              setCreateOpen(true);
+            }}
             icon={<Plus size={18} color={colors.onPrimary} />}
             style={styles.flexBtn}
           />
@@ -134,9 +145,22 @@ export default function PocketsScreen() {
                   </View>
                 </View>
 
-                <Pressable onPress={() => archive(p.id, true)} hitSlop={8}>
-                  <Archive size={18} color={colors.inkMuted} />
-                </Pressable>
+                <View style={[styles.rowLeft, { gap: spacing.sm }]}>
+                  <Pressable
+                    onPress={() => {
+                      setEditingPocketId(p.id);
+                      setName(p.name);
+                      setCreateError(null);
+                      setCreateOpen(true);
+                    }}
+                    hitSlop={8}
+                  >
+                    <PencilSimple size={18} color={colors.inkMuted} />
+                  </Pressable>
+                  <Pressable onPress={() => archive(p.id, true)} hitSlop={8}>
+                    <Archive size={18} color={colors.inkMuted} />
+                  </Pressable>
+                </View>
               </View>
             ))}
 
@@ -162,10 +186,12 @@ export default function PocketsScreen() {
         )}
       </ScrollView>
 
-      {/* New Pocket Sheet */}
+      {/* New / Edit Pocket Sheet */}
       <Sheet visible={createOpen} onClose={() => setCreateOpen(false)}>
         <View style={{ gap: spacing.md }}>
-          <Text variant="heading">{es.settings.pockets.newBtn}</Text>
+          <Text variant="heading">
+            {editingPocketId ? 'Editar bolsillo' : es.settings.pockets.newBtn}
+          </Text>
           <TextField
             label={es.settings.pockets.nameLabel}
             placeholder={es.settings.pockets.namePlaceholder}
@@ -173,18 +199,20 @@ export default function PocketsScreen() {
             onChangeText={setName}
             error={duplicateName ? es.settings.pockets.nameTaken(name.trim()) : createError ?? undefined}
           />
-          <TextField
-            label={es.settings.pockets.initialLabel}
-            placeholder="0"
-            keyboardType="number-pad"
-            value={initialStr}
-            onChangeText={(t) => setInitialStr(t.replaceAll(/\D/g, '').slice(0, 12))}
-          />
+          {!editingPocketId ? (
+            <TextField
+              label={es.settings.pockets.initialLabel}
+              placeholder="0"
+              keyboardType="number-pad"
+              value={initialStr}
+              onChangeText={(t) => setInitialStr(t.replaceAll(/\D/g, '').slice(0, 12))}
+            />
+          ) : null}
           <Button
             label={es.settings.pockets.saveBtn}
             variant="primary"
             disabled={!name.trim() || duplicateName}
-            onPress={handleCreate}
+            onPress={handleCreateOrUpdate}
           />
         </View>
       </Sheet>

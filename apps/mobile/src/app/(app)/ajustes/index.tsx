@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import {
   ArrowLeft,
   ArrowsClockwise,
+  Bell,
   CaretRight,
   ChartPieSlice,
   LockKey,
@@ -74,6 +75,12 @@ export default function SettingsIndexScreen() {
       route: '/(app)/ajustes/sincronizacion',
       Icon: ArrowsClockwise,
       badge: pending > 0 ? String(pending) : null,
+    },
+    {
+      label: 'Notificaciones',
+      route: '/(app)/ajustes/notificaciones',
+      Icon: Bell,
+      badge: null,
     },
     {
       label: es.settings.securityItem,
