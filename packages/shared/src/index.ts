@@ -9,3 +9,5 @@ export * from './schemas/sync';
 export * from './calc/movements';
 export * from './calc/reports';
 export * from './calc/habits';
+export * from './calc/recurring';
+export * from './calc/smart';

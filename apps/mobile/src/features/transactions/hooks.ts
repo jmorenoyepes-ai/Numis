@@ -14,6 +14,8 @@ import {
   type TransactionPatch,
   type TransactionRow,
 } from '@/repos';
+import { notifyNow } from '@/features/smart/hooks';
+import { afterExpense, type RoundupProposal } from '@/features/smart/service';
 import {
   homeSummary,
   movementsByDay,
@@ -35,6 +37,9 @@ import {
 /** The undo of the "Listo · Deshacer" toast: valid for 5 s (RF-FAST-05, RF-TX-06). */
 export const UNDO_WINDOW_MS = 5_000;
 
+/** Automatic round-up made for an expense, so "Deshacer" removes both. */
+const linkedRoundups = new Map<string, string>();
+
 /** Quick add (HU-10, HU-11). */
 export function useQuickAdd(type: MovementKind) {
   const defaults = useLocalQuery((ctx) => quickAddDefaults(ctx, type), [type]);
@@ -43,13 +48,28 @@ export function useQuickAdd(type: MovementKind) {
     () => ({
       ...defaults,
       ready: defaults !== undefined,
-      /** Saves and returns the toast text ("Listo: −$ 3.200 en Transporte") and the id to undo. */
-      save: (input: Omit<QuickAddInput, 'type'>) => {
-        const { transaction, message } = write((ctx) => saveQuickAdd(ctx, { ...input, type }));
-        return { id: transaction.id, message };
+      /**
+       * Saves and returns the toast text ("Listo: −$ 3.200 en Transporte") and the id to undo.
+       * After an expense (Fase 5): a budget alert goes out as a notification, and `roundup`
+       * brings the round-up proposal to offer in the toast (show it with useRoundup().send).
+       */
+      save: (input: Omit<QuickAddInput, 'type'>): { id: string; message: string; roundup: RoundupProposal | null } => {
+        const { transaction, message, after } = write((ctx) => {
+          const saved = saveQuickAdd(ctx, { ...input, type });
+          return { ...saved, after: afterExpense(ctx, saved.transaction, new Date()) };
+        });
+        if (after.budgetNotice) notifyNow(after.budgetNotice);
+        if (after.roundupSent) linkedRoundups.set(transaction.id, after.roundupSent.id);
+        return { id: transaction.id, message, roundup: after.roundup };
       },
+      /** Also undoes the automatic round-up of that expense. */
       undo: (id: string) => {
-        write((ctx) => transactionsRepo.remove(ctx, id));
+        const roundupId = linkedRoundups.get(id);
+        linkedRoundups.delete(id);
+        write((ctx) => {
+          transactionsRepo.remove(ctx, id);
+          if (roundupId && transactionsRepo.get(ctx, roundupId)) transactionsRepo.remove(ctx, roundupId);
+        });
       },
     }),
     [defaults, write, type],

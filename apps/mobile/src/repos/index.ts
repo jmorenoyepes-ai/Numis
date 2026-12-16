@@ -6,3 +6,12 @@ export { transactionsRepo, type NewTransaction, type TransactionFilters, type Tr
 export { DEFAULT_POCKET, setupRepo, SUGGESTED_CATEGORIES, type SetupInput, type SuggestedCategory } from './setup';
 export { goalsRepo, type GoalMoneyInput, type GoalPatch, type GoalRow, type NewGoal } from './goals';
 export { quickTemplatesRepo, type NewQuickTemplate, type QuickTemplatePatch, type QuickTemplateRow } from './quickTemplates';
+export { budgetsRepo, type BudgetInput, type BudgetRow } from './budgets';
+export {
+  recurringRepo,
+  scheduleOf,
+  type NewRecurringRule,
+  type PendingConfirmationRow,
+  type RecurringRulePatch,
+  type RecurringRuleRow,
+} from './recurring';
