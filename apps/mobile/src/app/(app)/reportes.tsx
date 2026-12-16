@@ -1,18 +1,24 @@
 import { formatCOP, type Period } from '@numis/shared';
-import { CaretLeft, CaretRight } from 'phosphor-react-native';
-import React, { useState } from 'react';
+import { router } from 'expo-router';
+import { CaretLeft, CaretRight, ChartPieSlice } from 'phosphor-react-native';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Rect } from 'react-native-svg';
 
 import { nextPeriod, previousPeriod, useReport } from '@/features/reports/hooks';
-import { usePockets } from '@/features/transactions/hooks';
+import { useMovements, usePockets } from '@/features/transactions/hooks';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
 import {
   Card,
   CategoryIcon,
   Chip,
+  EmptyState,
+  MovementRow,
+  ScreenHeader,
+  SegmentedControl,
+  Sheet,
   Skeleton,
   TerracotaBackdrop,
   Text,
@@ -34,9 +40,34 @@ export default function ReportsScreen() {
   const [period, setPeriod] = useState<Period>('month');
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
   const [pocketId, setPocketId] = useState<string | undefined>(undefined);
+  const [selectedCategory, setSelectedCategory] = useState<{
+    id: string | null;
+    name: string;
+  } | null>(null);
 
   const report = useReport(period, anchorDate, pocketId);
   const { pockets = [] } = usePockets();
+
+  const categoryExpenseGroups = useMovements(
+    selectedCategory && report
+      ? {
+          from: report.range.start.toISOString(),
+          to: report.range.end.toISOString(),
+          pocketId,
+          categoryId: selectedCategory.id ?? undefined,
+          types: ['expense'],
+        }
+      : { limit: 0 },
+  );
+
+  const selectedCategoryItems = useMemo(() => {
+    if (!selectedCategory || !categoryExpenseGroups) return [];
+    const all = categoryExpenseGroups.flatMap((g) => g.items);
+    if (selectedCategory.id === null) {
+      return all.filter((tx) => tx.category_id === null);
+    }
+    return all;
+  }, [selectedCategory, categoryExpenseGroups]);
 
   const income = report?.income ?? 0;
   const expense = report?.expense ?? 0;
@@ -47,8 +78,29 @@ export default function ReportsScreen() {
     ...(report?.bars ?? []).flatMap((b) => [b.income, b.expense]),
   );
 
-  const donutRadius = 46;
+  const donutRadius = 54;
   const donutCirc = 2 * Math.PI * donutRadius;
+
+  const barLabels = useMemo(() => {
+    if (!report || report.bars.length === 0) return [];
+    const formatBar = (start: Date): string => {
+      if (period === 'day') return `${start.getHours()}h`;
+      if (period === 'week') {
+        return new Intl.DateTimeFormat('es-CO', { weekday: 'short' })
+          .format(start)
+          .replaceAll('.', '');
+      }
+      return String(start.getDate());
+    };
+    const count = report.bars.length;
+    if (count <= 7) {
+      return report.bars.map((b) => formatBar(b.start));
+    }
+    const step = Math.ceil(count / 5);
+    return report.bars.map((b, i) =>
+      i === 0 || i === count - 1 || i % step === 0 ? formatBar(b.start) : '',
+    );
+  }, [report, period]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
@@ -62,47 +114,61 @@ export default function ReportsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Text variant="title">{es.reports.title}</Text>
+        <ScreenHeader title={es.reports.title} />
+
+        {/* Comparative phrase at the top */}
+        {report?.comparisonText ? (
+          <View
+            style={[
+              styles.comparisonBanner,
+              {
+                backgroundColor: colors.primarySoft,
+                borderRadius: radii.button,
+                paddingHorizontal: spacing.md,
+                paddingVertical: spacing.sm,
+              },
+            ]}
+          >
+            <Text variant="label" color="primary">
+              {report.comparisonText}
+            </Text>
+          </View>
+        ) : null}
 
         {/* Period selector + range stepper */}
-        <View style={styles.periodHeader}>
-          <View style={[styles.row, { gap: spacing.xs }]}>
-            {(
-              [
-                ['day', es.reports.day],
-                ['week', es.reports.week],
-                ['month', es.reports.month],
-              ] as const
-            ).map(([key, label]) => (
-              <Chip
-                key={key}
-                label={label}
-                selected={period === key}
-                onPress={() => {
-                  setPeriod(key);
-                  setAnchorDate(new Date());
-                }}
-              />
-            ))}
-          </View>
+        <View style={{ gap: spacing.sm }}>
+          <SegmentedControl<Period>
+            options={[
+              { value: 'day', label: es.reports.day },
+              { value: 'week', label: es.reports.week },
+              { value: 'month', label: es.reports.month },
+            ]}
+            value={period}
+            onChange={(next) => {
+              setPeriod(next);
+              setAnchorDate(new Date());
+            }}
+          />
 
-          <View style={[styles.stepper, { gap: spacing.xs }]}>
+          <View style={styles.stepperRow}>
             <Pressable
               onPress={() => setAnchorDate((d) => previousPeriod(period, d))}
-              hitSlop={8}
+              hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Periodo anterior"
+              style={styles.stepperBtn}
             >
               <CaretLeft size={18} color={colors.ink} />
             </Pressable>
-            <Text variant="caption" color="inkMuted">
+            <Text variant="label" color="inkMuted">
               {report ? formatRangeLabel(period, report.range.start, report.range.end) : '…'}
             </Text>
             <Pressable
               onPress={() => setAnchorDate((d) => nextPeriod(period, d))}
-              hitSlop={8}
+              hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Periodo siguiente"
+              style={styles.stepperBtn}
             >
               <CaretRight size={18} color={colors.ink} />
             </Pressable>
@@ -179,27 +245,37 @@ export default function ReportsScreen() {
                 </Text>
               </View>
 
-              <View style={styles.metaCol}>
-                <Text variant="caption" color="inkMuted" tabularNums>
-                  Promedio diario de gastos: {formatCOP(report.dailyAverage.expense)} ·{' '}
-                  {report.count} movimientos
-                </Text>
-                {report.comparisonText ? (
-                  <Text variant="caption" color="primary">
-                    {report.comparisonText}
-                  </Text>
-                ) : null}
-              </View>
+              <Text variant="caption" color="inkMuted" tabularNums>
+                Promedio diario de gastos: {formatCOP(report.dailyAverage.expense)} ·{' '}
+                {report.count} movimientos
+              </Text>
             </>
           )}
         </Card>
 
-        {/* Income vs Expense bars */}
+        {/* Income vs Expense bars with legend & day labels */}
         {report && report.bars.length > 0 ? (
           <Card style={{ gap: spacing.md }}>
-            <Text variant="label" color="inkMuted">
-              Ingresos vs Gastos
-            </Text>
+            <View style={styles.barsHeader}>
+              <Text variant="label" color="inkMuted">
+                Ingresos vs Gastos
+              </Text>
+              <View style={[styles.row, { gap: spacing.md }]}>
+                <View style={[styles.row, { gap: 6 }]}>
+                  <View style={[styles.legendDot, { backgroundColor: colors.income }]} />
+                  <Text variant="caption" color="inkMuted">
+                    Ingresos
+                  </Text>
+                </View>
+                <View style={[styles.row, { gap: 6 }]}>
+                  <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
+                  <Text variant="caption" color="inkMuted">
+                    Gastos
+                  </Text>
+                </View>
+              </View>
+            </View>
+
             <Svg width="100%" height={110} viewBox="0 0 320 110">
               {report.bars.map((bar, idx) => {
                 const slot = 320 / report.bars.length;
@@ -233,60 +309,104 @@ export default function ReportsScreen() {
                 );
               })}
             </Svg>
+
+            <View style={styles.barLabelsRow}>
+              {barLabels.map((lbl, idx) => (
+                <Text
+                  key={idx}
+                  variant="micro"
+                  color="inkMuted"
+                  tabularNums
+                  style={styles.barLabelCell}
+                  numberOfLines={1}
+                >
+                  {lbl}
+                </Text>
+              ))}
+            </View>
           </Card>
         ) : null}
 
-        {/* Expenses by category donut + list */}
+        {/* Expenses by category donut (with total inside) + tappable category list */}
         <Card style={{ gap: spacing.md }}>
-          <Text variant="label" color="inkMuted">
-            Gastos por categoría
-          </Text>
+          <View style={styles.barsHeader}>
+            <Text variant="label" color="inkMuted">
+              Gastos por categoría
+            </Text>
+            {report && report.byCategory.length > 0 ? (
+              <Text variant="caption" color="inkMuted">
+                Toca una para ver gastos
+              </Text>
+            ) : null}
+          </View>
 
           {report === undefined ? (
-            <Skeleton height={100} />
+            <Skeleton height={120} />
           ) : report.byCategory.length === 0 ? (
-            <Text variant="body" color="inkMuted">
-              No hay gastos registrados en este periodo.
-            </Text>
+            <EmptyState
+              icon={<ChartPieSlice size={28} color={colors.inkMuted} />}
+              title="Sin gastos en este periodo"
+              description="Cuando registres gastos verás aquí el reparto por categoría."
+            />
           ) : (
             <View style={{ gap: spacing.md }}>
               <View style={styles.donutWrap}>
-                <Svg width={120} height={120} viewBox="0 0 120 120">
-                  {(() => {
-                    let offset = 0;
-                    return report.byCategory.map((slice, idx) => {
-                      const dash = (slice.percent / 100) * donutCirc;
-                      const stroke = slice.category
-                        ? resolveCategoryPair(slice.category.color, isDark).fg
-                        : colors.inkMuted;
-                      const el = (
-                        <Circle
-                          key={slice.categoryId ?? `none-${idx}`}
-                          cx={60}
-                          cy={60}
-                          r={donutRadius}
-                          fill="transparent"
-                          stroke={stroke}
-                          strokeWidth={14}
-                          strokeDasharray={`${dash} ${donutCirc - dash}`}
-                          strokeDashoffset={-offset}
-                          transform="rotate(-90 60 60)"
-                        />
-                      );
-                      offset += dash;
-                      return el;
-                    });
-                  })()}
-                </Svg>
+                <View style={styles.donutBox}>
+                  <Svg width={144} height={144} viewBox="0 0 144 144">
+                    {(() => {
+                      let offset = 0;
+                      return report.byCategory.map((slice, idx) => {
+                        const dash = (slice.percent / 100) * donutCirc;
+                        const stroke = slice.category
+                          ? resolveCategoryPair(slice.category.color, isDark).fg
+                          : colors.inkMuted;
+                        const el = (
+                          <Circle
+                            key={slice.categoryId ?? `none-${idx}`}
+                            cx={72}
+                            cy={72}
+                            r={donutRadius}
+                            fill="transparent"
+                            stroke={stroke}
+                            strokeWidth={14}
+                            strokeDasharray={`${dash} ${donutCirc - dash}`}
+                            strokeDashoffset={-offset}
+                            transform="rotate(-90 72 72)"
+                          />
+                        );
+                        offset += dash;
+                        return el;
+                      });
+                    })()}
+                  </Svg>
+                  <View style={styles.donutCenter} pointerEvents="none">
+                    <Text variant="micro" color="inkMuted">
+                      Total
+                    </Text>
+                    <Text variant="label" tabularNums numberOfLines={1}>
+                      {formatCOP(expense)}
+                    </Text>
+                  </View>
+                </View>
               </View>
 
-              <View style={{ gap: spacing.sm }}>
+              <View style={{ gap: spacing.xs }}>
                 {report.byCategory.map((slice, idx) => {
                   const pair = slice.category
                     ? resolveCategoryPair(slice.category.color, isDark)
                     : null;
+                  const catName = slice.category?.name ?? 'Sin categoría';
                   return (
-                    <View key={slice.categoryId ?? `cat-${idx}`} style={styles.catRow}>
+                    <Pressable
+                      key={slice.categoryId ?? `cat-${idx}`}
+                      onPress={() =>
+                        setSelectedCategory({ id: slice.categoryId, name: catName })
+                      }
+                      style={[
+                        styles.catRow,
+                        { paddingVertical: 8, paddingHorizontal: 6, borderRadius: radii.button },
+                      ]}
+                    >
                       <View style={[styles.row, { gap: spacing.sm, flex: 1 }]}>
                         <View
                           style={[
@@ -301,7 +421,7 @@ export default function ReportsScreen() {
                           />
                         </View>
                         <Text variant="label" numberOfLines={1}>
-                          {slice.category?.name ?? 'Sin categoría'}
+                          {catName}
                         </Text>
                       </View>
                       <View style={[styles.row, { gap: spacing.sm }]}>
@@ -311,8 +431,9 @@ export default function ReportsScreen() {
                         <Text variant="label" tabularNums>
                           {formatCOP(slice.amount)}
                         </Text>
+                        <CaretRight size={14} color={colors.inkMuted} />
                       </View>
-                    </View>
+                    </Pressable>
                   );
                 })}
               </View>
@@ -320,6 +441,41 @@ export default function ReportsScreen() {
           )}
         </Card>
       </ScrollView>
+
+      {/* Category expenses sheet */}
+      <Sheet
+        visible={selectedCategory !== null}
+        onClose={() => setSelectedCategory(null)}
+      >
+        <View style={{ gap: spacing.md, maxHeight: 420 }}>
+          <Text variant="heading">
+            Gastos en {selectedCategory?.name ?? ''}
+          </Text>
+          {selectedCategoryItems.length === 0 ? (
+            <Text variant="body" color="inkMuted">
+              No hay movimientos en esta categoría para este periodo.
+            </Text>
+          ) : (
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <View style={{ gap: spacing.xs }}>
+                {selectedCategoryItems.map((tx) => (
+                  <MovementRow
+                    key={tx.id}
+                    title={tx.note?.trim() || selectedCategory?.name || 'Gasto'}
+                    subtitle={tx.occurred_at.slice(0, 10)}
+                    amount={tx.amount}
+                    type={tx.type}
+                    onPress={() => {
+                      setSelectedCategory(null);
+                      router.push(`/(app)/movimiento/${tx.id}` as never);
+                    }}
+                  />
+                ))}
+              </View>
+            </ScrollView>
+          )}
+        </View>
+      </Sheet>
     </View>
   );
 }
@@ -328,20 +484,21 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  periodHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 10,
+  comparisonBanner: {
+    alignSelf: 'flex-start',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  stepper: {
+  stepperRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+  },
+  stepperBtn: {
+    padding: 4,
   },
   statBox: {
     flex: 1,
@@ -354,12 +511,39 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 4,
   },
-  metaCol: {
-    gap: 4,
+  barsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  legendDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  barLabelsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  barLabelCell: {
+    flex: 1,
+    textAlign: 'center',
   },
   donutWrap: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  donutBox: {
+    width: 144,
+    height: 144,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  donutCenter: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
   },
   catRow: {
     flexDirection: 'row',
