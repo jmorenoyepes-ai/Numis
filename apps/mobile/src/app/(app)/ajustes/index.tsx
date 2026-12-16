@@ -3,7 +3,9 @@ import {
   ArrowLeft,
   ArrowsClockwise,
   CaretRight,
+  LockKey,
   ShieldCheck,
+  Star,
   Tag,
   Wallet,
 } from 'phosphor-react-native';
@@ -32,6 +34,18 @@ export default function SettingsIndexScreen() {
       label: es.settings.categoriesItem,
       route: '/(app)/ajustes/categorias',
       Icon: Tag,
+      badge: null,
+    },
+    {
+      label: 'Favoritos',
+      route: '/(app)/ajustes/favoritos',
+      Icon: Star,
+      badge: null,
+    },
+    {
+      label: 'Modo bolsillo',
+      route: '/bolsillo/registro',
+      Icon: LockKey,
       badge: null,
     },
     {

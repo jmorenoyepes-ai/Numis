@@ -1,11 +1,14 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { ArrowRight, ArrowsLeftRight, Eye, EyeSlash, Plus, Wallet } from 'phosphor-react-native';
+import { ArrowRight, ArrowsLeftRight, Eye, EyeSlash, Fire, Plus, Target, Wallet } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/features/auth/useSession';
+import { useLocalQuery } from '@/features/data/useLocalData';
+import { useGoals } from '@/features/goals/hooks';
+import { habitFor } from '@/features/habits/service';
 import { useQuickAddModal } from '@/features/transactions/QuickAddContext';
 import { useCategories, useHome } from '@/features/transactions/hooks';
 import { es } from '@/i18n/es';
@@ -36,6 +39,8 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const profile = useSession((s) => s.profile);
   const home = useHome();
+  const goalsOverview = useGoals();
+  const habit = useLocalQuery((ctx) => habitFor(ctx, new Date()), []);
   const { categories: expenseCats = [] } = useCategories('expense');
   const { categories: incomeCats = [] } = useCategories('income');
   const { openQuickAdd } = useQuickAddModal();
@@ -57,10 +62,20 @@ export default function HomeScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header: Greeting + Avatar (opens Ajustes) */}
+        {/* Header: Greeting + Streak + Avatar (opens Ajustes) */}
         <View style={styles.headerRow}>
-          <View>
-            <Text variant="heading">{es.home.greeting(firstName)}</Text>
+          <View style={{ gap: 2 }}>
+            <View style={[styles.linkRow, { gap: 8 }]}>
+              <Text variant="heading">{es.home.greeting(firstName)}</Text>
+              {habit && habit.streak > 0 ? (
+                <View style={[styles.streakPill, { backgroundColor: colors.primarySoft }]}>
+                  <Fire size={13} weight="fill" color={colors.primary} />
+                  <Text variant="micro" color="primary" tabularNums>
+                    {habit.streak} {habit.streak === 1 ? 'día' : 'días'}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
             <Text variant="caption" color="inkMuted">
               @{profile?.username ?? 'usuario'}
             </Text>
@@ -202,6 +217,46 @@ export default function HomeScreen() {
           )}
         </Card>
 
+        {/* Goals summary (Fase 3) */}
+        {goalsOverview && goalsOverview.goals.length > 0 ? (
+          <Card style={{ gap: spacing.sm }}>
+            <View style={styles.rowBetween}>
+              <Text variant="label" color="inkMuted">
+                Metas
+              </Text>
+              <Pressable
+                onPress={() => router.push('/(app)/metas' as never)}
+                style={[styles.linkRow, { gap: 4 }]}
+              >
+                <Text variant="caption" color="primary">
+                  Ver todas
+                </Text>
+                <ArrowRight size={13} color={colors.primary} />
+              </Pressable>
+            </View>
+            {goalsOverview.goals.slice(0, 2).map((goal) => {
+              const pct = Math.min(100, Math.round(goal.progress * 100));
+              return (
+                <Pressable
+                  key={goal.id}
+                  onPress={() => router.push(`/(app)/meta/${goal.id}` as never)}
+                  style={[styles.linkRow, { justifyContent: 'space-between', paddingVertical: 4 }]}
+                >
+                  <View style={[styles.linkRow, { gap: 8, flex: 1 }]}>
+                    <Target size={16} weight="duotone" color={colors.primary} />
+                    <Text variant="label" numberOfLines={1}>
+                      {goal.name}
+                    </Text>
+                  </View>
+                  <Text variant="caption" color="inkMuted" tabularNums>
+                    {hidden ? '••%' : `${pct}%`}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </Card>
+        ) : null}
+
         {/* Recent movements */}
         <Card style={{ gap: spacing.md }}>
           <View style={styles.rowBetween}>
@@ -312,6 +367,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  streakPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
   },
   avatar: {
     width: 44,

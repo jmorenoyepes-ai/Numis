@@ -1,6 +1,6 @@
 import { formatCOP } from '@numis/shared';
 import * as Haptics from 'expo-haptics';
-import { Backspace, CaretDown, Check, PencilSimple, X } from 'phosphor-react-native';
+import { Backspace, CaretDown, Check, PencilSimple, Star, X } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import {
   Platform,
@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { useFavorites } from '@/features/favorites/hooks';
 import { useQuickAdd } from '@/features/transactions/hooks';
 import { type MovementKind } from '@/features/transactions/service';
 import { es } from '@/i18n/es';
@@ -40,6 +41,7 @@ export function QuickAddSheet({
   const { colors, isDark, radii, spacing, typography } = useTheme();
   const [kind, setKind] = useState<MovementKind>(initialType);
   const { ready, pockets = [], categories = [], topCategories = [], last, save } = useQuickAdd(kind);
+  const { favorites = [], register: registerFavorite } = useFavorites();
 
   const [digits, setDigits] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
@@ -286,6 +288,29 @@ export function QuickAddSheet({
           <Text variant="caption" color="danger" style={styles.centeredText}>
             {error}
           </Text>
+        ) : null}
+
+        {/* Favorites 1-tap row (Fase 4) */}
+        {favorites.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={[styles.rowGap, { gap: spacing.xs }]}>
+              {favorites.slice(0, 6).map((fav) => (
+                <Chip
+                  key={fav.id}
+                  label={`${fav.label} ${formatCOP(fav.amount)}`}
+                  selected={false}
+                  icon={<Star size={14} weight="duotone" color={colors.primary} />}
+                  onPress={() => {
+                    const res = registerFavorite(fav.id);
+                    if (Platform.OS !== 'web') {
+                      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                    }
+                    onSaved(res.id, res.message);
+                  }}
+                />
+              ))}
+            </View>
+          </ScrollView>
         ) : null}
 
         {/* Custom non-animated numeric keypad (CLAUDE.md & docs/10) */}

@@ -109,6 +109,7 @@ export default function AppTabsLayout() {
         <Tabs.Screen name="metas" />
         <Tabs.Screen name="ajustes" options={{ href: null }} />
         <Tabs.Screen name="movimiento/[id]" options={{ href: null }} />
+        <Tabs.Screen name="meta/[id]" options={{ href: null }} />
       </Tabs>
     </QuickAddProvider>
   );
