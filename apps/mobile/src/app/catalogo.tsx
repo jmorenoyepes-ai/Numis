@@ -84,12 +84,16 @@ export default function CatalogScreen() {
           <Text variant="label" color="inkMuted">
             {es.catalog.typographySection}
           </Text>
-          <Text variant="title">Título Fraunces 28</Text>
-          <Text variant="heading">Encabezado Figtree 20</Text>
-          <Text variant="body">Cuerpo Figtree 16 · Cálida, cercana y tranquila.</Text>
-          <Text variant="label">Etiqueta Figtree 14</Text>
+          <Text variant="title">Título Plus Jakarta Sans 26</Text>
+          <Text variant="heading">Encabezado Plus Jakarta Sans 18</Text>
+          <Text variant="subtitle">Subtítulo Plus Jakarta Sans 15</Text>
+          <Text variant="body">Cuerpo Plus Jakarta Sans 15 · Cálida, cercana y tranquila.</Text>
+          <Text variant="label">Etiqueta Plus Jakarta Sans 14</Text>
           <Text variant="caption" color="inkMuted">
-            Pie de nota Figtree 12
+            Pie de nota Plus Jakarta Sans 12
+          </Text>
+          <Text variant="micro" color="inkMuted">
+            MICRO PLUS JAKARTA SANS 11
           </Text>
         </Card>
 
