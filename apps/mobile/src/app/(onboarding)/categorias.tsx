@@ -52,7 +52,9 @@ export default function OnboardingCategoriesStep() {
       >
         <ScreenHeader
           title={es.onboarding.categories.title}
-          onBack={() => router.back()}
+          onBack={() =>
+            router.canGoBack() ? router.back() : router.replace('/(onboarding)' as never)
+          }
         />
         <View style={{ gap: spacing.xs }}>
           <ProgressBar progress={2 / 3} height={6} />

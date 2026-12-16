@@ -41,7 +41,7 @@ export function ScreenHeader({ title, onBack, action }: ScreenHeaderProps) {
         </GlassSurface>
       </Pressable>
 
-      <Text variant="title" numberOfLines={1} style={styles.title}>
+      <Text variant="title" numberOfLines={2} style={styles.title}>
         {title}
       </Text>
 
