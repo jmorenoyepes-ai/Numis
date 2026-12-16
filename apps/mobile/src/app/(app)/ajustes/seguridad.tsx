@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/features/auth/useSession';
 import { useLock } from '@/features/lock/useLock';
+import { usePrivacySettings } from '@/features/pocketMode/hooks';
 import { es } from '@/i18n/es';
 import type { RelockAfter } from '@/repos/deviceSettings';
 import { useTheme } from '@/theme';
@@ -18,6 +19,7 @@ export default function SecuritySettingsScreen() {
   const signOut = useSession((s) => s.signOut);
   const relockAfter = useLock((s) => s.relockAfter);
   const setRelockAfter = useLock((s) => s.setRelockAfter);
+  const { pocketMode, hideAmounts, setPocketMode, setHideAmounts } = usePrivacySettings();
 
   const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -87,6 +89,24 @@ export default function SecuritySettingsScreen() {
                 onPress={() => setRelockAfter(opt.value)}
               />
             ))}
+          </View>
+        </Card>
+
+        <Card style={{ gap: spacing.sm }}>
+          <Text variant="label" color="inkMuted">
+            Privacidad rápida
+          </Text>
+          <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
+            <Chip
+              label="Modo bolsillo"
+              selected={Boolean(pocketMode)}
+              onPress={() => setPocketMode(!pocketMode)}
+            />
+            <Chip
+              label="Ocultar montos al abrir"
+              selected={Boolean(hideAmounts)}
+              onPress={() => setHideAmounts(!hideAmounts)}
+            />
           </View>
         </Card>
 
