@@ -7,6 +7,8 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts'],
     environment: 'node',
+    // The cases with 500–2.000 rows are slower on the CI machines (docs/06 › caso 8).
+    testTimeout: 30_000,
     server: { deps: { inline: ['drizzle-orm'] } },
   },
 });

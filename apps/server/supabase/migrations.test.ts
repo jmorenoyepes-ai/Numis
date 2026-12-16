@@ -325,5 +325,5 @@ describe('sync_pull: cursor (RF-SYNC-03)', () => {
       cursor = Number(page.at(-1)?.row.server_version);
     }
     expect(seen.size).toBe(2000);
-  }, 30_000); // 2.000 rows: slower on the CI machines
+  });
 });
