@@ -4,7 +4,8 @@ import type { Db } from '@/db/database';
 import { createTestDb } from '@/db/testing/node-sqlite';
 import { ApiError, apiRequest, type ApiRequest } from '@/lib/api';
 import { deviceSettingsRepo } from '@/repos/deviceSettings';
-import { currentUser, isUsernameAvailable, signIn, signOut, signUp, type AuthDeps } from './auth';
+import { pocketsRepo } from '@/repos';
+import { currentUser, isUsernameAvailable, pendingChanges, signIn, signOut, signUp, type AuthDeps } from './auth';
 
 const userId = newId();
 const response: AuthResponse = {
@@ -128,5 +129,41 @@ describe('apiRequest', () => {
 
   it('accepts empty answers like 202', async () => {
     await expect(apiRequest('http://api', '/auth/recover', { method: 'POST', body: {} }, async () => new Response(null, { status: 202 }))).resolves.toBeUndefined();
+  });
+});
+
+describe('HU-23 · cerrar sesión con seguridad (RF-AUTH-08)', () => {
+  const ctx = () => ({ db, userId });
+
+  it('counts the changes not uploaded yet', async () => {
+    await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
+    expect(pendingChanges(db)).toBe(0);
+    pocketsRepo.create(ctx(), { name: 'Nequi', kind: 'digital_wallet', icon: 'Wallet', color: '#396354' });
+    expect(pendingChanges(db)).toBe(1);
+  });
+
+  it('erases the account data from the phone, keeping this phone id', async () => {
+    await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
+    pocketsRepo.create(ctx(), { name: 'Nequi', kind: 'digital_wallet', icon: 'Wallet', color: '#396354' });
+    const phoneId = deviceSettingsRepo.deviceId(db);
+    await signOut(deps);
+    expect(pocketsRepo.list(ctx(), { includeArchived: true })).toHaveLength(0);
+    expect(pendingChanges(db)).toBe(0);
+    expect(deviceSettingsRepo.deviceId(db)).toBe(phoneId);
+  });
+
+  it('signing in with another account never mixes in the previous one', async () => {
+    await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
+    pocketsRepo.create(ctx(), { name: 'Nequi', kind: 'digital_wallet', icon: 'Wallet', color: '#396354' });
+    const other = newId();
+    const original = response.profile;
+    response.profile = { ...original, id: other, username: 'otra.persona' };
+    try {
+      await signIn(deps, { identifier: 'otra.persona', password: 'clave1234' });
+    } finally {
+      response.profile = original;
+    }
+    expect(currentUser(db)?.id).toBe(other);
+    expect(pocketsRepo.list({ db, userId }, { includeArchived: true })).toHaveLength(0);
   });
 });

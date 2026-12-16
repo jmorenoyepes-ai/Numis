@@ -4,6 +4,7 @@ import { getDb } from '@/db/client';
 import { apiRequest } from '@/lib/api';
 import { appEnv } from '@/lib/env';
 import { supabase } from '@/lib/supabase';
+import { useSync } from '@/sync/useSync';
 import type { ProfileRow } from '@/repos/profiles';
 import * as auth from './auth';
 
@@ -16,7 +17,12 @@ interface SessionState {
   load(): Promise<void>;
   signUp(input: SignupRequest): Promise<void>;
   signIn(input: LoginRequest): Promise<void>;
-  signOut(): Promise<void>;
+  /**
+   * HU-23. With changes not uploaded it first tries to sync; if some remain (no internet) it
+   * does NOT sign out and returns how many, so the screen can warn "Tienes N cambios sin
+   * subir. Si cierras sesión se pierden." and call again with `{ force: true }`.
+   */
+  signOut(options?: { force?: boolean }): Promise<{ ok: true } | { ok: false; pending: number }>;
 }
 
 async function deps(): Promise<auth.AuthDeps> {
@@ -50,9 +56,16 @@ export const useSession = create<SessionState>()((set) => ({
   async signIn(input) {
     set({ status: 'signed-in', profile: await auth.signIn(await deps(), input) });
   },
-  async signOut() {
-    await auth.signOut(await deps());
+  async signOut({ force = false } = {}) {
+    const d = await deps();
+    if (!force && auth.pendingChanges(d.db) > 0) {
+      await useSync.getState().syncNow();
+      const pending = auth.pendingChanges(d.db);
+      if (pending > 0) return { ok: false, pending };
+    }
+    await auth.signOut(d);
     set({ status: 'signed-out', profile: null });
+    return { ok: true };
   },
 }));
 

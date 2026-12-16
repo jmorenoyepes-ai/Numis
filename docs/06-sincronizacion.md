@@ -95,6 +95,14 @@ WHERE id=:id AND local_version=:versionEnviada
 - 401 → intentar refrescar el token una vez; si falla, pedir iniciar sesión de nuevo **sin borrar** los datos locales.
 - `invalid` → la fila queda en `error` y se lista en Ajustes › Sincronización con el motivo.
 
+## Dónde vive cada pieza
+- **Servidor:** las rutas `/api/v1/sync/push` y `/pull` (`apps/server/src/features/sync`) validan con Zod y llaman a las funciones SQL `sync_push` y `sync_pull` (migración `20261216100000_sincronizacion.sql`). La regla "gana el más reciente" se decide **dentro de Postgres**, fila por fila y de forma atómica. Solo la clave de servidor puede ejecutarlas.
+- **Cursor sin saltos:** `sync_push` toma un candado por usuario (`pg_advisory_xact_lock`), así los `server_version` de cada usuario se confirman en orden y el pull nunca se salta una fila que aún no estaba confirmada.
+- **Llaves foráneas:** dentro del push se revisan fila por fila (`set constraints all immediate`) para marcar solo esa fila como `invalid`; por eso el servidor ordena el lote por tablas antes de escribir.
+- **Fechas:** la API devuelve todo `*_at` como ISO UTC con milisegundos (`…000Z`), porque el celular compara `updated_at` como texto.
+- **Perfil:** por el sync solo viajan nombre, color y preferencias; el usuario no cambia.
+- **Celular:** `src/sync/engine.ts` (push y pull contra SQLite), `scheduler.ts` (reintentos y cada 5 min) y `useSync.ts` (disparadores: abrir la app, volver del fondo, volver el internet con `expo-network`, y estado para Ajustes). Las filas rechazadas guardan su motivo en la tabla local `sync_errors`.
+
 ## Lo que NO hace la v1
 - Sincronización en segundo plano con la app cerrada (posible después con `expo-background-task`).
 - Limpieza de registros borrados (tombstones): se conservan para siempre; el volumen es pequeño.

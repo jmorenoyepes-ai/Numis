@@ -169,3 +169,161 @@ describe('RLS: each user only reaches their own rows (RNF-08)', () => {
     await expect(profile(userB, 'Caro')).rejects.toThrow(/check/);
   });
 });
+
+// ── Sincronización (docs/06 › Casos de prueba obligatorios) ─────────────────
+type Change = { table: string; row: Record<string, unknown> };
+type PushResult = { id: string; status: 'accepted' | 'conflict' | 'invalid'; serverVersion?: number; reason?: string; serverRow?: Record<string, unknown> };
+
+async function push(userId: string, changes: Change[]): Promise<PushResult[]> {
+  await db.exec('set role service_role');
+  try {
+    const res = await db.query<{ r: PushResult[] }>('select sync_push($1, $2::jsonb) as r', [userId, JSON.stringify(changes)]);
+    return res.rows[0]?.r ?? [];
+  } finally {
+    await db.exec('reset role');
+  }
+}
+
+async function pull(userId: string, cursor = 0, limit = 500): Promise<Change[]> {
+  await db.exec('set role service_role');
+  try {
+    const res = await db.query<{ r: Change[] }>('select sync_pull($1, $2, $3) as r', [userId, cursor, limit]);
+    return res.rows[0]?.r ?? [];
+  } finally {
+    await db.exec('reset role');
+  }
+}
+
+const pocketRow = (over: Record<string, unknown> = {}) => ({
+  id: newId(),
+  user_id: userA,
+  name: 'Efectivo',
+  kind: 'cash',
+  icon: 'Money',
+  color: '#B5562F',
+  initial_balance: 0,
+  include_in_total: true,
+  sort_order: 0,
+  archived_at: null,
+  created_at: now,
+  updated_at: now,
+  deleted_at: null,
+  ...over,
+});
+
+describe('sync_push: gana el más reciente (RF-SYNC-04)', () => {
+  it('inserts new rows and returns their server_version', async () => {
+    const p = pocketRow();
+    const [r] = await push(userA, [{ table: 'pockets', row: p }]);
+    expect(r).toMatchObject({ id: p.id, status: 'accepted' });
+    expect(r?.serverVersion).toBeGreaterThan(0);
+  });
+
+  it('caso 2: re-sending the same batch does not duplicate anything', async () => {
+    const p = pocketRow();
+    await push(userA, [{ table: 'pockets', row: p }]);
+    const [again] = await push(userA, [{ table: 'pockets', row: p }]);
+    expect(again?.status).toBe('conflict');
+    const count = await db.query<{ n: number }>('select count(*)::int as n from pockets');
+    expect(count.rows[0]?.n).toBe(1);
+  });
+
+  it('caso 3: the newest edit wins; an older one gets the server row back', async () => {
+    const p = pocketRow();
+    await push(userA, [{ table: 'pockets', row: p }]);
+    const [newer] = await push(userA, [{ table: 'pockets', row: { ...p, name: 'Billetera', updated_at: '2026-12-15T17:35:00.000Z' } }]);
+    expect(newer?.status).toBe('accepted');
+    const [older] = await push(userA, [{ table: 'pockets', row: { ...p, name: 'Viejo', updated_at: '2026-12-15T17:32:00.000Z' } }]);
+    expect(older).toMatchObject({ status: 'conflict', serverRow: { name: 'Billetera' } });
+  });
+
+  it('caso 5: a delete made later wins over an earlier edit from another phone', async () => {
+    const p = pocketRow();
+    await push(userA, [{ table: 'pockets', row: p }]);
+    await push(userA, [{ table: 'pockets', row: { ...p, deleted_at: '2026-12-15T17:40:00.000Z', updated_at: '2026-12-15T17:40:00.000Z' } }]);
+    const [edit] = await push(userA, [{ table: 'pockets', row: { ...p, name: 'Otro', updated_at: '2026-12-15T17:38:00.000Z' } }]);
+    expect(edit?.status).toBe('conflict');
+    expect(edit?.serverRow?.deleted_at).not.toBeNull();
+  });
+
+  it('caso 6: a phone clock 1 hour ahead gets the server time', async () => {
+    const future = new Date(Date.now() + 3_600_000).toISOString();
+    const p = pocketRow({ updated_at: future });
+    await push(userA, [{ table: 'pockets', row: p }]);
+    const res = await db.query<{ ahead: boolean }>(
+      `select updated_at > now() + interval '5 minutes' as ahead from pockets where id = $1`,
+      [p.id],
+    );
+    expect(res.rows[0]?.ahead).toBe(false);
+  });
+
+  it('uses the user of the token, never the one in the row, and cannot touch other users rows', async () => {
+    const p = pocketRow({ user_id: userB });
+    await push(userA, [{ table: 'pockets', row: p }]);
+    const owner = await db.query<{ user_id: string }>('select user_id from pockets where id = $1', [p.id]);
+    expect(owner.rows[0]?.user_id).toBe(userA);
+    const [hijack] = await push(userB, [{ table: 'pockets', row: { ...p, name: 'Mío', updated_at: '2026-12-15T18:00:00.000Z' } }]);
+    expect(hijack).toMatchObject({ status: 'invalid', reason: 'Ese registro no existe' });
+  });
+
+  it('marks only the bad row invalid and keeps the rest of the batch', async () => {
+    const good = pocketRow();
+    const orphan = { id: newId(), user_id: userA, type: 'expense', amount: 3200, pocket_id: newId(), to_pocket_id: null, category_id: newId(), goal_id: null, note: null, occurred_at: now, source: 'manual', recurring_rule_id: null, created_at: now, updated_at: now, deleted_at: null };
+    const results = await push(userA, [
+      { table: 'pockets', row: good },
+      { table: 'transactions', row: orphan },
+      { table: 'pockets', row: pocketRow({ amount: 1, color: 'rojo' }) },
+    ]);
+    expect(results.map((r) => r.status)).toEqual(['accepted', 'invalid', 'invalid']);
+    expect(results[1]?.reason).toMatch(/foreign key/);
+  });
+
+  it('profiles: only your own, and the username never changes through sync', async () => {
+    await db.query(`insert into profiles (id, username, display_name, updated_at) values ($1, 'caro.92', 'Caro', $2)`, [userA, now]);
+    const later = '2099-01-01T00:00:00.000Z'; // also checks the clock guard does not break profiles
+    const [mine] = await push(userA, [{ table: 'profiles', row: { id: userA, username: 'otra', display_name: 'Carolina', avatar_color: '#396354', prefs: { tema: 'oscuro' }, updated_at: later } }]);
+    expect(mine?.status).toBe('accepted');
+    const row = await db.query<{ username: string; display_name: string }>('select username, display_name from profiles where id = $1', [userA]);
+    expect(row.rows[0]).toEqual({ username: 'caro.92', display_name: 'Carolina' });
+    const [other] = await push(userB, [{ table: 'profiles', row: { id: userA, display_name: 'X', avatar_color: '#396354', prefs: {}, updated_at: now } }]);
+    expect(other?.status).toBe('invalid');
+  });
+
+  it('signed-in users cannot call the sync functions directly (only the API can)', async () => {
+    await asUser(userA);
+    await expect(db.query('select sync_pull($1, 0, 10)', [userB])).rejects.toThrow(/permission denied/);
+    await asUser(null);
+  });
+});
+
+describe('sync_pull: cursor (RF-SYNC-03)', () => {
+  it('returns only my rows newer than the cursor, deleted ones included, in order', async () => {
+    const a = pocketRow();
+    await push(userA, [{ table: 'pockets', row: a }]);
+    await push(userB, [{ table: 'pockets', row: pocketRow() }]);
+    const first = await pull(userA);
+    expect(first.map((c) => c.row.id)).toEqual([a.id]);
+    const cursor = Number(first[0]?.row.server_version);
+    expect(await pull(userA, cursor)).toEqual([]);
+    await push(userA, [{ table: 'pockets', row: { ...a, deleted_at: '2026-12-15T18:00:00.000Z', updated_at: '2026-12-15T18:00:00.000Z' } }]);
+    const next = await pull(userA, cursor);
+    expect(next).toHaveLength(1);
+    expect(next[0]?.row.deleted_at).not.toBeNull();
+  });
+
+  it('caso 8: 2.000 rows come in pages without gaps nor repeats', async () => {
+    const rows = Array.from({ length: 2000 }, (_, i) => pocketRow({ name: `B${i}` }));
+    for (let i = 0; i < rows.length; i += 200) {
+      await push(userA, rows.slice(i, i + 200).map((row) => ({ table: 'pockets', row })));
+    }
+    const seen = new Set<unknown>();
+    let cursor = 0;
+    for (;;) {
+      const page = await pull(userA, cursor, 500);
+      if (page.length === 0) break;
+      for (const c of page) seen.add(c.row.id);
+      cursor = Number(page.at(-1)?.row.server_version);
+    }
+    expect(seen.size).toBe(2000);
+  });
+});
