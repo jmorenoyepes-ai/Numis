@@ -16,15 +16,15 @@ export function TerracotaBackdrop() {
       <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
         <Defs>
           <LinearGradient id="studioBase" x1="0%" y1="0%" x2="0%" y2="100%">
-            <Stop offset="0%" stopColor={isDark ? '#1D1511' : '#FCF7F1'} />
-            <Stop offset="100%" stopColor={isDark ? '#130E0B' : '#F3E9DC'} />
+            <Stop offset="0%" stopColor={isDark ? '#1D1511' : '#F4EDE3'} />
+            <Stop offset="100%" stopColor={isDark ? '#130E0B' : '#EAE0D4'} />
           </LinearGradient>
 
           <RadialGradient id="topKeyLight" cx="50%" cy="0%" r="65%">
             <Stop
               offset="0%"
-              stopColor={isDark ? '#38251B' : '#FFFFFF'}
-              stopOpacity={isDark ? 0.55 : 0.8}
+              stopColor={isDark ? '#38251B' : '#FAF5EE'}
+              stopOpacity={isDark ? 0.55 : 0.45}
             />
             <Stop offset="100%" stopColor={colors.bg} stopOpacity={0} />
           </RadialGradient>
@@ -32,8 +32,8 @@ export function TerracotaBackdrop() {
           <RadialGradient id="clayGlow" cx="15%" cy="18%" r="48%">
             <Stop
               offset="0%"
-              stopColor={isDark ? '#8C3F20' : '#E8B79F'}
-              stopOpacity={isDark ? 0.24 : 0.34}
+              stopColor={isDark ? '#8C3F20' : '#DFAC92'}
+              stopOpacity={isDark ? 0.24 : 0.24}
             />
             <Stop offset="100%" stopColor={colors.bg} stopOpacity={0} />
           </RadialGradient>
@@ -41,8 +41,8 @@ export function TerracotaBackdrop() {
           <RadialGradient id="oliveGlow" cx="88%" cy="54%" r="46%">
             <Stop
               offset="0%"
-              stopColor={isDark ? '#4B572D' : '#CFD8B2'}
-              stopOpacity={isDark ? 0.2 : 0.32}
+              stopColor={isDark ? '#4B572D' : '#C5CFAA'}
+              stopOpacity={isDark ? 0.2 : 0.22}
             />
             <Stop offset="100%" stopColor={colors.bg} stopOpacity={0} />
           </RadialGradient>
