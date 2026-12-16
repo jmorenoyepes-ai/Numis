@@ -35,7 +35,7 @@ export function TextField({
   containerStyle,
   ...rest
 }: TextFieldProps) {
-  const { colors, radii, spacing, typography } = useTheme();
+  const { colors, spacing, typography } = useTheme();
   const [focused, setFocused] = useState(false);
   const [obscured, setObscured] = useState(isPassword);
 
