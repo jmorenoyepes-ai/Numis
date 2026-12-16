@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import type { Notifier, PlannedNotice } from '@/features/goals/reminders';
+import type { Notifier, PlannedNotice } from '@/features/notifications/notices';
 
 /*
  * Local notifications with expo-notifications. They work in Expo Go (only remote push
@@ -18,12 +18,12 @@ function load(): Promise<NotificationsModule | null> {
   return loaded;
 }
 
-const CHANNEL_ID = 'metas';
+const CHANNEL_ID = 'recordatorios';
 let channelReady = false;
 
 async function ensureChannel(n: NotificationsModule) {
   if (channelReady || Platform.OS !== 'android') return;
-  await n.setNotificationChannelAsync(CHANNEL_ID, { name: 'Metas', importance: n.AndroidImportance.DEFAULT });
+  await n.setNotificationChannelAsync(CHANNEL_ID, { name: 'Recordatorios y metas', importance: n.AndroidImportance.DEFAULT });
   channelReady = true;
 }
 
@@ -65,8 +65,37 @@ export const deviceNotifier: Notifier = {
     await ensureChannel(n);
     await n.scheduleNotificationAsync({
       identifier: notice.id,
-      content: { title: notice.title, body: notice.body },
+      content: { title: notice.title, body: notice.body, data: notice.url ? { url: notice.url } : {} },
       trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: notice.at, channelId: CHANNEL_ID },
     });
   },
 };
+
+/**
+ * Calls `onUrl` with the deep link of a tapped notice (e.g. the daily reminder opens pocket
+ * mode, docs/08). Also handles the tap that opened the app. Returns the cleanup.
+ */
+export function listenNoticeTaps(onUrl: (url: string) => void): () => void {
+  let stopped = false;
+  let remove: (() => void) | null = null;
+  const urlOf = (data: unknown) => {
+    const url = (data as { url?: unknown } | null)?.url;
+    return typeof url === 'string' ? url : null;
+  };
+  void load().then(async (n) => {
+    if (!n || stopped) return;
+    const opening = await n.getLastNotificationResponseAsync().catch(() => null);
+    const first = urlOf(opening?.notification.request.content.data);
+    if (first && !stopped) onUrl(first);
+    const sub = n.addNotificationResponseReceivedListener((response) => {
+      const url = urlOf(response.notification.request.content.data);
+      if (url) onUrl(url);
+    });
+    remove = () => sub.remove();
+    if (stopped) remove();
+  });
+  return () => {
+    stopped = true;
+    remove?.();
+  };
+}

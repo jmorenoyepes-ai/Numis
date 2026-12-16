@@ -48,6 +48,10 @@ erDiagram
 | created_at, updated_at, server_version | | (no tiene `deleted_at`: se elimina la cuenta completa) |
 
 > Preferencias **solo del dispositivo** (no se sincronizan): tiempo de rebloqueo, modo bolsillo activo, ocultar montos. Se guardan en la tabla local `device_settings (key, value)`.
+>
+> En `prefs`, `notifications` es un objeto con un interruptor por tipo (`goals`, `daily_reminder`; prendidos si no dicen `false`) y `reminder_time` es la hora del recordatorio en formato `"HH:MM"`. El recordatorio diario solo se programa cuando hay hora elegida. El modo bolsillo viene prendido y ocultar montos viene apagado.
+>
+> **Racha:** días seguidos en los que el usuario anotó algo, según la hora local de `created_at` (cuándo lo anotó, no la fecha del movimiento). No cuentan los movimientos borrados ni los que crea la app sola (`recurring`, `roundup`). Si hoy todavía no anotó nada, la racha de ayer se mantiene hasta que acabe el día.
 
 ### `pockets` (bolsillos)
 | Columna | Tipo | Notas |

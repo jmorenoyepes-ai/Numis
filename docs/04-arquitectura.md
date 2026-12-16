@@ -104,11 +104,21 @@ Pantalla (app/)  →  hook de feature (src/features)  →  repositorio (src/repo
 - **Hooks de la Fase 1** (`src/features/transactions/hooks.ts`): `useQuickAdd`, `useMovements`, `useMovement`, `useMovementActions`, `useHome`, `usePockets`, `useCategories` y `useOnboarding`.
 - **Hooks de la Fase 3:**
   - Reportes (`src/features/reports/hooks.ts`): `useReport(period, date, pocketId?)`, con `previousPeriod` y `nextPeriod` para deslizar.
-  - Metas (`src/features/goals/hooks.ts`): `useGoals`, `useGoal`, `useGoalActions` y `useGoalNotifications`. `deposit` devuelve `completed: true` cuando ese aporte cumple la meta, para mostrar la celebración. Archivar o borrar una meta con plata lanza `GOAL_HAS_MONEY`; retirar más de lo ahorrado lanza `NOT_ENOUGH_MONEY`.
+  - Metas (`src/features/goals/hooks.ts`): `useGoals`, `useGoal` y `useGoalActions`. `deposit` devuelve `completed: true` cuando ese aporte cumple la meta, para mostrar la celebración. Archivar o borrar una meta con plata lanza `GOAL_HAS_MONEY`; retirar más de lo ahorrado lanza `NOT_ENOUGH_MONEY`.
 - **Avisos de metas** (RF-NOTIF-03): son notificaciones locales, programadas en el celular, así que llegan sin internet.
-  - `useGoalNotifications` se monta una vez en el layout raíz, junto a `startSync`. Después de cada cambio vuelve a calcular el aviso "falta una semana" (7 días antes, 9:00 a. m.) y el de "se venció" (el día siguiente al plazo, 9:00 a. m.), y solo reprograma si algo cambió.
+  - `useLocalNotifications(onOpen)` (`src/features/notifications/hooks.ts`) se monta una vez en el layout raíz, junto a `startSync`. Después de cada cambio vuelve a calcular el aviso "falta una semana" (7 días antes, 9:00 a. m.) y el de "se venció" (el día siguiente al plazo, 9:00 a. m.), y solo reprograma si algo cambió.
   - El permiso se pide al crear una meta con fecha, no al abrir la app.
   - "Meta cumplida" se celebra dentro de la app en el momento del aporte, no con una notificación: el usuario ya está mirando la pantalla.
+- **Hooks de la Fase 4:**
+  - Favoritos (`src/features/favorites/hooks.ts`): `useFavorites` con `register(id)` (un toque y listo, con deshacer), `create`, `update`, `reorder` y `remove`. Un favorito cuya categoría o bolsillo se archivó queda con `usable: false`.
+  - Rachas y recordatorio (`src/features/notifications/hooks.ts`): `useHabit` (racha de Inicio) y `useNotificationPrefs` (cada aviso se prende o apaga por separado, y la hora del recordatorio).
+  - Modo bolsillo (`src/features/pocketMode/hooks.ts`): `usePocketMode(type)` para la pantalla `bolsillo/registro` y `usePrivacySettings` (modo bolsillo y ocultar montos).
+  - Acciones rápidas (`src/features/shortcuts/hooks.ts`): `useQuickActions(onOpen)` se monta en el layout raíz y `useWidgetState` da los datos del widget.
+- **Accesos directos** (acción rápida, widget o recordatorio) abren `/bolsillo/registro?type=expense|income` o `?favorite=<id>`. Esa pantalla lee los parámetros con `parseEntry` y decide con `entryTarget(estado del bloqueo, modo bolsillo)`:
+  - Desbloqueada: registro rápido normal.
+  - Bloqueada con modo bolsillo: registra sin huella y no muestra ningún monto existente.
+  - Bloqueada sin modo bolsillo: pide desbloquear primero.
+- **Widget de Android:** la lógica está lista (`widgetState`: dos botones y hasta 4 favoritos, nunca saldos). La parte nativa se hace cuando armemos el APK de desarrollo (EAS), porque no se puede probar en Expo Go.
 
 ## Funciones y Expo Go
 

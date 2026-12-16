@@ -1,9 +1,7 @@
-import { useEffect, useMemo } from 'react';
-import { useLocalData, useLocalQuery, useLocalWrite, useRepoContext } from '@/features/data/useLocalData';
-import { deviceNotifier, requestNotificationPermission } from '@/lib/notifications';
+import { useMemo } from 'react';
+import { useLocalQuery, useLocalWrite } from '@/features/data/useLocalData';
+import { requestNotificationPermission } from '@/lib/notifications';
 import { goalsRepo, type GoalMoneyInput, type GoalPatch, type NewGoal } from '@/repos';
-import { profilesRepo } from '@/repos/profiles';
-import { applyGoalNotices, goalNoticesEnabled, noticesKey, planGoalNotices } from './reminders';
 import { depositToGoal, goalDetail, goalsOverview, withdrawFromGoal } from './service';
 
 /*
@@ -51,25 +49,3 @@ export function useGoalActions() {
   );
 }
 
-let lastAppliedKey: string | null = null;
-
-/**
- * Keeps the goal notices scheduled on the phone up to date. Mount it once, next to
- * `startSync` in the root layout: it runs again after every local write or sync.
- */
-export function useGoalNotifications() {
-  const ctx = useRepoContext();
-  const version = useLocalData((s) => s.version);
-  useEffect(() => {
-    if (!ctx) return;
-    const enabled = goalNoticesEnabled(profilesRepo.get(ctx.db, ctx.userId)?.prefs);
-    const notices = enabled ? planGoalNotices(goalsOverview(ctx, new Date()).goals, new Date()) : [];
-    const key = noticesKey(notices);
-    if (key === lastAppliedKey) return;
-    void applyGoalNotices(deviceNotifier, notices)
-      .then((applied) => {
-        if (applied) lastAppliedKey = key;
-      })
-      .catch(() => undefined); // notices are a nice-to-have: never break the app for them
-  }, [ctx, version]);
-}
