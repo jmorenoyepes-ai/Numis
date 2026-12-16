@@ -212,11 +212,22 @@ cupo_diario     = max(0, (base − comprometido) / días_restantes)
 disponible_hoy  = cupo_diario − gastado_hoy          # si es < 0 → "Hoy ya te pasaste $ X"
 ```
 
+- Los montos se redondean hacia abajo al peso. "Comprometido" cuenta los gastos recurrentes **después de hoy** (el de hoy ya es un movimiento) y no cuenta los pausados.
+
+### Presupuestos (RF-SMART-01, RF-NOTIF-02)
+```
+gastado    = gastos de la categoría en la semana (lunes a domingo) o el mes actual
+porcentaje = piso(gastado × 100 / límite)     # ok < 80 ≤ cuidado < 100 ≤ pasado
+```
+- El aviso sale una vez, en el celular donde se anotó el gasto que **cruzó** el 80 % o el 100 % (no con cada gasto siguiente). Se apaga con `prefs.notifications.budgets = false`.
+
 ### Gastos hormiga (RF-SMART-02)
 ```
-hormiga(periodo) = gastos con amount ≤ umbral (por defecto 10.000)
+hormiga(periodo) = gastos con amount < umbral (por defecto 10.000; `prefs.ant_threshold`)
 proyección anual = total semanal × 52
 ```
+- Se cuenta la semana actual (lunes a domingo). "Menores que" el umbral, como dicen RF-SMART-02 y HU-51: un gasto de $ 10.000 justos no es hormiga.
+- El resumen del domingo a las 7 p. m. (RF-NOTIF-04) solo se programa en semanas con gastos hormiga, y su texto es general porque el total cambia hasta el domingo.
 
 ### Reportes (RF-REP-02)
 - Periodo: día · semana (**lunes 00:00 a domingo 23:59**, hora local) · mes.
@@ -230,8 +241,15 @@ proyección anual = total semanal × 52
 diferencia = redondearArriba(amount, paso) − amount     # paso ∈ {500, 1000, 5000}
 si diferencia = 0 → no se propone nada
 ```
+- `prefs.roundup = { mode, step, goal_id }`. Viene apagado (`off`) y sin meta no hace nada. En modo `ask` se ofrece en el aviso de "Listo"; en `auto` el aporte (`goal_deposit`, `source = 'roundup'`) se hace solo, desde el mismo bolsillo del gasto.
+- Los gastos que crea un recurrente no se redondean.
 
 ### Recurrentes sin duplicados (RF-SMART-05)
 - Al abrir la app, para cada regla activa se calculan las ocurrencias desde la última generada hasta hoy.
 - El `id` de cada ocurrencia es **determinista**: `uuidv5(NAMESPACE_NUMIS, rule_id + ':' + 'YYYY-MM-DD')`. Si dos celulares la generan, es **el mismo id** y el servidor solo guarda una (upsert).
 - La ocurrencia se crea con `updated_at` = fecha programada (no "ahora"). Así, si el usuario la borró en otro celular, ese borrado es más reciente y **gana** en la sincronización.
+- Ocurrencias que se cuentan para saber si ya existe una: también las **borradas**. Si el usuario borra un arriendo, no vuelve a aparecer.
+- **Por confirmar** (`auto_confirm = false`): la ocurrencia queda en `pending_confirmations` (solo local). "Sí, ya lo pagué" crea el movimiento, con el monto real si cambió. "Esta vez no" crea el movimiento ya borrado, con el mismo id: así viaja al otro celular y allá también desaparece de pendientes.
+- **Pausar** detiene la generación. **Reanudar** mueve `anchor_date` a la próxima fecha: lo que cayó durante la pausa no se cobra.
+- **Editar** cambia solo lo que viene. Si cambian la frecuencia o el día, `anchor_date` pasa a la próxima fecha, para no generar fechas pasadas con el nuevo calendario. Los movimientos ya creados conservan su monto.
+- Un recurrente mensual del 31 cae el último día de los meses cortos (28 o 29 de febrero) y vuelve al 31 en los meses que lo tienen.

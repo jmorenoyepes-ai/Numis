@@ -118,6 +118,13 @@ Pantalla (app/)  →  hook de feature (src/features)  →  repositorio (src/repo
   - Desbloqueada: registro rápido normal.
   - Bloqueada con modo bolsillo: registra sin huella y no muestra ningún monto existente.
   - Bloqueada sin modo bolsillo: pide desbloquear primero.
+- **Hooks de la Fase 5** (`src/features/smart/hooks.ts`):
+  - Presupuestos: `useBudgets` (progreso con `level`: `ok`, `warning` desde el 80 % y `over` desde el 100 %, el más cercano a su límite primero) y `useBudgetActions` (`set(categoryId, period, amount)` crea o edita, `remove`).
+  - `useAntExpenses` (gastos hormiga de la semana, con el texto para Inicio) y `useAvailableToday` ("Disponible hoy $ X" o "Hoy ya te pasaste $ X").
+  - `useSmartPrefs`: umbral hormiga y redondeo (modo, paso y meta). Se sincronizan entre celulares en `prefs`.
+  - Recurrentes: `useRecurring` (cada regla con su próxima fecha), `useRecurringActions` (`create`, `update`, `pause`, `resume`, `remove`) y `usePendingConfirmations` (`confirm(id, monto?)` y `dismiss`).
+  - Después de un gasto, `useQuickAdd().save` también revisa el presupuesto: si cruza el 80 % o el 100 %, manda una notificación. Además devuelve `roundup`, la propuesta de redondeo en modo "preguntar"; se acepta con `useRoundup().send`. En modo automático el aporte se hace solo, y "Deshacer" quita el gasto y el redondeo.
+- **Lógica siempre activa** en el layout raíz: `useRecurringRunner` (genera los recurrentes al abrir, al volver a la app y después de cada sync), `useLocalNotifications` y `useQuickActions`.
 - **Widget de Android:** la lógica está lista (`widgetState`: dos botones y hasta 4 favoritos, nunca saldos). La parte nativa se hace cuando armemos el APK de desarrollo (EAS), porque no se puede probar en Expo Go.
 
 ## Funciones y Expo Go
