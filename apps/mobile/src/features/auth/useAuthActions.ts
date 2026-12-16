@@ -1,81 +1,54 @@
-import {
-  loginRequestSchema,
-  recoverRequestSchema,
-  signupRequestSchema,
-  usernameSchema,
-  type LoginRequest,
-  type SignupRequest,
-} from '@numis/shared';
+import { usernameSchema, type LoginRequest, type SignupRequest } from '@numis/shared';
+import { useMemo } from 'react';
+import { ZodError } from 'zod';
 
-import { es } from '@/i18n/es';
+import { ApiError } from '@/lib/api';
+import { accountApi, useSession } from './useSession';
 
-export type AuthResult =
-  | { ok: true }
-  | { ok: false; message: string };
+export type AuthResult = { ok: true } | { ok: false; message: string };
 
-const TAKEN_USERNAMES_DEMO = new Set(['admin', 'numis', 'soporte']);
+/** Turns any error of the account flows into a message the screen can show as is. */
+function toMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message; // the API already answers in friendly Spanish
+  if (error instanceof ZodError) return error.issues[0]?.message ?? 'Revisa los datos ingresados';
+  console.error('[auth]', error);
+  return 'Algo salió mal. Intenta de nuevo.';
+}
+
+async function attempt(action: () => Promise<unknown>): Promise<AuthResult> {
+  try {
+    await action();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, message: toMessage(error) };
+  }
+}
 
 /**
- * Contract for Auth screens (HU-01, HU-02, HU-03).
- * Uses @numis/shared Zod schemas for client-side validation and simulates
- * API responses until L wires up src/lib/auth.ts to apps/server.
+ * Contract for the Auth screens (HU-01, HU-02, HU-03), backed by the real API and
+ * `useSession` (the session is kept in SecureStore). On success `useSession().status`
+ * becomes 'signed-in'. The functions are stable, so they are safe in effect deps.
  */
 export function useAuthActions() {
-  const checkUsernameAvailable = async (rawUsername: string): Promise<{
-    valid: boolean;
-    available: boolean;
-    error?: string;
-  }> => {
-    const parsed = usernameSchema.safeParse(rawUsername);
-    if (!parsed.success) {
-      return {
-        valid: false,
-        available: false,
-        error: parsed.error.issues[0]?.message,
-      };
-    }
-    await new Promise((r) => setTimeout(r, 150));
-    const available = !TAKEN_USERNAMES_DEMO.has(parsed.data);
-    return { valid: true, available };
-  };
+  const signUp = useSession((s) => s.signUp);
+  const signIn = useSession((s) => s.signIn);
 
-  const signup = async (input: SignupRequest): Promise<AuthResult> => {
-    const parsed = signupRequestSchema.safeParse(input);
-    if (!parsed.success) {
-      return {
-        ok: false,
-        message: parsed.error.issues[0]?.message ?? 'Revisa los datos ingresados',
-      };
-    }
-    await new Promise((r) => setTimeout(r, 300));
-    if (TAKEN_USERNAMES_DEMO.has(parsed.data.username)) {
-      return { ok: false, message: es.auth.signup.usernameTaken };
-    }
-    return { ok: true };
-  };
-
-  const login = async (input: LoginRequest): Promise<AuthResult> => {
-    const parsed = loginRequestSchema.safeParse(input);
-    if (!parsed.success) {
-      return { ok: false, message: es.auth.login.invalidError };
-    }
-    await new Promise((r) => setTimeout(r, 300));
-    return { ok: true };
-  };
-
-  const recover = async (email: string): Promise<AuthResult> => {
-    const parsed = recoverRequestSchema.safeParse({ email });
-    if (!parsed.success) {
-      return { ok: false, message: 'Escribe un correo válido' };
-    }
-    await new Promise((r) => setTimeout(r, 250));
-    return { ok: true };
-  };
-
-  return {
-    checkUsernameAvailable,
-    signup,
-    login,
-    recover,
-  };
+  return useMemo(
+    () => ({
+      async checkUsernameAvailable(rawUsername: string): Promise<{ valid: boolean; available: boolean; error?: string }> {
+        const parsed = usernameSchema.safeParse(rawUsername);
+        if (!parsed.success) return { valid: false, available: false, error: parsed.error.issues[0]?.message };
+        try {
+          return { valid: true, available: await accountApi.isUsernameAvailable(parsed.data) };
+        } catch (error) {
+          // Without internet we can't know; don't block the form, the signup checks again.
+          return { valid: false, available: false, error: toMessage(error) };
+        }
+      },
+      signup: (input: SignupRequest) => attempt(() => signUp(input)),
+      login: (input: LoginRequest) => attempt(() => signIn(input)),
+      recover: (email: string) => attempt(() => accountApi.requestPasswordRecovery(email)),
+    }),
+    [signUp, signIn],
+  );
 }

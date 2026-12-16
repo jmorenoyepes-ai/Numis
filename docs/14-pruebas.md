@@ -5,7 +5,7 @@ Se prueba más donde un error cuesta más: **el dinero y la sincronización**. L
 | Nivel | Herramienta | Qué se prueba | Exigencia |
 |---|---|---|---|
 | Unitarias | **Vitest** | `packages/shared`: dinero, fechas y periodos, metas, reportes, disponible hoy, hormiga, redondeo, recurrentes, esquemas Zod | **≥ 90 % de cobertura**, bloquea el PR |
-| Repositorios y motor de sync | **Vitest + better-sqlite3** | El mismo esquema Drizzle corre en Node: repos marcan `pending`, el motor aplica pull/push y resuelve conflictos | Los 8 casos de [06-sincronizacion](06-sincronizacion.md) obligatorios |
+| Repositorios y motor de sync | **Vitest + `node:sqlite`** (Node 26 lo trae; ver `apps/mobile/src/db/testing`) | El mismo esquema Drizzle corre en Node: repos marcan `pending`, el motor aplica pull/push y resuelve conflictos | Los 8 casos de [06-sincronizacion](06-sincronizacion.md) obligatorios |
 | API | **Vitest** contra el proyecto Supabase `dev` (o Supabase local con Docker si el equipo lo tiene) | Auth, push/pull, RLS: un usuario **no** puede leer ni escribir datos de otro | Todo endpoint con al menos el caso feliz, uno inválido y uno sin autorización |
 | Componentes | **Jest + React Native Testing Library** | Registro rápido (teclado, guardar, deshacer), `AmountText`, formularios | Componentes críticos |
 | De punta a punta | **Maestro** (YAML, gratis) en Android | 1) Registro → onboarding → primer gasto. 2) Gasto en modo avión → saldo actualizado. 3) Crear meta y aportar | Desde la Fase 6, antes de cada release |

@@ -1,0 +1,5 @@
+// The only door to the local database for screens and hooks (CLAUDE.md, regla 2).
+export { RepoError, type RepoContext, type RepoErrorCode } from './base';
+export { categoriesRepo, type CategoryRow, type NewCategory } from './categories';
+export { pocketsRepo, type NewPocket, type PocketRow } from './pockets';
+export { transactionsRepo, type NewTransaction, type TransactionRow } from './transactions';

@@ -34,7 +34,14 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Numis usa Face ID para que solo tú veas tu plata."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
