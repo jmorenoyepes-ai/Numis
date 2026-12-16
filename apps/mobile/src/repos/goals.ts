@@ -14,6 +14,8 @@ export interface GoalMoneyInput {
   pocketId: string;
   amount: number;
   note?: string | null;
+  /** `roundup` when it comes from the round-up to a goal (RF-SMART-04). */
+  source?: 'manual' | 'roundup';
 }
 
 const mine = (ctx: RepoContext) => and(eq(goals.user_id, ctx.userId), isNull(goals.deleted_at));
@@ -86,6 +88,7 @@ export const goalsRepo = {
       pocket_id: input.pocketId,
       goal_id: goal.id,
       note: input.note ?? null,
+      ...(input.source ? { source: input.source } : {}),
     });
     const after = before + input.amount;
     return { transaction, completed: before < goal.target_amount && after >= goal.target_amount };
