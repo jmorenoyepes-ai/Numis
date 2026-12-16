@@ -7,7 +7,7 @@ import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -16,7 +16,10 @@ import { getDb } from '@/db/client';
 import { useSession } from '@/features/auth/useSession';
 import { useLocalData } from '@/features/data/useLocalData';
 import { startLock, useLock } from '@/features/lock/useLock';
+import { useLocalNotifications } from '@/features/notifications/hooks';
 import { usePrivacySettings } from '@/features/pocketMode/hooks';
+import { useQuickActions } from '@/features/shortcuts/hooks';
+import { useRecurringRunner } from '@/features/smart/hooks';
 import { useOnboarding } from '@/features/transactions/hooks';
 import { startSync } from '@/sync/useSync';
 import { NetworkBanner } from '@/ui';
@@ -50,6 +53,12 @@ function NativeRootNavigator() {
   const { needsSetup } = useOnboarding();
   // Modo bolsillo (docs/08): with the app locked, shortcuts may open bolsillo/registro.
   const pocketMode = usePrivacySettings().pocketMode === true;
+
+  // Always-on logic (docs/04): recurring movements, local notices and the icon's quick actions.
+  const openUrl = useCallback((url: string) => router.push(url as never), [router]);
+  useRecurringRunner();
+  useLocalNotifications(openUrl);
+  useQuickActions(openUrl);
 
   useEffect(() => {
     void useSession.getState().load();

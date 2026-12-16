@@ -169,7 +169,15 @@ export const transactionsRepo = {
     return [...ranked, ...rest].slice(0, size);
   },
 
-  create(ctx: RepoContext, input: NewTransaction): TransactionRow {
+  /**
+   * `fixed` is only for recurring occurrences: their deterministic id, the rule and the
+   * scheduled day as `updated_at` (docs/05 › Recurrentes sin duplicados).
+   */
+  create(
+    ctx: RepoContext,
+    input: NewTransaction,
+    fixed: Partial<Pick<TransactionRow, 'id' | 'updated_at' | 'deleted_at' | 'recurring_rule_id'>> = {},
+  ): TransactionRow {
     const stamp = newRowStamp(ctx);
     const row = {
       ...stamp,
@@ -181,6 +189,7 @@ export const transactionsRepo = {
       source: 'manual' as const,
       recurring_rule_id: null,
       ...input,
+      ...fixed,
     };
     transactionSchema.parse(row);
     checkReferences(ctx, row);
