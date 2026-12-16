@@ -100,6 +100,8 @@ Pantalla (app/)  →  hook de feature (src/features)  →  repositorio (src/repo
 - Las pantallas **no** usan Drizzle directamente: siempre pasan por un repositorio.
 - Cada repositorio, al escribir, pone `updated_at = ahora`, `sync_status = 'pending'` e incrementa `local_version` (ver [06-sincronizacion](06-sincronizacion.md)). Así ninguna pantalla puede "olvidar" marcar algo para sincronizar.
 - Los **cálculos** (saldos por SQL; metas, promedios, disponible hoy en `packages/shared/calc`) son funciones puras y probadas, y la web reutiliza las mismas.
+- **Cómo se refrescan las pantallas:** los hooks leen con `useLocalQuery` y escriben con `useLocalWrite` (`src/features/data`). Toda escritura sube un contador de versión y cada lectura se vuelve a ejecutar; no hay caché que se desactualice. Las lecturas devuelven `undefined` mientras abre la base: ahí la pantalla muestra esqueletos.
+- **Hooks de la Fase 1** (`src/features/transactions/hooks.ts`): `useQuickAdd`, `useMovements`, `useMovement`, `useMovementActions`, `useHome`, `usePockets`, `useCategories` y `useOnboarding`.
 
 ## Funciones y Expo Go
 

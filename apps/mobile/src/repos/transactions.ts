@@ -1,5 +1,5 @@
 import { pocketBalances, totalBalance, transactionSchema, type Transaction } from '@numis/shared';
-import { and, desc, eq, gte, isNull, lt } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lt, max, or, sql } from 'drizzle-orm';
 import { goals, transactions } from '@/db/schema';
 import { deleteStamp, editStamp, newRowStamp, RepoError, type RepoContext } from './base';
 import { categoriesRepo } from './categories';
@@ -15,7 +15,26 @@ export type NewTransaction = Pick<Editable, 'type' | 'amount' | 'pocket_id'> &
   Partial<Omit<Editable, 'type' | 'amount' | 'pocket_id'>>;
 export type TransactionPatch = Partial<Editable>;
 
+/** Filters of the movements list (RF-TX-07). Dates are ISO instants: `from` inclusive, `to` exclusive. */
+export interface TransactionFilters {
+  from?: string;
+  to?: string;
+  pocketId?: string;
+  categoryId?: string;
+  types?: Transaction['type'][];
+  /** Text inside the description, ignoring case ("empanada" finds "Empanada"). */
+  search?: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** LIKE pattern that takes the user's text literally (% and _ are not wildcards). */
+const contains = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
 const mine = (ctx: RepoContext) => and(eq(transactions.user_id, ctx.userId), isNull(transactions.deleted_at));
+
+/** Exists and is not archived (so it can still be offered in pickers). */
+const isActive = (row: { archived_at: string | null } | undefined) => row !== undefined && row.archived_at === null;
 
 /** Checks that what the movement points to exists and fits its type (beyond the Zod shape). */
 function checkReferences(ctx: RepoContext, tx: Editable) {
@@ -47,8 +66,13 @@ export const transactionsRepo = {
     return ctx.db.select().from(transactions).where(and(mine(ctx), eq(transactions.id, id))).get();
   },
 
-  /** Newest first. `from`/`to` are ISO instants (from inclusive, to exclusive). */
-  list(ctx: RepoContext, { from, to, pocketId, limit = 50 }: { from?: string; to?: string; pocketId?: string; limit?: number } = {}) {
+  /**
+   * Newest first (RF-TX-07). A pocket filter also finds transfers that arrive to it.
+   * Page with `limit`/`offset`; ties on the same instant keep a stable order by id.
+   */
+  list(ctx: RepoContext, filters: TransactionFilters = {}): TransactionRow[] {
+    const { from, to, pocketId, categoryId, types, limit = 50, offset = 0 } = filters;
+    const search = filters.search?.trim();
     return ctx.db
       .select()
       .from(transactions)
@@ -57,12 +81,63 @@ export const transactionsRepo = {
           mine(ctx),
           from ? gte(transactions.occurred_at, from) : undefined,
           to ? lt(transactions.occurred_at, to) : undefined,
-          pocketId ? eq(transactions.pocket_id, pocketId) : undefined,
+          pocketId ? or(eq(transactions.pocket_id, pocketId), eq(transactions.to_pocket_id, pocketId)) : undefined,
+          categoryId ? eq(transactions.category_id, categoryId) : undefined,
+          types?.length ? inArray(transactions.type, types) : undefined,
+          search ? sql`${transactions.note} like ${contains(search)} escape '\\'` : undefined,
         ),
       )
       .orderBy(desc(transactions.occurred_at), desc(transactions.id))
       .limit(limit)
+      .offset(offset)
       .all();
+  },
+
+  /** Moves money between two of the user's pockets (RF-POCKET-05). Not income nor expense. */
+  transfer(
+    ctx: RepoContext,
+    input: { fromPocketId: string; toPocketId: string; amount: number; note?: string | null; occurred_at?: string },
+  ): TransactionRow {
+    if (input.fromPocketId === input.toPocketId) {
+      throw new RepoError('INVALID_REFERENCE', 'Elige dos bolsillos distintos');
+    }
+    return this.create(ctx, {
+      type: 'transfer',
+      amount: input.amount,
+      pocket_id: input.fromPocketId,
+      to_pocket_id: input.toPocketId,
+      note: input.note ?? null,
+      ...(input.occurred_at ? { occurred_at: input.occurred_at } : {}),
+    });
+  },
+
+  /**
+   * Category and pocket of the last movement of this kind (RF-TX-03), skipping any that
+   * were archived or deleted since. Null when there is nothing usable yet.
+   */
+  lastUsed(ctx: RepoContext, kind: 'expense' | 'income'): { categoryId: string | null; pocketId: string | null } {
+    const recent = this.list(ctx, { types: [kind], limit: 20 });
+    const category = recent.find((t) => t.category_id !== null && isActive(categoriesRepo.get(ctx, t.category_id)));
+    const pocket = recent.find((t) => isActive(pocketsRepo.get(ctx, t.pocket_id)));
+    return { categoryId: category?.category_id ?? null, pocketId: pocket?.pocket_id ?? null };
+  },
+
+  /**
+   * Ids of the most used active categories of this kind (RF-TX-03: the 6 chips), the most
+   * recently used first on a tie. Categories never used come after, in the user's order.
+   */
+  topCategoryIds(ctx: RepoContext, kind: 'expense' | 'income', size = 6): string[] {
+    const used = ctx.db
+      .select({ id: transactions.category_id, uses: count(), last: max(transactions.occurred_at) })
+      .from(transactions)
+      .where(and(mine(ctx), eq(transactions.type, kind), isNotNull(transactions.category_id)))
+      .groupBy(transactions.category_id)
+      .orderBy(desc(count()), desc(max(transactions.occurred_at)))
+      .all();
+    const active = new Set(categoriesRepo.list(ctx, { kind }).map((c) => c.id));
+    const ranked = used.map((u) => u.id).filter((id): id is string => id !== null && active.has(id));
+    const rest = [...active].filter((id) => !ranked.includes(id));
+    return [...ranked, ...rest].slice(0, size);
   },
 
   create(ctx: RepoContext, input: NewTransaction): TransactionRow {

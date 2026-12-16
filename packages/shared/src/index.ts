@@ -5,3 +5,4 @@ export * from './schemas/entities';
 export * from './schemas/api';
 export * from './calc/goals';
 export * from './calc/balances';
+export * from './calc/movements';
