@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowsClockwise,
   CaretRight,
-  Palette,
   ShieldCheck,
   Tag,
   Wallet,
@@ -45,12 +44,6 @@ export default function SettingsIndexScreen() {
       label: es.settings.securityItem,
       route: '/(app)/ajustes/seguridad',
       Icon: ShieldCheck,
-      badge: null,
-    },
-    {
-      label: es.settings.catalogItem,
-      route: '/catalogo',
-      Icon: Palette,
       badge: null,
     },
   ] as const;

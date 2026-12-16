@@ -73,7 +73,6 @@ function NativeRootNavigator() {
 
   useEffect(() => {
     const head = segments[0] as string | undefined;
-    if (head === 'catalogo') return;
 
     if (sessionStatus === 'loading') return;
 

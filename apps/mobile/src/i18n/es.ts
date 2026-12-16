@@ -36,7 +36,7 @@ export const es = {
       brand: 'Numis',
       tagline: 'Pagas, abres, anotas. Listo.',
       subtitle: 'Tu libreta cálida en el bolsillo: anota en 3 segundos, incluso sin señal.',
-      demoPill: 'Vista en vivo · sin internet',
+      demoPill: 'Funciona sin internet',
       createAccount: 'Empezar mi libreta',
       haveAccount: 'Ya tengo cuenta',
       backToCatalog: 'Ver catálogo de componentes',
