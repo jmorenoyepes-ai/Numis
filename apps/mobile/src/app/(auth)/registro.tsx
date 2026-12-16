@@ -228,13 +228,13 @@ export default function SignupScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={cid}
                       accessibilityState={{ selected }}
-                      style={[
-                        styles.colorDot,
-                        {
-                          backgroundColor: pair.fg,
-                          borderColor: selected ? colors.ink : 'transparent',
-                        },
-                      ]}
+                        style={[
+                          styles.colorDot,
+                          {
+                            backgroundColor: pair.fg,
+                            borderColor: selected ? colors.primary : 'transparent',
+                          },
+                        ]}
                     />
                   );
                 })}
@@ -405,16 +405,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   colorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
     gap: 8,
     borderTopWidth: 1,
     paddingTop: 12,
   },
   dotsRow: {
     flexDirection: 'row',
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: 10,
   },
   colorDot: {
     width: 24,

@@ -39,6 +39,9 @@ export function AuthShell({ title, subtitle, showBack = true, children }: AuthSh
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
             flexGrow: 1,
+            width: '100%',
+            maxWidth: 460,
+            alignSelf: 'center',
             paddingTop: insets.top + spacing.lg,
             paddingBottom: Math.max(insets.bottom, spacing.xl) + spacing.lg,
             paddingHorizontal: spacing.screen,

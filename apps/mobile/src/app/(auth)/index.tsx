@@ -104,6 +104,9 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
     justifyContent: 'space-between',
   },
   brandRow: {

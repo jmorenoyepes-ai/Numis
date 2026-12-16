@@ -43,8 +43,11 @@ export default function OnboardingCategoriesStep() {
       <TerracotaBackdrop />
       <ScrollView
         contentContainerStyle={{
+          width: '100%',
+          maxWidth: 520,
+          alignSelf: 'center',
           paddingTop: insets.top + spacing.xl,
-          paddingBottom: insets.bottom + spacing.xxl,
+          paddingBottom: Math.max(insets.bottom, spacing.xl) + spacing.lg,
           paddingHorizontal: spacing.screen,
           gap: spacing.lg,
         }}

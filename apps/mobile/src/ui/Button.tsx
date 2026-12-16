@@ -98,7 +98,7 @@ export function Button({
   };
 
   const textColor =
-    isBlocked && variant !== 'primary' && variant !== 'destructive'
+    isBlocked && !loading
       ? 'inkMuted'
       : variant === 'primary' || variant === 'destructive'
         ? 'onPrimary'
@@ -110,7 +110,7 @@ export function Button({
     variant === 'primary' || variant === 'destructive' ? colors.onPrimary : colors.primary;
 
   const renderContent = () => (
-    <View style={[styles.contentRow, { opacity: isBlocked && !loading ? 0.55 : 1 }]}>
+    <View style={[styles.contentRow, { opacity: isBlocked && !loading && variant !== 'primary' && variant !== 'destructive' ? 0.65 : 1 }]}>
       {loading ? (
         <ActivityIndicator size="small" color={spinnerColor} />
       ) : (
@@ -172,6 +172,7 @@ export function Button({
                 : colors.glassSurface;
 
         if (variant === 'primary' || variant === 'destructive') {
+          const disabledSolid = isBlocked && !loading;
           return (
             <Animated.View
               style={[
@@ -180,7 +181,9 @@ export function Button({
                   minHeight: metrics.minHeight,
                   paddingHorizontal: metrics.paddingHorizontal,
                   borderRadius: radii.chip,
-                  backgroundColor: tintColor,
+                  backgroundColor: disabledSolid ? colors.surface2 : tintColor,
+                  borderWidth: disabledSolid ? 1 : 0,
+                  borderColor: disabledSolid ? colors.border : 'transparent',
                 },
                 animatedStyle,
                 style,
