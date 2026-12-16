@@ -6,7 +6,7 @@
     "@expo-google-fonts/figtree": "^0.4.1",
     "@expo-google-fonts/fraunces": "^0.4.3",
     "@expo/ui": "~58.1.2",
-    "@numis/shared": "workspace:^",
+    "@numis/shared": "workspace:*",
     "@supabase/supabase-js": "^2.120.1",
     "drizzle-orm": "^0.45.4",
     "expo": "~58.1.3",
