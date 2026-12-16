@@ -1,13 +1,21 @@
 import { router } from 'expo-router';
-import { ArrowLeft, ArrowsClockwise, CheckCircle, WarningCircle } from 'phosphor-react-native';
+import { ArrowsClockwise, CheckCircle, WarningCircle } from 'phosphor-react-native';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { es } from '@/i18n/es';
 import { useSync } from '@/sync/useSync';
 import { useTheme } from '@/theme';
-import { Button, Card, TerracotaBackdrop, Text } from '@/ui';
+import {
+  Button,
+  Card,
+  ErrorState,
+  ListRow,
+  ScreenHeader,
+  TerracotaBackdrop,
+  Text,
+} from '@/ui';
 
 export default function SyncScreen() {
   const { colors, spacing } = useTheme();
@@ -35,14 +43,7 @@ export default function SyncScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={10}
-          style={[styles.backBtn, { gap: spacing.xs }]}
-        >
-          <ArrowLeft size={20} color={colors.ink} />
-          <Text variant="title">{es.settings.sync.title}</Text>
-        </Pressable>
+        <ScreenHeader title={es.settings.sync.title} onBack={() => router.back()} />
 
         <Card style={{ gap: spacing.md }}>
           <View style={[styles.statusRow, { gap: spacing.sm }]}>
@@ -54,44 +55,39 @@ export default function SyncScreen() {
             <Text variant="heading">{statusText}</Text>
           </View>
 
-          <View style={styles.metaRow}>
-            <Text variant="body" color="inkMuted">
-              {es.settings.sync.pendingLabel}
-            </Text>
-            <Text variant="label" tabularNums>
-              {pending}
-            </Text>
-          </View>
-
-          <View style={styles.metaRow}>
-            <Text variant="body" color="inkMuted">
-              {es.settings.sync.lastSyncLabel}
-            </Text>
-            <Text variant="caption" color="inkMuted">
-              {lastSyncAt ? new Date(lastSyncAt).toLocaleString() : es.settings.sync.neverSynced}
-            </Text>
-          </View>
+          <ListRow
+            title={es.settings.sync.pendingLabel}
+            right={
+              <Text variant="label" tabularNums>
+                {pending}
+              </Text>
+            }
+          />
+          <ListRow
+            title={es.settings.sync.lastSyncLabel}
+            right={
+              <Text variant="caption" color="inkMuted">
+                {lastSyncAt ? new Date(lastSyncAt).toLocaleString() : es.settings.sync.neverSynced}
+              </Text>
+            }
+          />
 
           <Button
             label={es.settings.sync.syncNowBtn}
+            size="lg"
             variant="primary"
-            disabled={status === 'syncing'}
+            loading={status === 'syncing'}
             onPress={() => void syncNow()}
             icon={<ArrowsClockwise size={18} color={colors.onPrimary} />}
           />
         </Card>
 
         {errors.length > 0 ? (
-          <Card style={{ gap: spacing.sm }}>
-            <Text variant="label" color="danger">
-              {es.settings.sync.errorsTitle}
-            </Text>
-            {errors.map((err, idx) => (
-              <Text key={`${err.row_id}-${idx}`} variant="caption" color="inkMuted">
-                • {err.table_name}: {err.reason}
-              </Text>
-            ))}
-          </Card>
+          <ErrorState
+            message={`Hay ${errors.length} elemento(s) con problemas al sincronizar. Inténtalo de nuevo en un momento.`}
+            retryLabel="Reintentar ahora"
+            onRetry={() => void syncNow()}
+          />
         ) : null}
       </ScrollView>
     </View>
@@ -102,17 +98,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
   },
 });

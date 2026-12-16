@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { ArrowLeft, SignOut } from 'phosphor-react-native';
+import { SignOut } from 'phosphor-react-native';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/features/auth/useSession';
@@ -10,7 +10,16 @@ import { usePrivacySettings } from '@/features/pocketMode/hooks';
 import { es } from '@/i18n/es';
 import type { RelockAfter } from '@/repos/deviceSettings';
 import { useTheme } from '@/theme';
-import { Button, Card, Chip, Sheet, TerracotaBackdrop, Text } from '@/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  ListRow,
+  ScreenHeader,
+  Sheet,
+  TerracotaBackdrop,
+  Text,
+} from '@/ui';
 
 export default function SecuritySettingsScreen() {
   const { colors, spacing } = useTheme();
@@ -58,14 +67,7 @@ export default function SecuritySettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={10}
-          style={[styles.backBtn, { gap: spacing.xs }]}
-        >
-          <ArrowLeft size={20} color={colors.ink} />
-          <Text variant="title">{es.settings.security.title}</Text>
-        </Pressable>
+        <ScreenHeader title={es.settings.security.title} onBack={() => router.back()} />
 
         {profile ? (
           <Card style={{ gap: 4 }}>
@@ -92,30 +94,40 @@ export default function SecuritySettingsScreen() {
           </View>
         </Card>
 
-        <Card style={{ gap: spacing.sm }}>
-          <Text variant="label" color="inkMuted">
-            Privacidad rápida
-          </Text>
-          <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
-            <Chip
-              label="Modo bolsillo"
-              selected={Boolean(pocketMode)}
-              onPress={() => setPocketMode(!pocketMode)}
-            />
-            <Chip
-              label="Ocultar montos al abrir"
-              selected={Boolean(hideAmounts)}
-              onPress={() => setHideAmounts(!hideAmounts)}
-            />
-          </View>
+        <Card style={{ gap: spacing.xs, paddingVertical: spacing.xs }}>
+          <ListRow
+            title="Modo bolsillo"
+            subtitle="Solo permite registrar gastos rápidos sin ver saldos"
+            right={
+              <Switch
+                value={Boolean(pocketMode)}
+                onValueChange={setPocketMode}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor={colors.surface}
+              />
+            }
+          />
+          <ListRow
+            title="Ocultar montos al abrir"
+            subtitle="Muestra asteriscos en los saldos hasta tocar el ojo"
+            right={
+              <Switch
+                value={Boolean(hideAmounts)}
+                onValueChange={setHideAmounts}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor={colors.surface}
+              />
+            }
+          />
         </Card>
 
         <Button
           label={es.settings.security.signOutBtn}
-          variant="secondary"
-          disabled={signingOut}
+          size="lg"
+          variant="destructive"
+          loading={signingOut}
           onPress={() => void handleSignOut(false)}
-          icon={<SignOut size={18} color={colors.danger} />}
+          icon={<SignOut size={18} color={colors.onPrimary} />}
         />
       </ScrollView>
 
@@ -127,8 +139,8 @@ export default function SecuritySettingsScreen() {
           </Text>
           <Button
             label={es.settings.security.signOutForceBtn}
-            variant="primary"
-            disabled={signingOut}
+            variant="destructive"
+            loading={signingOut}
             onPress={() => void handleSignOut(true)}
           />
           <Button
@@ -145,10 +157,6 @@ export default function SecuritySettingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   chipsWrap: {
     flexDirection: 'row',

@@ -1,30 +1,48 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { ArrowLeft, Plus, Warning } from 'phosphor-react-native';
+import { ChartPieSlice, Plus, Warning } from 'phosphor-react-native';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBudgetsPreview } from '@/features/smart/useSmartPreview';
+import { useCategories } from '@/features/transactions/hooks';
 import { useTheme } from '@/theme';
-import { Button, Card, Chip, Sheet, TerracotaBackdrop, Text, TextField } from '@/ui';
+import {
+  AmountField,
+  Button,
+  Card,
+  CategoryIcon,
+  Chip,
+  EmptyState,
+  ProgressBar,
+  ScreenHeader,
+  SegmentedControl,
+  Sheet,
+  TerracotaBackdrop,
+  Text,
+  resolveCategoryPair,
+} from '@/ui';
 
 export default function BudgetsScreen() {
-  const { colors, spacing } = useTheme();
+  const { colors, isDark, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const { items, addBudget } = useBudgetsPreview();
+  const { categories = [] } = useCategories('expense');
 
   const [open, setOpen] = useState(false);
-  const [categoryName, setCategoryName] = useState('');
-  const [limitStr, setLimitStr] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [limit, setLimit] = useState(0);
   const [period, setPeriod] = useState<'weekly' | 'monthly'>('monthly');
 
+  const activeCategory =
+    categories.find((c) => c.id === selectedCategoryId) ?? categories[0] ?? null;
+
   const handleCreate = () => {
-    const limit = Number(limitStr.replaceAll(/\D/g, '')) || 0;
-    if (!categoryName.trim() || limit <= 0) return;
-    addBudget({ categoryName: categoryName.trim(), limit, period });
-    setCategoryName('');
-    setLimitStr('');
+    if (!activeCategory || limit <= 0) return;
+    addBudget({ categoryName: activeCategory.name, limit, period });
+    setSelectedCategoryId(null);
+    setLimit(0);
     setOpen(false);
   };
 
@@ -40,124 +58,141 @@ export default function BudgetsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.headerRow}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={10}
-            style={[styles.backBtn, { gap: spacing.xs }]}
-          >
-            <ArrowLeft size={20} color={colors.ink} />
-            <Text variant="title">Presupuestos</Text>
-          </Pressable>
+        <ScreenHeader
+          title="Presupuestos"
+          onBack={() => router.back()}
+          action={
+            <Button
+              label="Nuevo"
+              size="sm"
+              variant="primary"
+              onPress={() => setOpen(true)}
+              icon={<Plus size={16} color={colors.onPrimary} />}
+            />
+          }
+        />
 
-          <Button
-            label="Nuevo"
-            variant="primary"
-            onPress={() => setOpen(true)}
-            icon={<Plus size={18} color={colors.onPrimary} />}
+        {items.length === 0 ? (
+          <EmptyState
+            icon={<ChartPieSlice size={28} color={colors.primary} />}
+            title="Sin presupuestos aún"
+            description="Pon un tope semanal o mensual por categoría y te avisamos cuando llegues al 80 %."
+            actionLabel="Crear presupuesto"
+            onAction={() => setOpen(true)}
           />
-        </View>
+        ) : (
+          items.map((item) => {
+            const ratio = item.limit > 0 ? item.spent / item.limit : 0;
+            const pct = Math.round(ratio * 100);
+            const exceeded = pct >= 100;
+            const nearLimit = pct >= 80 && !exceeded;
+            const barColor = exceeded
+              ? colors.danger
+              : nearLimit
+                ? colors.warning
+                : colors.primary;
 
-        {items.map((item) => {
-          const ratio = item.limit > 0 ? item.spent / item.limit : 0;
-          const pct = Math.round(ratio * 100);
-          const barPct = Math.min(100, pct);
-          const exceeded = pct >= 100;
-          const nearLimit = pct >= 80 && !exceeded;
-
-          return (
-            <Card key={item.id} style={{ gap: spacing.sm }}>
-              <View style={styles.rowBetween}>
-                <View>
-                  <Text variant="heading">{item.categoryName}</Text>
-                  <Text variant="caption" color="inkMuted">
-                    {item.period === 'monthly' ? 'Mensual' : 'Semanal'}
+            return (
+              <Card key={item.id} style={{ gap: spacing.sm }}>
+                <View style={styles.rowBetween}>
+                  <View>
+                    <Text variant="heading">{item.categoryName}</Text>
+                    <Text variant="caption" color="inkMuted">
+                      {item.period === 'monthly' ? 'Mensual' : 'Semanal'}
+                    </Text>
+                  </View>
+                  <Text
+                    variant="label"
+                    color={exceeded ? 'danger' : nearLimit ? 'warning' : 'ink'}
+                    tabularNums
+                  >
+                    {pct}%
                   </Text>
                 </View>
-                <Text
-                  variant="label"
-                  color={exceeded ? 'danger' : nearLimit ? 'warning' : 'ink'}
-                  tabularNums
-                >
-                  {pct}%
-                </Text>
-              </View>
 
-              <View style={[styles.track, { backgroundColor: colors.surface2 }]}>
-                <View
-                  style={[
-                    styles.fill,
-                    {
-                      width: `${barPct}%`,
-                      backgroundColor: exceeded
-                        ? colors.danger
-                        : nearLimit
-                          ? colors.warning
-                          : colors.primary,
-                    },
-                  ]}
-                />
-              </View>
+                <ProgressBar progress={ratio} color={barColor} />
 
-              <Text variant="caption" color="inkMuted" tabularNums>
-                {formatCOP(item.spent)} de {formatCOP(item.limit)}
-              </Text>
-
-              {exceeded ? (
-                <View style={[styles.alertRow, { gap: 6 }]}>
-                  <Warning size={15} weight="duotone" color={colors.danger} />
-                  <Text variant="caption" color="danger">
-                    Te pasaste {formatCOP(item.spent - item.limit)} en {item.categoryName}. Tranqui, el otro mes se ajusta.
+                <View style={styles.rowBetween}>
+                  <Text variant="caption" color="inkMuted" tabularNums>
+                    Llevas {formatCOP(item.spent)} de {formatCOP(item.limit)}
                   </Text>
+                  {exceeded || nearLimit ? (
+                    <View style={[styles.row, { gap: 4 }]}>
+                      <Warning
+                        size={14}
+                        color={exceeded ? colors.danger : colors.warning}
+                      />
+                      <Text
+                        variant="micro"
+                        color={exceeded ? 'danger' : 'warning'}
+                      >
+                        {exceeded ? 'Excedido' : 'Cerca del límite'}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
-              ) : nearLimit ? (
-                <View style={[styles.alertRow, { gap: 6 }]}>
-                  <Warning size={15} weight="duotone" color={colors.warning} />
-                  <Text variant="caption" color="warning">
-                    Pilas: ya vas en el {pct}% de lo de {item.categoryName}.
-                  </Text>
-                </View>
-              ) : null}
-            </Card>
-          );
-        })}
+              </Card>
+            );
+          })
+        )}
       </ScrollView>
 
       <Sheet visible={open} onClose={() => setOpen(false)}>
-        <View style={{ gap: spacing.md }}>
-          <Text variant="heading">Nuevo presupuesto</Text>
-          <TextField
-            label="Categoría"
-            placeholder="Ej: Comida, Transporte"
-            value={categoryName}
-            onChangeText={setCategoryName}
-          />
-          <TextField
-            label="Tope"
-            placeholder="300000"
-            keyboardType="number-pad"
-            value={limitStr}
-            onChangeText={(t) => setLimitStr(t.replaceAll(/\D/g, '').slice(0, 12))}
-          />
-          <View style={[styles.row, { gap: spacing.xs }]}>
-            <Chip
-              label="Mensual"
-              selected={period === 'monthly'}
-              onPress={() => setPeriod('monthly')}
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={{ gap: spacing.md }}>
+            <Text variant="heading">Nuevo presupuesto</Text>
+
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="label" color="inkMuted">
+                Categoría
+              </Text>
+              <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
+                {categories.map((cat) => {
+                  const selected = activeCategory?.id === cat.id;
+                  const pair = resolveCategoryPair(cat.color, isDark);
+                  return (
+                    <Chip
+                      key={cat.id}
+                      label={cat.name}
+                      selected={selected}
+                      onPress={() => setSelectedCategoryId(cat.id)}
+                      icon={
+                        <CategoryIcon
+                          name={cat.icon}
+                          size={14}
+                          color={selected ? colors.primary : pair.fg}
+                        />
+                      }
+                    />
+                  );
+                })}
+              </View>
+            </View>
+
+            <AmountField
+              label="Tope máximo"
+              value={limit}
+              onChangeValue={setLimit}
             />
-            <Chip
-              label="Semanal"
-              selected={period === 'weekly'}
-              onPress={() => setPeriod('weekly')}
+
+            <SegmentedControl<'weekly' | 'monthly'>
+              options={[
+                { value: 'weekly', label: 'Semanal' },
+                { value: 'monthly', label: 'Mensual' },
+              ]}
+              value={period}
+              onChange={setPeriod}
+            />
+
+            <Button
+              label="Crear presupuesto"
+              size="lg"
+              variant="primary"
+              disabled={!activeCategory || limit <= 0}
+              onPress={handleCreate}
             />
           </View>
-          <Button
-            label="Guardar presupuesto"
-            variant="primary"
-            disabled={!categoryName.trim() || (Number(limitStr) || 0) <= 0}
-            onPress={handleCreate}
-          />
-        </View>
+        </ScrollView>
       </Sheet>
     </View>
   );
@@ -166,15 +201,6 @@ export default function BudgetsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   rowBetween: {
     flexDirection: 'row',
@@ -185,17 +211,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  track: {
-    height: 8,
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 999,
-  },
-  alertRow: {
+  chipsWrap: {
     flexDirection: 'row',
-    alignItems: 'center',
+    flexWrap: 'wrap',
   },
 });

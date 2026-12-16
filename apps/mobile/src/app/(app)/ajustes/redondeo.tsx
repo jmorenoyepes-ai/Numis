@@ -1,13 +1,13 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { ArrowLeft, PiggyBank } from 'phosphor-react-native';
+import { PiggyBank } from 'phosphor-react-native';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useRoundupPreview, type RoundupMode } from '@/features/smart/useSmartPreview';
 import { useTheme } from '@/theme';
-import { Card, Chip, TerracotaBackdrop, Text } from '@/ui';
+import { Card, Chip, ScreenHeader, TerracotaBackdrop, Text } from '@/ui';
 
 export default function RoundupScreen() {
   const { colors, spacing } = useTheme();
@@ -30,14 +30,7 @@ export default function RoundupScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={10}
-          style={[styles.backBtn, { gap: spacing.xs }]}
-        >
-          <ArrowLeft size={20} color={colors.ink} />
-          <Text variant="title">Redondeo a la meta</Text>
-        </Pressable>
+        <ScreenHeader title="Redondeo a la meta" onBack={() => router.back()} />
 
         <Card style={{ gap: spacing.sm }}>
           <View style={[styles.row, { gap: spacing.sm }]}>
@@ -104,10 +97,6 @@ export default function RoundupScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   row: {
     flexDirection: 'row',
