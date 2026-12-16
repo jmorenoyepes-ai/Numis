@@ -148,6 +148,8 @@ export function planAntNotices(now: Date): PlannedNotice[] {
 // ── Disponible hoy (HU-52) ──────────────────────────────────────────────────
 
 export interface AvailableTodayView extends AvailableToday {
+  /** Expenses dated today ("Ya gastaste $ X hoy"). */
+  spentToday: number;
   /** "Disponible hoy $ 23.400" or "Hoy ya te pasaste $ 5.000". */
   text: string;
 }
@@ -173,6 +175,7 @@ export function availableTodayFor(ctx: RepoContext, now: Date): AvailableTodayVi
   const result = availableToday({ totalBalance: total, spentToday, committed, today: now });
   return {
     ...result,
+    spentToday,
     text: result.overspent > 0 ? `Hoy ya te pasaste ${formatCOP(result.overspent)}` : `Disponible hoy ${formatCOP(result.available)}`,
   };
 }
