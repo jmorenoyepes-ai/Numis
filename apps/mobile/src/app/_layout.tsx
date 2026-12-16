@@ -18,6 +18,7 @@ import { useLocalData } from '@/features/data/useLocalData';
 import { startLock, useLock } from '@/features/lock/useLock';
 import { useOnboarding } from '@/features/transactions/hooks';
 import { startSync } from '@/sync/useSync';
+import { NetworkBanner } from '@/ui';
 import { ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -133,6 +134,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider>
           {Platform.OS === 'web' ? <WebRootNavigator /> : <NativeRootNavigator />}
+          <NetworkBanner />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

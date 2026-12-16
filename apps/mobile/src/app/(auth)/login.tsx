@@ -6,7 +6,7 @@ import { AuthShell } from '@/features/auth/AuthShell';
 import { useAuthActions } from '@/features/auth/useAuthActions';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
-import { Button, Card, NumisLogo, Text, TextField, Toast } from '@/ui';
+import { Button, Card, NumisLogo, Text, TextField, Toast, friendlyErrorMessage } from '@/ui';
 
 export default function LoginScreen() {
   const { spacing } = useTheme();
@@ -25,7 +25,7 @@ export default function LoginScreen() {
     setSubmitting(false);
 
     if (!result.ok) {
-      setFormError(result.message);
+      setFormError(friendlyErrorMessage(result.message));
       return;
     }
     setToastMsg(es.auth.login.successToast);

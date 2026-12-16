@@ -6,7 +6,7 @@ import { AuthShell } from '@/features/auth/AuthShell';
 import { useAuthActions } from '@/features/auth/useAuthActions';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
-import { Button, Card, Text, TextField } from '@/ui';
+import { Button, Card, Text, TextField, friendlyErrorMessage } from '@/ui';
 
 export default function RecoverScreen() {
   const { spacing } = useTheme();
@@ -24,7 +24,7 @@ export default function RecoverScreen() {
     setSubmitting(false);
 
     if (!result.ok) {
-      setError(result.message);
+      setError(friendlyErrorMessage(result.message));
       return;
     }
     setSent(true);
