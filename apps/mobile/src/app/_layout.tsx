@@ -16,6 +16,7 @@ import { getDb } from '@/db/client';
 import { useSession } from '@/features/auth/useSession';
 import { useLocalData } from '@/features/data/useLocalData';
 import { startLock, useLock } from '@/features/lock/useLock';
+import { usePrivacySettings } from '@/features/pocketMode/hooks';
 import { useOnboarding } from '@/features/transactions/hooks';
 import { startSync } from '@/sync/useSync';
 import { NetworkBanner } from '@/ui';
@@ -47,6 +48,8 @@ function NativeRootNavigator() {
   const sessionStatus = useSession((s) => s.status);
   const lockStatus = useLock((s) => s.status);
   const { needsSetup } = useOnboarding();
+  // Modo bolsillo (docs/08): with the app locked, shortcuts may open bolsillo/registro.
+  const pocketMode = usePrivacySettings().pocketMode === true;
 
   useEffect(() => {
     void useSession.getState().load();
@@ -85,6 +88,7 @@ function NativeRootNavigator() {
     if (lockStatus === 'checking') return;
 
     if (lockStatus === 'locked') {
+      if (head === 'bolsillo' && pocketMode) return;
       if (head !== 'bloqueo') router.replace('/bloqueo');
       return;
     }
@@ -94,10 +98,10 @@ function NativeRootNavigator() {
       return;
     }
 
-    if (needsSetup === false && head !== '(app)') {
+    if (needsSetup === false && head !== '(app)' && head !== 'bolsillo') {
       router.replace('/(app)' as never);
     }
-  }, [sessionStatus, lockStatus, needsSetup, segments, router]);
+  }, [sessionStatus, lockStatus, needsSetup, pocketMode, segments, router]);
 
   return (
     <>
