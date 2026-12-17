@@ -3,15 +3,65 @@
 import Link from 'next/link';
 import React from 'react';
 
-import { BorderBeamOverlay, NumberTicker } from '@/components/web/MotionPrimitives';
+import {
+  BorderBeamOverlay,
+  Magnet,
+  WordRotate,
+} from '@/components/web/MotionPrimitives';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
+
+const ROTATING_WORDS = ['enredos.', 'excel.', 'complicaciones.', 'límites.'] as const;
 
 export default function LandingPage() {
   return (
     <div
       className="terracota-backdrop dot-grid-bg"
-      style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        position: 'relative',
+        overflow: 'hidden',
+      }}
     >
+      {/* Aurora Ambient Background (adapted from DavidHDev/react-bits) */}
+      <div
+        aria-hidden="true"
+        className="aurora-blob"
+        style={{
+          position: 'fixed',
+          top: '-18%',
+          right: '-10%',
+          width: 620,
+          height: 620,
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, var(--primary-soft) 0%, transparent 68%)',
+          filter: 'blur(50px)',
+          opacity: 0.75,
+          pointerEvents: 'none',
+          zIndex: 0,
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="aurora-blob"
+        style={{
+          position: 'fixed',
+          bottom: '-22%',
+          left: '-12%',
+          width: 540,
+          height: 540,
+          borderRadius: '50%',
+          background: 'radial-gradient(circle, var(--income-soft) 0%, transparent 68%)',
+          filter: 'blur(55px)',
+          opacity: 0.7,
+          pointerEvents: 'none',
+          zIndex: 0,
+          animationDelay: '-7s',
+        }}
+      />
+
       {/* Minimal Top Bar */}
       <div style={{ padding: '16px 24px 0', position: 'relative', zIndex: 20 }}>
         <header className="nav-sticky anim-fade-up" style={{ maxWidth: 980 }}>
@@ -25,26 +75,28 @@ export default function LandingPage() {
             <Link href="/login" className="btn btn-ghost">
               Entrar
             </Link>
-            <Link href="/registro" className="btn btn-primary">
-              Crear cuenta
-            </Link>
+            <Magnet strength={0.22}>
+              <Link href="/registro" className="btn btn-primary btn-shimmer">
+                Crear cuenta
+              </Link>
+            </Magnet>
           </nav>
         </header>
       </div>
 
-      {/* Breathable, Animated Hero — Zero Information Overload */}
+      {/* Uncluttered, Kinetic Hero */}
       <main
         className="container"
         style={{
           maxWidth: 980,
-          paddingTop: 40,
-          paddingBottom: 56,
+          paddingTop: 32,
+          paddingBottom: 48,
           position: 'relative',
           zIndex: 1,
         }}
       >
-        <section className="hero-grid" style={{ alignItems: 'center', gap: 48 }}>
-          {/* Left: Clean copy + 2 clear CTAs */}
+        <section className="hero-grid" style={{ alignItems: 'center', gap: 40 }}>
+          {/* Left: WordRotate + 1-line pitch + Magnetic Shimmer CTAs */}
           <div style={{ display: 'grid', gap: 20 }}>
             <span
               className="pill anim-fade-up"
@@ -65,13 +117,15 @@ export default function LandingPage() {
                 ['--delay' as string]: '100ms',
                 margin: 0,
                 fontSize: 'clamp(2.6rem, 5vw, 4.1rem)',
-                lineHeight: 1.03,
+                lineHeight: 1.05,
                 letterSpacing: '-0.03em',
                 fontWeight: 600,
               }}
             >
-              Tu plata,{' '}
-              <span style={{ color: 'var(--primary)' }}>sin enredos.</span>
+              Tu plata, sin{' '}
+              <span style={{ color: 'var(--primary)', display: 'inline-block', minWidth: 220 }}>
+                <WordRotate words={ROTATING_WORDS} />
+              </span>
             </h1>
 
             <p
@@ -85,8 +139,7 @@ export default function LandingPage() {
                 maxWidth: 420,
               }}
             >
-              Pagas, abres, anotas. Listo. Controla tus gastos y metas en segundos, con o sin
-              internet.
+              Pagas, abres, anotas. Listo. Tu libreta financiera personal, rápida y sin internet.
             </p>
 
             <div
@@ -99,156 +152,116 @@ export default function LandingPage() {
                 paddingTop: 6,
               }}
             >
-              <Link
-                href="/registro"
-                className="btn btn-primary"
-                style={{ padding: '15px 26px', fontSize: 15 }}
-              >
-                Crear cuenta →
-              </Link>
-              <Link
-                href="/login"
-                className="btn btn-secondary"
-                style={{ padding: '15px 24px', fontSize: 15 }}
-              >
-                Ya tengo cuenta
-              </Link>
+              <Magnet>
+                <Link
+                  href="/registro"
+                  className="btn btn-primary btn-shimmer"
+                  style={{ padding: '15px 26px', fontSize: 15 }}
+                >
+                  Crear cuenta →
+                </Link>
+              </Magnet>
+              <Magnet strength={0.18}>
+                <Link
+                  href="/login"
+                  className="btn btn-secondary"
+                  style={{ padding: '15px 24px', fontSize: 15 }}
+                >
+                  Ya tengo cuenta
+                </Link>
+              </Magnet>
             </div>
           </div>
 
-          {/* Right: Kinetic Visual Showcase (Animated, Light, Playful — Not Dense) */}
+          {/* Right: OrbitingCircles Showcase (adapted from magicuidesign/magicui) */}
           <div
             className="anim-scale-in"
             style={{
               ['--delay' as string]: '160ms',
-              position: 'relative',
               display: 'grid',
               placeItems: 'center',
-              minHeight: 360,
+              padding: '12px 0',
             }}
           >
-            {/* Soft Ambient Glow */}
-            <div
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                width: 300,
-                height: 300,
-                borderRadius: '50%',
-                background: 'radial-gradient(circle, var(--primary-soft) 0%, transparent 70%)',
-                filter: 'blur(20px)',
-                opacity: 0.9,
-              }}
-            />
+            <div className="orbit-ring">
+              <div className="orbit-inner-ring" />
 
-            {/* Main Floating Showcase Card */}
-            <div
-              className="card anim-float"
-              style={{
-                position: 'relative',
-                width: '100%',
-                maxWidth: 360,
-                padding: 28,
-                boxShadow: 'var(--shadow-hero)',
-                display: 'grid',
-                gap: 20,
-              }}
-            >
-              <BorderBeamOverlay />
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <NumisLogoMark size={44} />
-                <span
-                  className="pill"
-                  style={{ background: 'var(--income-soft)', color: 'var(--income)' }}
-                >
-                  ● Listo en 3 seg
-                </span>
-              </div>
-
-              {/* Animated Ring + Visual Number */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-                <svg width={76} height={76} viewBox="0 0 76 76" aria-hidden="true">
-                  <circle
-                    cx="38"
-                    cy="38"
-                    r="30"
-                    fill="none"
-                    stroke="var(--surface-2)"
-                    strokeWidth="8"
-                  />
-                  <circle
-                    cx="38"
-                    cy="38"
-                    r="30"
-                    fill="none"
-                    stroke="var(--primary)"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeDasharray={188.5}
-                    strokeDashoffset={52}
-                    transform="rotate(-90 38 38)"
-                  />
-                </svg>
-
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>
-                    Disponible hoy
-                  </div>
-                  <div className="font-display tabular-nums" style={{ fontSize: 30, fontWeight: 600 }}>
-                    <NumberTicker value={48500} prefix="$ " formatCop durationMs={1000} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Minimal visual goal bar */}
+              {/* Center Numis Emblem with BorderBeam */}
               <div
+                className="card"
                 style={{
-                  background: 'var(--surface-2)',
-                  borderRadius: 16,
-                  padding: 14,
+                  position: 'relative',
+                  width: 112,
+                  height: 112,
+                  borderRadius: 32,
+                  padding: 0,
                   display: 'grid',
-                  gap: 8,
+                  placeItems: 'center',
+                  boxShadow: 'var(--shadow-hero)',
+                  zIndex: 2,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600 }}>
-                  <span>Meta · Viaje</span>
-                  <span style={{ color: 'var(--income)' }}>+ Redondeo</span>
-                </div>
-                <div style={{ height: 8, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
-                  <div
-                    className="anim-progress"
+                <BorderBeamOverlay />
+                <NumisLogoMark size={72} />
+              </div>
+
+              {/* Outer Orbit Track */}
+              <div className="orbit-track">
+                <div className="orbit-node" style={{ top: -16, left: '50%', marginLeft: -52 }}>
+                  <span
+                    className="pill"
                     style={{
-                      width: '68%',
-                      height: '100%',
-                      borderRadius: 999,
-                      background: 'var(--income)',
+                      background: 'var(--surface)',
+                      border: '1px solid var(--border)',
+                      boxShadow: 'var(--shadow-card)',
                     }}
-                  />
+                  >
+                    ⚡ 3 segundos
+                  </span>
+                </div>
+                <div className="orbit-node" style={{ bottom: -16, left: '50%', marginLeft: -54 }}>
+                  <span
+                    className="pill"
+                    style={{
+                      background: 'var(--income-soft)',
+                      color: 'var(--income)',
+                      border: '1px solid var(--border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
+                  >
+                    ● Sin internet
+                  </span>
                 </div>
               </div>
-            </div>
 
-            {/* Subtle floating satellite pill */}
-            <div
-              className="card anim-fade-up"
-              style={{
-                ['--delay' as string]: '360ms',
-                position: 'absolute',
-                bottom: 6,
-                right: 4,
-                padding: '10px 16px',
-                borderRadius: 999,
-                fontSize: 12,
-                fontWeight: 700,
-                boxShadow: 'var(--shadow-card)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              <span style={{ color: 'var(--income)' }}>✓</span>
-              <span>Funciona sin internet</span>
+              {/* Inner Reverse Orbit Track */}
+              <div className="orbit-track-reverse">
+                <div className="orbit-node-reverse" style={{ top: '50%', left: -46, marginTop: -15 }}>
+                  <span
+                    className="pill"
+                    style={{
+                      background: 'var(--primary-soft)',
+                      color: 'var(--primary)',
+                      border: '1px solid var(--border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
+                  >
+                    Redondeo
+                  </span>
+                </div>
+                <div className="orbit-node-reverse" style={{ top: '50%', right: -48, marginTop: -15 }}>
+                  <span
+                    className="pill"
+                    style={{
+                      background: 'var(--surface)',
+                      border: '1px solid var(--border)',
+                      boxShadow: 'var(--shadow-card)',
+                    }}
+                  >
+                    🔒 SQLCipher
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -269,7 +282,7 @@ export default function LandingPage() {
         }}
       >
         <span>Numis · Finanzas personales</span>
-        <span>Tus datos cifrados en tu dispositivo</span>
+        <span>Haz clic en cualquier lugar para ver chispas ✨</span>
       </footer>
     </div>
   );

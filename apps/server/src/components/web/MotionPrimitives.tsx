@@ -54,6 +54,176 @@ export function SpotlightCard({
   );
 }
 
+/**
+ * ClickSpark (adapted from DavidHDev/react-bits):
+ * Emits crisp terracotta/olive sparks on any click across the page.
+ */
+export function ClickSparkLayer({ children }: { children: React.ReactNode }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sparksRef = useRef<
+    { x: number; y: number; angle: number; startTime: number; color: string }[]
+  >([]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    let raf = 0;
+    const duration = 420;
+    const radius = 28;
+    const sparkSize = 10;
+
+    const draw = (now: number) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      sparksRef.current = sparksRef.current.filter((spark) => {
+        const elapsed = now - spark.startTime;
+        if (elapsed >= duration) return false;
+        const progress = elapsed / duration;
+        const eased = progress * (2 - progress);
+        const dist = eased * radius;
+        const len = sparkSize * (1 - eased);
+        const x1 = spark.x + dist * Math.cos(spark.angle);
+        const y1 = spark.y + dist * Math.sin(spark.angle);
+        const x2 = spark.x + (dist + len) * Math.cos(spark.angle);
+        const y2 = spark.y + (dist + len) * Math.sin(spark.angle);
+
+        ctx.strokeStyle = spark.color;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        return true;
+      });
+      raf = requestAnimationFrame(draw);
+    };
+
+    raf = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+    const colors = ['#B5562F', '#E07A4F', '#F09369', '#5B6B3A'];
+    const now = performance.now();
+    for (let i = 0; i < 8; i++) {
+      sparksRef.current.push({
+        x: e.clientX,
+        y: e.clientY,
+        angle: (2 * Math.PI * i) / 8,
+        startTime: now,
+        color: colors[i % colors.length],
+      });
+    }
+  };
+
+  return (
+    <div onClick={handleClick} style={{ position: 'relative', minHeight: '100vh' }}>
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          pointerEvents: 'none',
+          zIndex: 100,
+        }}
+      />
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Magnet (adapted from DavidHDev/react-bits):
+ * Gently pulls interactive elements toward the cursor.
+ */
+export function Magnet({
+  children,
+  strength = 0.28,
+}: {
+  children: React.ReactNode;
+  strength?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [active, setActive] = useState(false);
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const dx = (e.clientX - (rect.left + rect.width / 2)) * strength;
+    const dy = (e.clientY - (rect.top + rect.height / 2)) * strength;
+    setActive(true);
+    setOffset({ x: dx, y: dy });
+  };
+
+  const handleLeave = () => {
+    setActive(false);
+    setOffset({ x: 0, y: 0 });
+  };
+
+  return (
+    <div
+      ref={ref}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      style={{
+        display: 'inline-block',
+        transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+        transition: active
+          ? 'transform 120ms ease-out'
+          : 'transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * WordRotate (adapted from magicuidesign/magicui & ibelick/motion-primitives TextLoop):
+ * Smoothly cycles rotating words with blur + vertical slide.
+ */
+export function WordRotate({
+  words,
+  intervalMs = 2600,
+}: {
+  words: readonly string[];
+  intervalMs?: number;
+}) {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setIndex((prev) => (prev + 1) % words.length);
+    }, intervalMs);
+    return () => window.clearInterval(id);
+  }, [words.length, intervalMs]);
+
+  return (
+    <span key={words[index]} className="word-rotate-enter" style={{ display: 'inline-block' }}>
+      {words[index]}
+    </span>
+  );
+}
+
 export interface NumberTickerProps {
   value: number;
   prefix?: string;
