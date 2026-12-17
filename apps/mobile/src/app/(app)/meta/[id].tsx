@@ -413,7 +413,7 @@ export default function GoalDetailScreen() {
 
           {moneyMode === 'deposit' && room ? (
             <Text variant="caption" color={depositOverMax ? 'danger' : 'inkMuted'} tabularNums>
-              Máximo {formatCOP(room.max)}
+              Máximo {hidden ? '••••••' : formatCOP(room.max)}
             </Text>
           ) : null}
 
