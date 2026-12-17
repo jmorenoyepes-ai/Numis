@@ -19,7 +19,7 @@ import { useSession } from '@/features/auth/useSession';
 import { useLocalQuery } from '@/features/data/useLocalData';
 import { useGoals } from '@/features/goals/hooks';
 import { habitFor } from '@/features/habits/service';
-import { useSmartHomePreview } from '@/features/smart/useSmartPreview';
+import { useAntExpenses, useAvailableToday } from '@/features/smart/hooks';
 import { useQuickAddModal } from '@/features/transactions/QuickAddContext';
 import { useCategories, useHome } from '@/features/transactions/hooks';
 import { es } from '@/i18n/es';
@@ -54,7 +54,8 @@ export default function HomeScreen() {
   const home = useHome();
   const goalsOverview = useGoals();
   const habit = useLocalQuery((ctx) => habitFor(ctx, new Date()), []);
-  const smart = useSmartHomePreview();
+  const available = useAvailableToday();
+  const ant = useAntExpenses();
   const syncStatus = useSync((s) => s.status);
   const lastSyncAt = useSync((s) => s.lastSyncAt);
   const { categories: expenseCats = [] } = useCategories('expense');
@@ -65,8 +66,11 @@ export default function HomeScreen() {
   const catById = new Map([...expenseCats, ...incomeCats].map((c) => [c.id, c]));
   const firstName = profile?.display_name?.split(' ')[0] ?? 'Numis';
 
-  const dailyBudget = smart.availableToday + smart.spentToday;
-  const availableRatio = dailyBudget > 0 ? smart.availableToday / dailyBudget : 0;
+  const availableAmount = available?.available ?? 0;
+  const spentTodayAmount = available?.spentToday ?? 0;
+  const overspentAmount = available?.overspent ?? 0;
+  const dailyBudget = availableAmount + spentTodayAmount;
+  const availableRatio = dailyBudget > 0 ? Math.max(0, availableAmount) / dailyBudget : 0;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
@@ -155,11 +159,24 @@ export default function HomeScreen() {
             </ProgressRing>
 
             <View style={styles.flexOne}>
-              <Text variant="title" tabularNums color="ink">
-                {hidden ? '$ ••••••' : formatCOP(smart.availableToday)}
-              </Text>
+              {available === undefined ? (
+                <Skeleton width={140} height={28} />
+              ) : overspentAmount > 0 ? (
+                <>
+                  <Text variant="caption" color="danger">
+                    Hoy ya te pasaste
+                  </Text>
+                  <Text variant="title" tabularNums color="danger">
+                    {hidden ? '$ ••••••' : formatCOP(overspentAmount)}
+                  </Text>
+                </>
+              ) : (
+                <Text variant="title" tabularNums color="ink">
+                  {hidden ? '$ ••••••' : formatCOP(availableAmount)}
+                </Text>
+              )}
               <Text variant="caption" color="inkMuted" tabularNums>
-                Ya gastaste {hidden ? '••••' : formatCOP(smart.spentToday)} hoy
+                Ya gastaste {hidden ? '••••' : formatCOP(spentTodayAmount)} hoy
               </Text>
             </View>
           </Pressable>
@@ -323,15 +340,15 @@ export default function HomeScreen() {
         ) : null}
 
         {/* Hormiga hidden when zero */}
-        {smart.hormigaWeek > 0 ? (
+        {ant && ant.count > 0 ? (
           <Card style={{ gap: 4 }}>
             <View style={[styles.linkRow, { gap: 8 }]}>
               <BugBeetle size={18} weight="duotone" color={colors.warning} />
               <Text variant="label">Gastos hormiga esta semana</Text>
             </View>
             <Text variant="caption" color="inkMuted" tabularNums>
-              {hidden ? '••••' : formatCOP(smart.hormigaWeek)} ({smart.hormigaCount} gastos). Al año
-              serían ~{hidden ? '••••' : formatCOP(smart.hormigaYearly)}.
+              {hidden ? '••••' : formatCOP(ant.total)} ({ant.count} gastos). Al año
+              serían ~{hidden ? '••••' : formatCOP(ant.yearly)}.
             </Text>
           </Card>
         ) : null}

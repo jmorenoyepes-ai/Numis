@@ -1,10 +1,15 @@
+import { formatCOP, type RecurringFrequency } from '@numis/shared';
 import { router } from 'expo-router';
-import { Check, Plus, Repeat } from 'phosphor-react-native';
+import { Check, Pause, Play, Plus, Repeat, Trash, X } from 'phosphor-react-native';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useRecurringPreview, type RecurringPreviewItem } from '@/features/smart/useSmartPreview';
+import {
+  usePendingConfirmations,
+  useRecurring,
+  useRecurringActions,
+} from '@/features/smart/hooks';
 import { useCategories, usePockets } from '@/features/transactions/hooks';
 import { useTheme } from '@/theme';
 import {
@@ -14,18 +19,21 @@ import {
   Card,
   CategoryIcon,
   Chip,
+  ConfirmSheet,
   DateField,
   EmptyState,
   ScreenHeader,
   SegmentedControl,
   Sheet,
+  Skeleton,
   TerracotaBackdrop,
   Text,
   TextField,
+  friendlyErrorMessage,
   resolveCategoryPair,
 } from '@/ui';
 
-const CADENCE_LABELS: Record<RecurringPreviewItem['cadence'], string> = {
+const CADENCE_LABELS: Record<RecurringFrequency, string> = {
   daily: 'Diario',
   weekly: 'Semanal',
   biweekly: 'Quincenal',
@@ -35,18 +43,23 @@ const CADENCE_LABELS: Record<RecurringPreviewItem['cadence'], string> = {
 export default function RecurringScreen() {
   const { colors, isDark, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { items, confirmPending, addRecurring } = useRecurringPreview();
+  const rules = useRecurring();
+  const { create, pause, resume, remove } = useRecurringActions();
+  const { items: pendingItems, confirm, dismiss } = usePendingConfirmations();
 
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
   const [amount, setAmount] = useState(0);
-  const [cadence, setCadence] = useState<RecurringPreviewItem['cadence']>('monthly');
+  const [cadence, setCadence] = useState<RecurringFrequency>('monthly');
+  const [autoConfirm, setAutoConfirm] = useState(true);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [pocketId, setPocketId] = useState<string | null>(null);
   const [startDate, setStartDate] = useState<string | null>(() =>
     new Date().toISOString().slice(0, 10),
   );
+  const [error, setError] = useState<string | null>(null);
+  const [deleteRuleId, setDeleteRuleId] = useState<string | null>(null);
 
   const { categories = [] } = useCategories(kind);
   const { pockets = [] } = usePockets();
@@ -55,20 +68,30 @@ export default function RecurringScreen() {
   const activePocketId = pocketId ?? pockets[0]?.id ?? null;
 
   const handleCreate = () => {
-    if (!title.trim() || amount <= 0) return;
-    addRecurring({
-      title: title.trim(),
-      type: kind,
-      amount,
-      cadence,
-      nextDate: startDate ? `Inicio ${startDate}` : CADENCE_LABELS[cadence],
-      mode: 'auto',
-    });
-    setTitle('');
-    setAmount(0);
-    setCategoryId(null);
-    setPocketId(null);
-    setOpen(false);
+    if (!title.trim() || amount <= 0 || !activeCategoryId || !activePocketId || !startDate) {
+      return;
+    }
+    try {
+      create({
+        label: title.trim(),
+        type: kind,
+        amount,
+        category_id: activeCategoryId,
+        pocket_id: activePocketId,
+        frequency: cadence,
+        anchor_date: startDate,
+        auto_confirm: autoConfirm,
+      });
+      setTitle('');
+      setAmount(0);
+      setCategoryId(null);
+      setPocketId(null);
+      setError(null);
+      setOpen(false);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'No se pudo guardar el recurrente';
+      setError(friendlyErrorMessage(msg) ?? msg);
+    }
   };
 
   return (
@@ -91,13 +114,57 @@ export default function RecurringScreen() {
               label="Nuevo"
               size="sm"
               variant="primary"
-              onPress={() => setOpen(true)}
+              onPress={() => {
+                setError(null);
+                setOpen(true);
+              }}
               icon={<Plus size={16} color={colors.onPrimary} />}
             />
           }
         />
 
-        {items.length === 0 ? (
+        {/* Pending confirmations */}
+        {pendingItems && pendingItems.length > 0 ? (
+          <Card style={{ gap: spacing.sm, backgroundColor: colors.primarySoft }}>
+            <Text variant="label" color="primary">
+              Por confirmar ({pendingItems.length})
+            </Text>
+            {pendingItems.map((p) => (
+              <View key={p.id} style={styles.pendingRow}>
+                <View style={styles.flexOne}>
+                  <Text variant="label">{p.rule.label}</Text>
+                  <Text variant="caption" color="inkMuted" tabularNums>
+                    {formatCOP(p.rule.amount)} · {p.scheduled_for}
+                  </Text>
+                </View>
+                <View style={[styles.row, { gap: spacing.xs }]}>
+                  <Button
+                    label="Ya pagué"
+                    size="sm"
+                    variant="primary"
+                    onPress={() => confirm(p.id)}
+                    icon={<Check size={14} color={colors.onPrimary} />}
+                  />
+                  <Pressable
+                    onPress={() => dismiss(p.id)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Omitir esta vez"
+                  >
+                    <X size={18} color={colors.inkMuted} />
+                  </Pressable>
+                </View>
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
+        {rules === undefined ? (
+          <Card style={{ gap: spacing.sm }}>
+            <Skeleton height={64} />
+            <Skeleton height={64} />
+          </Card>
+        ) : rules.length === 0 ? (
           <EmptyState
             icon={<Repeat size={28} color={colors.primary} />}
             title="Sin movimientos recurrentes"
@@ -106,35 +173,51 @@ export default function RecurringScreen() {
             onAction={() => setOpen(true)}
           />
         ) : (
-          items.map((item) => (
-            <Card key={item.id} style={{ gap: spacing.sm }}>
+          rules.map((item) => (
+            <Card key={item.id} style={[styles.ruleCard, item.paused ? { opacity: 0.65 } : undefined]}>
               <View style={styles.rowBetween}>
                 <View style={[styles.row, { gap: spacing.sm, flex: 1 }]}>
                   <Repeat size={18} weight="duotone" color={colors.primary} />
                   <View style={styles.flexOne}>
                     <Text variant="heading" numberOfLines={1}>
-                      {item.title}
+                      {item.label}
                     </Text>
                     <Text variant="caption" color="inkMuted">
-                      {CADENCE_LABELS[item.cadence]} · {item.nextDate}
+                      {CADENCE_LABELS[item.frequency]} ·{' '}
+                      {item.paused ? 'Pausado' : item.next ? `Próximo: ${item.next}` : 'Finalizado'}
                     </Text>
                   </View>
                 </View>
                 <AmountText amount={item.amount} type={item.type} variant="label" />
               </View>
 
-              {item.pendingConfirm ? (
-                <Button
-                  label="Confirmar movimiento de este mes"
-                  variant="secondary"
-                  onPress={() => confirmPending(item.id)}
-                  icon={<Check size={16} color={colors.income} />}
-                />
-              ) : (
+              <View style={styles.rowBetween}>
                 <Text variant="micro" color="inkMuted">
-                  {item.mode === 'auto' ? 'Se anota automáticamente' : 'Por confirmar'}
+                  {item.auto_confirm ? 'Se anota automáticamente' : 'Te preguntamos antes'}
                 </Text>
-              )}
+                <View style={[styles.row, { gap: spacing.sm }]}>
+                  <Pressable
+                    onPress={() => (item.paused ? resume(item.id) : pause(item.id))}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.paused ? 'Reanudar' : 'Pausar'}
+                  >
+                    {item.paused ? (
+                      <Play size={16} color={colors.primary} />
+                    ) : (
+                      <Pause size={16} color={colors.inkMuted} />
+                    )}
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setDeleteRuleId(item.id)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Eliminar ${item.label}`}
+                  >
+                    <Trash size={16} color={colors.danger} />
+                  </Pressable>
+                </View>
+              </View>
             </Card>
           ))
         )}
@@ -168,6 +251,7 @@ export default function RecurringScreen() {
               label="Monto"
               value={amount}
               onChangeValue={setAmount}
+              error={error ?? undefined}
             />
 
             <DateField
@@ -224,16 +308,32 @@ export default function RecurringScreen() {
                 Frecuencia
               </Text>
               <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
-                {(Object.keys(CADENCE_LABELS) as RecurringPreviewItem['cadence'][]).map(
-                  (key) => (
-                    <Chip
-                      key={key}
-                      label={CADENCE_LABELS[key]}
-                      selected={cadence === key}
-                      onPress={() => setCadence(key)}
-                    />
-                  ),
-                )}
+                {(Object.keys(CADENCE_LABELS) as RecurringFrequency[]).map((key) => (
+                  <Chip
+                    key={key}
+                    label={CADENCE_LABELS[key]}
+                    selected={cadence === key}
+                    onPress={() => setCadence(key)}
+                  />
+                ))}
+              </View>
+            </View>
+
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="label" color="inkMuted">
+                Modo de registro
+              </Text>
+              <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
+                <Chip
+                  label="Automático"
+                  selected={autoConfirm}
+                  onPress={() => setAutoConfirm(true)}
+                />
+                <Chip
+                  label="Preguntar antes"
+                  selected={!autoConfirm}
+                  onPress={() => setAutoConfirm(false)}
+                />
               </View>
             </View>
 
@@ -241,12 +341,25 @@ export default function RecurringScreen() {
               label="Guardar recurrente"
               size="lg"
               variant="primary"
-              disabled={!title.trim() || amount <= 0}
+              disabled={!title.trim() || amount <= 0 || !activeCategoryId || !activePocketId}
               onPress={handleCreate}
             />
           </View>
         </ScrollView>
       </Sheet>
+
+      <ConfirmSheet
+        visible={deleteRuleId !== null}
+        title="¿Eliminar recurrente?"
+        description="Se detendrán los próximos cobros o ingresos programados. Los ya registrados no cambian."
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={() => {
+          if (deleteRuleId) remove(deleteRuleId);
+          setDeleteRuleId(null);
+        }}
+        onCancel={() => setDeleteRuleId(null)}
+      />
     </View>
   );
 }
@@ -258,10 +371,19 @@ const styles = StyleSheet.create({
   flexOne: {
     flex: 1,
   },
+  ruleCard: {
+    gap: 10,
+  },
   rowBetween: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  pendingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   row: {
     flexDirection: 'row',

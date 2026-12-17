@@ -1,11 +1,11 @@
-import { formatCOP } from '@numis/shared';
+import { formatCOP, type BudgetPeriod } from '@numis/shared';
 import { router } from 'expo-router';
-import { ChartPieSlice, Plus, Warning } from 'phosphor-react-native';
+import { ChartPieSlice, Plus, Trash, Warning } from 'phosphor-react-native';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useBudgetsPreview } from '@/features/smart/useSmartPreview';
+import { useBudgetActions, useBudgets } from '@/features/smart/hooks';
 import { useCategories } from '@/features/transactions/hooks';
 import { useTheme } from '@/theme';
 import {
@@ -14,36 +14,48 @@ import {
   Card,
   CategoryIcon,
   Chip,
+  ConfirmSheet,
   EmptyState,
   ProgressBar,
   ScreenHeader,
   SegmentedControl,
   Sheet,
+  Skeleton,
   TerracotaBackdrop,
   Text,
+  friendlyErrorMessage,
   resolveCategoryPair,
 } from '@/ui';
 
 export default function BudgetsScreen() {
   const { colors, isDark, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { items, addBudget } = useBudgetsPreview();
+  const budgets = useBudgets();
+  const { set, remove } = useBudgetActions();
   const { categories = [] } = useCategories('expense');
 
   const [open, setOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [limit, setLimit] = useState(0);
-  const [period, setPeriod] = useState<'weekly' | 'monthly'>('monthly');
+  const [period, setPeriod] = useState<BudgetPeriod>('monthly');
+  const [error, setError] = useState<string | null>(null);
+  const [deleteCategoryId, setDeleteCategoryId] = useState<string | null>(null);
 
   const activeCategory =
     categories.find((c) => c.id === selectedCategoryId) ?? categories[0] ?? null;
 
   const handleCreate = () => {
     if (!activeCategory || limit <= 0) return;
-    addBudget({ categoryName: activeCategory.name, limit, period });
-    setSelectedCategoryId(null);
-    setLimit(0);
-    setOpen(false);
+    try {
+      set(activeCategory.id, period, limit);
+      setSelectedCategoryId(null);
+      setLimit(0);
+      setError(null);
+      setOpen(false);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'No se pudo guardar el presupuesto';
+      setError(friendlyErrorMessage(msg) ?? msg);
+    }
   };
 
   return (
@@ -66,13 +78,21 @@ export default function BudgetsScreen() {
               label="Nuevo"
               size="sm"
               variant="primary"
-              onPress={() => setOpen(true)}
+              onPress={() => {
+                setError(null);
+                setOpen(true);
+              }}
               icon={<Plus size={16} color={colors.onPrimary} />}
             />
           }
         />
 
-        {items.length === 0 ? (
+        {budgets === undefined ? (
+          <Card style={{ gap: spacing.sm }}>
+            <Skeleton height={68} />
+            <Skeleton height={68} />
+          </Card>
+        ) : budgets.length === 0 ? (
           <EmptyState
             icon={<ChartPieSlice size={28} color={colors.primary} />}
             title="Sin presupuestos aún"
@@ -81,40 +101,57 @@ export default function BudgetsScreen() {
             onAction={() => setOpen(true)}
           />
         ) : (
-          items.map((item) => {
-            const ratio = item.limit > 0 ? item.spent / item.limit : 0;
-            const pct = Math.round(ratio * 100);
-            const exceeded = pct >= 100;
-            const nearLimit = pct >= 80 && !exceeded;
+          budgets.map((item) => {
+            const exceeded = item.level === 'over';
+            const nearLimit = item.level === 'warning';
             const barColor = exceeded
               ? colors.danger
               : nearLimit
                 ? colors.warning
                 : colors.primary;
+            const pair = resolveCategoryPair(item.category.color, isDark);
 
             return (
-              <Card key={item.id} style={{ gap: spacing.sm }}>
+              <Card key={item.budget.id} style={{ gap: spacing.sm }}>
                 <View style={styles.rowBetween}>
-                  <View>
-                    <Text variant="heading">{item.categoryName}</Text>
-                    <Text variant="caption" color="inkMuted">
-                      {item.period === 'monthly' ? 'Mensual' : 'Semanal'}
-                    </Text>
+                  <View style={[styles.row, { gap: spacing.sm, flex: 1 }]}>
+                    <View style={[styles.iconBadge, { backgroundColor: pair.soft }]}>
+                      <CategoryIcon name={item.category.icon} size={18} color={pair.fg} />
+                    </View>
+                    <View style={styles.flexOne}>
+                      <Text variant="heading" numberOfLines={1}>
+                        {item.category.name}
+                      </Text>
+                      <Text variant="caption" color="inkMuted">
+                        {item.budget.period === 'monthly' ? 'Mensual' : 'Semanal'}
+                      </Text>
+                    </View>
                   </View>
-                  <Text
-                    variant="label"
-                    color={exceeded ? 'danger' : nearLimit ? 'warning' : 'ink'}
-                    tabularNums
-                  >
-                    {pct}%
-                  </Text>
+
+                  <View style={[styles.row, { gap: spacing.sm }]}>
+                    <Text
+                      variant="label"
+                      color={exceeded ? 'danger' : nearLimit ? 'warning' : 'ink'}
+                      tabularNums
+                    >
+                      {item.percent}%
+                    </Text>
+                    <Pressable
+                      onPress={() => setDeleteCategoryId(item.category.id)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Eliminar presupuesto de ${item.category.name}`}
+                    >
+                      <Trash size={16} color={colors.inkMuted} />
+                    </Pressable>
+                  </View>
                 </View>
 
-                <ProgressBar progress={ratio} color={barColor} />
+                <ProgressBar progress={item.percent / 100} color={barColor} />
 
                 <View style={styles.rowBetween}>
                   <Text variant="caption" color="inkMuted" tabularNums>
-                    Llevas {formatCOP(item.spent)} de {formatCOP(item.limit)}
+                    Llevas {formatCOP(item.spent)} de {formatCOP(item.budget.amount)}
                   </Text>
                   {exceeded || nearLimit ? (
                     <View style={[styles.row, { gap: 4 }]}>
@@ -173,9 +210,10 @@ export default function BudgetsScreen() {
               label="Tope máximo"
               value={limit}
               onChangeValue={setLimit}
+              error={error ?? undefined}
             />
 
-            <SegmentedControl<'weekly' | 'monthly'>
+            <SegmentedControl<BudgetPeriod>
               options={[
                 { value: 'weekly', label: 'Semanal' },
                 { value: 'monthly', label: 'Mensual' },
@@ -194,12 +232,28 @@ export default function BudgetsScreen() {
           </View>
         </ScrollView>
       </Sheet>
+
+      <ConfirmSheet
+        visible={deleteCategoryId !== null}
+        title="¿Eliminar presupuesto?"
+        description="Dejarás de recibir avisos de tope para esta categoría."
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={() => {
+          if (deleteCategoryId) remove(deleteCategoryId);
+          setDeleteCategoryId(null);
+        }}
+        onCancel={() => setDeleteCategoryId(null)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+  },
+  flexOne: {
     flex: 1,
   },
   rowBetween: {
@@ -210,6 +264,13 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  iconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipsWrap: {
     flexDirection: 'row',

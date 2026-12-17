@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
+import { useRoundup } from '@/features/smart/hooks';
+import { type RoundupProposal } from '@/features/smart/service';
 import { UNDO_WINDOW_MS, useQuickAdd } from '@/features/transactions/hooks';
 import { es } from '@/i18n/es';
 import { Toast } from '@/ui';
@@ -23,9 +25,14 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
   const [sessionKey, setSessionKey] = useState(0);
   const [visible, setVisible] = useState(false);
   const [initialType, setInitialType] = useState<'expense' | 'income'>('expense');
-  const [toast, setToast] = useState<{ message: string; onUndo: () => void } | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    actionLabel: string;
+    onAction: () => void;
+  } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { undo } = useQuickAdd('expense');
+  const { send: sendRoundup } = useRoundup();
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) {
@@ -36,15 +43,22 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => clearTimer, [clearTimer]);
 
-  const showUndoToast = useCallback(
-    (message: string, onUndo: () => void) => {
+  const showActionToast = useCallback(
+    (message: string, actionLabel: string, onAction: () => void) => {
       clearTimer();
-      setToast({ message, onUndo });
+      setToast({ message, actionLabel, onAction });
       timerRef.current = setTimeout(() => {
         setToast(null);
       }, UNDO_WINDOW_MS);
     },
     [clearTimer],
+  );
+
+  const showUndoToast = useCallback(
+    (message: string, onUndo: () => void) => {
+      showActionToast(message, es.common.undo, onUndo);
+    },
+    [showActionToast],
   );
 
   const openQuickAdd = useCallback((type: 'expense' | 'income' = 'expense') => {
@@ -54,11 +68,18 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const handleSaved = useCallback(
-    (id: string, message: string) => {
+    (id: string, message: string, roundup: RoundupProposal | null) => {
       setVisible(false);
+      if (roundup) {
+        showActionToast(roundup.text, 'Sí, mándalo', () => {
+          const sentMsg = sendRoundup(roundup);
+          showActionToast(sentMsg, es.common.undo, () => undo(id));
+        });
+        return;
+      }
       showUndoToast(message, () => undo(id));
     },
-    [showUndoToast, undo],
+    [sendRoundup, showActionToast, showUndoToast, undo],
   );
 
   return (
@@ -74,12 +95,13 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
       <Toast
         visible={toast !== null}
         message={toast?.message ?? ''}
-        actionLabel={es.common.undo}
+        actionLabel={toast?.actionLabel ?? es.common.undo}
         bottomOffset={82}
         onAction={() => {
-          toast?.onUndo();
           clearTimer();
+          const fn = toast?.onAction;
           setToast(null);
+          fn?.();
         }}
         onDismiss={() => {
           clearTimer();
