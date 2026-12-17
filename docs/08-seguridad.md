@@ -41,7 +41,7 @@ Equilibrio entre rapidez y privacidad: **se puede escribir, no se puede leer**.
 | Dato | Dónde | Protección |
 |---|---|---|
 | Tokens | SecureStore | Cifrado por el sistema |
-| Movimientos y demás | SQLite | En APK: **SQLCipher** con una llave aleatoria guardada en SecureStore. En Expo Go: sin cifrar (solo desarrollo) |
+| Movimientos y demás | SQLite | En APK: **SQLCipher** (`numis-secure.db`) con una llave aleatoria de 256 bits (expo-crypto) guardada en SecureStore. La primera vez, los datos de un `numis.db` sin cifrar se copian con `sqlcipher_export` y ese archivo se borra. En Expo Go: sin cifrar (solo desarrollo). Ver `apps/mobile/src/db/encryption.ts` |
 | Preferencias del dispositivo | SQLite `device_settings` | — |
 | Registros de depuración | Solo en desarrollo | Nunca registrar montos ni tokens |
 
