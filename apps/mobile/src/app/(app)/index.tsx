@@ -362,8 +362,8 @@ export default function HomeScreen() {
               <Text variant="label">Gastos hormiga esta semana</Text>
             </View>
             <Text variant="caption" color="inkMuted" tabularNums>
-              {hidden ? '••••' : formatCOP(ant.total)} ({ant.count} gastos). Al año
-              serían ~{hidden ? '••••' : formatCOP(ant.yearly)}.
+              {hidden ? '••••' : formatCOP(ant.total)} ({ant.count} gastos). Al año serían ~
+              {hidden ? '••••' : formatCOP(ant.yearly)}.
             </Text>
           </Card>
         ) : null}
@@ -409,7 +409,7 @@ export default function HomeScreen() {
                     title={
                       tx.type === 'transfer'
                         ? es.movements.transferLabel
-                        : cat?.name ?? 'Movimiento'
+                        : (cat?.name ?? 'Movimiento')
                     }
                     subtitle={tx.note}
                     amount={tx.amount}

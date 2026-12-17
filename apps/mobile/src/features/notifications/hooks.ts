@@ -1,12 +1,33 @@
 import { useEffect, useMemo } from 'react';
-import { useLocalData, useLocalQuery, useLocalWrite, useRepoContext } from '@/features/data/useLocalData';
-import { GOAL_NOTICE_PREFIX, goalNoticesEnabled, planGoalNotices } from '@/features/goals/reminders';
+import {
+  useLocalData,
+  useLocalQuery,
+  useLocalWrite,
+  useRepoContext,
+} from '@/features/data/useLocalData';
+import {
+  GOAL_NOTICE_PREFIX,
+  goalNoticesEnabled,
+  planGoalNotices,
+} from '@/features/goals/reminders';
 import { goalsOverview } from '@/features/goals/service';
 import { DAILY_REMINDER_PREFIX, habitFor, planDailyReminder } from '@/features/habits/service';
-import { deviceNotifier, listenNoticeTaps, requestNotificationPermission, prepareNotifications } from '@/lib/notifications';
+import {
+  deviceNotifier,
+  listenNoticeTaps,
+  requestNotificationPermission,
+  prepareNotifications,
+} from '@/lib/notifications';
 import { profilesRepo } from '@/repos/profiles';
 import { ANT_NOTICE_PREFIX, antWeek, planAntNotices } from '@/features/smart/service';
-import { applyNotices, dailyReminderMinutes, noticeEnabled, noticesKey, type NoticeKind, type PlannedNotice } from './notices';
+import {
+  applyNotices,
+  dailyReminderMinutes,
+  noticeEnabled,
+  noticesKey,
+  type NoticeKind,
+  type PlannedNotice,
+} from './notices';
 
 const lastApplied = new Map<string, string>();
 
@@ -39,10 +60,16 @@ export function useLocalNotifications(onOpen?: (url: string) => void) {
     if (!ctx) return;
     const now = new Date();
     const prefs = profilesRepo.get(ctx.db, ctx.userId)?.prefs;
-    keepScheduled(GOAL_NOTICE_PREFIX, goalNoticesEnabled(prefs) ? planGoalNotices(goalsOverview(ctx, now).goals, now) : []);
+    keepScheduled(
+      GOAL_NOTICE_PREFIX,
+      goalNoticesEnabled(prefs) ? planGoalNotices(goalsOverview(ctx, now).goals, now) : [],
+    );
     keepScheduled(DAILY_REMINDER_PREFIX, planDailyReminder(prefs, habitFor(ctx, now), now));
     // Sunday 7 p. m. ant summary (RF-NOTIF-04), only for weeks that have small expenses.
-    keepScheduled(ANT_NOTICE_PREFIX, noticeEnabled(prefs, 'ant_weekly') && antWeek(ctx, now).count > 0 ? planAntNotices(now) : []);
+    keepScheduled(
+      ANT_NOTICE_PREFIX,
+      noticeEnabled(prefs, 'ant_weekly') && antWeek(ctx, now).count > 0 ? planAntNotices(now) : [],
+    );
   }, [ctx, version]);
 
   useEffect(() => (onOpen ? listenNoticeTaps(onOpen) : undefined), [onOpen]);
@@ -69,7 +96,11 @@ export function useNotificationPrefs() {
       reminderTime: dailyReminderMinutes(prefs) === null ? null : (prefs?.reminder_time as string),
       setEnabled: (kind: NoticeKind, enabled: boolean) => {
         const current = (typeof prefs?.notifications === 'object' && prefs.notifications) || {};
-        write((ctx) => profilesRepo.updatePrefs(ctx.db, ctx.userId, { notifications: { ...current, [kind]: enabled } }));
+        write((ctx) =>
+          profilesRepo.updatePrefs(ctx.db, ctx.userId, {
+            notifications: { ...current, [kind]: enabled },
+          }),
+        );
         if (enabled) void requestNotificationPermission();
       },
       /** "20:00" turns the reminder on at that time; null turns it off. */

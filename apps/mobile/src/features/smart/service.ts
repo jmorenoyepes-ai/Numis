@@ -73,7 +73,9 @@ export function budgetsOverview(ctx: RepoContext, now: Date): BudgetView[] {
     .flatMap((budget) => {
       const category = categoriesRepo.get(ctx, budget.category_id);
       if (!category || category.archived_at !== null) return [];
-      return [{ budget, category, ...budgetStatus(budget.amount, spentInCategory(ctx, budget, now)) }];
+      return [
+        { budget, category, ...budgetStatus(budget.amount, spentInCategory(ctx, budget, now)) },
+      ];
     })
     .sort((a, b) => b.percent - a.percent);
 }
@@ -81,8 +83,13 @@ export function budgetsOverview(ctx: RepoContext, now: Date): BudgetView[] {
 const PERIOD_TEXT = { weekly: 'esta semana', monthly: 'este mes' } as const;
 
 /** Notice when an expense makes a budget cross 80 % or 100 % (RF-NOTIF-02). Null if it didn't. */
-export function budgetNoticeFor(ctx: RepoContext, tx: Pick<TransactionRow, 'type' | 'amount' | 'category_id'>, now: Date): PlannedNotice | null {
-  if (tx.type !== 'expense' || tx.category_id === null || !noticeEnabled(prefsOf(ctx), 'budgets')) return null;
+export function budgetNoticeFor(
+  ctx: RepoContext,
+  tx: Pick<TransactionRow, 'type' | 'amount' | 'category_id'>,
+  now: Date,
+): PlannedNotice | null {
+  if (tx.type !== 'expense' || tx.category_id === null || !noticeEnabled(prefsOf(ctx), 'budgets'))
+    return null;
   const budget = budgetsRepo.forCategory(ctx, tx.category_id);
   const category = categoriesRepo.get(ctx, tx.category_id);
   if (!budget || !category) return null;
@@ -99,7 +106,12 @@ export function budgetNoticeFor(ctx: RepoContext, tx: Pick<TransactionRow, 'type
 
 export const BUDGET_NOTICE_PREFIX = 'numis-budget:';
 
-function budgetNoticeText(name: string, budget: BudgetRow, spent: number, threshold: BudgetThreshold) {
+function budgetNoticeText(
+  name: string,
+  budget: BudgetRow,
+  spent: number,
+  threshold: BudgetThreshold,
+) {
   const when = PERIOD_TEXT[budget.period];
   if (threshold === 100) {
     return {
@@ -128,7 +140,10 @@ export function antWeek(ctx: RepoContext, now: Date): AntWeek {
   return {
     ...summary,
     threshold,
-    text: summary.count === 0 ? null : `Gastos hormiga: ${formatCOP(summary.total)} esta semana. Al año serían ~${formatCOP(summary.yearly)} 🐜`,
+    text:
+      summary.count === 0
+        ? null
+        : `Gastos hormiga: ${formatCOP(summary.total)} esta semana. Al año serían ~${formatCOP(summary.yearly)} 🐜`,
   };
 }
 
@@ -157,26 +172,45 @@ export interface AvailableTodayView extends AvailableToday {
 export function availableTodayFor(ctx: RepoContext, now: Date): AvailableTodayView {
   const { total } = transactionsRepo.balances(ctx);
   const today = periodRange('day', now);
-  const spentToday = expensesBetween(ctx, today.start, today.end).reduce((sum, t) => sum + t.amount, 0);
+  const spentToday = expensesBetween(ctx, today.start, today.end).reduce(
+    (sum, t) => sum + t.amount,
+    0,
+  );
 
   const recurring = upcomingExpensesThisMonth(
-    recurringRepo.list(ctx).map((r) => ({ ...scheduleOf(r), type: r.type, amount: r.amount, pausedAt: r.paused_at })),
+    recurringRepo
+      .list(ctx)
+      .map((r) => ({ ...scheduleOf(r), type: r.type, amount: r.amount, pausedAt: r.paused_at })),
     now,
   );
   const month = periodRange('month', now);
   const goals = goalsOverview(ctx, now).goals.filter((g) => g.plan !== null && g.deadline !== null);
   const contributed = (goalId: string) =>
     transactionsRepo
-      .list(ctx, { goalId, from: month.start.toISOString(), to: month.end.toISOString(), limit: 10_000 })
+      .list(ctx, {
+        goalId,
+        from: month.start.toISOString(),
+        to: month.end.toISOString(),
+        limit: 10_000,
+      })
       .reduce((sum, t) => sum + (t.type === 'goal_deposit' ? t.amount : -t.amount), 0);
   const committed =
-    recurring + goalsCommitted(goals.map((g) => ({ monthlyPlan: g.plan?.monthly ?? 0, contributedThisMonth: contributed(g.id) })));
+    recurring +
+    goalsCommitted(
+      goals.map((g) => ({
+        monthlyPlan: g.plan?.monthly ?? 0,
+        contributedThisMonth: contributed(g.id),
+      })),
+    );
 
   const result = availableToday({ totalBalance: total, spentToday, committed, today: now });
   return {
     ...result,
     spentToday,
-    text: result.overspent > 0 ? `Hoy ya te pasaste ${formatCOP(result.overspent)}` : `Disponible hoy ${formatCOP(result.available)}`,
+    text:
+      result.overspent > 0
+        ? `Hoy ya te pasaste ${formatCOP(result.overspent)}`
+        : `Disponible hoy ${formatCOP(result.available)}`,
   };
 }
 
@@ -210,18 +244,39 @@ export function roundupAfterExpense(
   const goal = prefs.goalId ? goalsRepo.get(ctx, prefs.goalId) : undefined;
   if (!goal || goal.archived_at !== null) return none;
   // Never more than the pocket has left nor more than the goal lacks (RF-GOAL-08).
-  const amount = Math.min(roundupFor(tx.amount, prefs), goalsRepo.room(ctx, goal.id, tx.pocket_id).max);
+  const amount = Math.min(
+    roundupFor(tx.amount, prefs),
+    goalsRepo.room(ctx, goal.id, tx.pocket_id).max,
+  );
   if (amount <= 0) return none;
 
-  const proposal = { amount, goalId: goal.id, goalName: goal.name, pocketId: tx.pocket_id, text: `¿Mandamos ${formatCOP(amount)} a ${goal.name}?` };
+  const proposal = {
+    amount,
+    goalId: goal.id,
+    goalName: goal.name,
+    pocketId: tx.pocket_id,
+    text: `¿Mandamos ${formatCOP(amount)} a ${goal.name}?`,
+  };
   if (prefs.mode === 'auto') {
-    return { proposal: null, sent: sendRoundup(ctx, proposal), sentText: `${formatCOP(amount)} a ${goal.name}` };
+    return {
+      proposal: null,
+      sent: sendRoundup(ctx, proposal),
+      sentText: `${formatCOP(amount)} a ${goal.name}`,
+    };
   }
   return { proposal, sent: null, sentText: null };
 }
 
-export function sendRoundup(ctx: RepoContext, proposal: Pick<RoundupProposal, 'amount' | 'goalId' | 'pocketId'>): TransactionRow {
-  return goalsRepo.deposit(ctx, { goalId: proposal.goalId, pocketId: proposal.pocketId, amount: proposal.amount, source: 'roundup' }).transaction;
+export function sendRoundup(
+  ctx: RepoContext,
+  proposal: Pick<RoundupProposal, 'amount' | 'goalId' | 'pocketId'>,
+): TransactionRow {
+  return goalsRepo.deposit(ctx, {
+    goalId: proposal.goalId,
+    pocketId: proposal.pocketId,
+    amount: proposal.amount,
+    source: 'roundup',
+  }).transaction;
 }
 
 // ── Recurrentes (HU-54) ─────────────────────────────────────────────────────
@@ -259,7 +314,8 @@ export function runRecurring(ctx: RepoContext, now: Date): RecurringRunResult {
   return result;
 }
 
-const occurrenceIdOf = (rule: RecurringRuleRow, date: string) => recurringOccurrenceId(rule.id, date);
+const occurrenceIdOf = (rule: RecurringRuleRow, date: string) =>
+  recurringOccurrenceId(rule.id, date);
 
 export interface RecurringView extends RecurringRuleRow {
   /** Next date it will be created, or null if it ended or is paused. */
@@ -291,5 +347,10 @@ export interface AfterExpense {
 /** What Fase 5 does right after an expense is saved (HU-50, HU-53). */
 export function afterExpense(ctx: RepoContext, tx: TransactionRow, now: Date): AfterExpense {
   const { proposal, sent, sentText } = roundupAfterExpense(ctx, tx);
-  return { budgetNotice: budgetNoticeFor(ctx, tx, now), roundup: proposal, roundupSent: sent, roundupSentText: sentText };
+  return {
+    budgetNotice: budgetNoticeFor(ctx, tx, now),
+    roundup: proposal,
+    roundupSent: sent,
+    roundupSentText: sentText,
+  };
 }
