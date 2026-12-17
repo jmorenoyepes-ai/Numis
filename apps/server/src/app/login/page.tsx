@@ -23,7 +23,10 @@ export default function WebLoginPage() {
   };
 
   return (
-    <div className="terracota-backdrop" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div
+      className="terracota-backdrop"
+      style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
+    >
       <div style={{ padding: '16px 24px 0' }}>
         <header className="nav-sticky anim-fade-up">
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -71,7 +74,10 @@ export default function WebLoginPage() {
             >
               Acceso Web · Fase 7
             </span>
-            <h1 className="font-display" style={{ margin: 0, fontSize: 30, letterSpacing: '-0.02em' }}>
+            <h1
+              className="font-display"
+              style={{ margin: 0, fontSize: 30, letterSpacing: '-0.02em' }}
+            >
               Bienvenido de vuelta
             </h1>
             <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.5 }}>
@@ -113,7 +119,11 @@ export default function WebLoginPage() {
               <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
             ) : null}
 
-            <button type="submit" className="btn btn-primary" style={{ padding: '14px 18px', marginTop: 4 }}>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ padding: '14px 18px', marginTop: 4 }}
+            >
               Entrar al panel
             </button>
           </form>

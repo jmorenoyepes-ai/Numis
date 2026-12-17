@@ -89,7 +89,7 @@ export default function WebPanelPage() {
       if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
       if (pocketFilter && tx.pocket_id !== pocketFilter) return false;
       if (!q) return true;
-      const cat = tx.category_id ? catById.get(tx.category_id)?.name ?? '' : '';
+      const cat = tx.category_id ? (catById.get(tx.category_id)?.name ?? '') : '';
       const pocket = pocketById.get(tx.pocket_id)?.name ?? '';
       return (
         (tx.note ?? '').toLowerCase().includes(q) ||
@@ -105,10 +105,10 @@ export default function WebPanelPage() {
         type: tx.type,
         amount: tx.amount,
         occurred_at: tx.occurred_at,
-        category: tx.category_id ? catById.get(tx.category_id)?.name ?? null : null,
+        category: tx.category_id ? (catById.get(tx.category_id)?.name ?? null) : null,
         pocket: pocketById.get(tx.pocket_id)?.name ?? 'Bolsillo',
-        to_pocket: tx.to_pocket_id ? pocketById.get(tx.to_pocket_id)?.name ?? null : null,
-        goal: tx.goal_id ? goalById.get(tx.goal_id)?.name ?? null : null,
+        to_pocket: tx.to_pocket_id ? (pocketById.get(tx.to_pocket_id)?.name ?? null) : null,
+        goal: tx.goal_id ? (goalById.get(tx.goal_id)?.name ?? null) : null,
         note: tx.note,
       })),
     );
@@ -159,7 +159,9 @@ export default function WebPanelPage() {
             <NumisLogoMark size={36} />
             <div>
               <div style={{ fontWeight: 700, fontSize: 15 }}>Numis Web</div>
-              <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>Panel de control · Fase 7</div>
+              <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                Panel de control · Fase 7
+              </div>
             </div>
           </Link>
 
@@ -183,10 +185,18 @@ export default function WebPanelPage() {
       <main className="container" style={{ paddingTop: 28 }}>
         <div className="panel-grid">
           {/* Sidebar */}
-          <aside className="card anim-fade-up" style={{ ['--delay' as string]: '60ms', display: 'grid', gap: 10 }}>
+          <aside
+            className="card anim-fade-up"
+            style={{ ['--delay' as string]: '60ms', display: 'grid', gap: 10 }}
+          >
             <div style={{ padding: '4px 8px 8px', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}>Saldo total</div>
-              <div className="font-display tabular-nums" style={{ fontSize: 26, fontWeight: 600, marginTop: 2 }}>
+              <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}>
+                Saldo total
+              </div>
+              <div
+                className="font-display tabular-nums"
+                style={{ fontSize: 26, fontWeight: 600, marginTop: 2 }}
+              >
                 {mask(formatCOP(totalBalance))}
               </div>
             </div>
@@ -270,18 +280,30 @@ export default function WebPanelPage() {
                 {/* KPI cards */}
                 <div className="stats-3">
                   <div className="card anim-fade-up" style={{ ['--delay' as string]: '140ms' }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}>Ingresos</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}>
+                      Ingresos
+                    </div>
                     <div
                       className="font-display tabular-nums"
-                      style={{ fontSize: 28, fontWeight: 600, color: 'var(--income)', marginTop: 6 }}
+                      style={{
+                        fontSize: 28,
+                        fontWeight: 600,
+                        color: 'var(--income)',
+                        marginTop: 6,
+                      }}
                     >
                       {hidden ? '••••••' : formatCOP(report.income, 'plus')}
                     </div>
                   </div>
 
                   <div className="card anim-fade-up" style={{ ['--delay' as string]: '190ms' }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>Gastos</div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 28, fontWeight: 600, marginTop: 6 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>
+                      Gastos
+                    </div>
+                    <div
+                      className="font-display tabular-nums"
+                      style={{ fontSize: 28, fontWeight: 600, marginTop: 6 }}
+                    >
                       {hidden ? '••••••' : formatCOP(report.expense, 'minus')}
                     </div>
                   </div>
@@ -290,7 +312,10 @@ export default function WebPanelPage() {
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>
                       Promedio diario gastos
                     </div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 28, fontWeight: 600, marginTop: 6 }}>
+                    <div
+                      className="font-display tabular-nums"
+                      style={{ fontSize: 28, fontWeight: 600, marginTop: 6 }}
+                    >
                       {mask(formatCOP(report.dailyAverage.expense))}
                     </div>
                   </div>
@@ -298,8 +323,17 @@ export default function WebPanelPage() {
 
                 {/* Charts */}
                 <div className="charts-2">
-                  <div className="card anim-fade-up" style={{ ['--delay' as string]: '280ms', display: 'grid', gap: 14 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    className="card anim-fade-up"
+                    style={{ ['--delay' as string]: '280ms', display: 'grid', gap: 14 }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
                       <span style={{ fontWeight: 700, fontSize: 15 }}>Ingresos vs Gastos</span>
                       <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
                         Verde: ingresos · Terracota: gastos
@@ -318,8 +352,12 @@ export default function WebPanelPage() {
                       }}
                     >
                       {report.bars.slice(-10).map((bar, idx) => {
-                        const incH = bar.income > 0 ? Math.max(8, Math.round((bar.income / maxBar) * 100)) : 0;
-                        const expH = bar.expense > 0 ? Math.max(8, Math.round((bar.expense / maxBar) * 100)) : 0;
+                        const incH =
+                          bar.income > 0 ? Math.max(8, Math.round((bar.income / maxBar) * 100)) : 0;
+                        const expH =
+                          bar.expense > 0
+                            ? Math.max(8, Math.round((bar.expense / maxBar) * 100))
+                            : 0;
                         const label =
                           period === 'day'
                             ? `${bar.start.getHours()}h`
@@ -337,7 +375,14 @@ export default function WebPanelPage() {
                               gap: 6,
                             }}
                           >
-                            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: '100%' }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'flex-end',
+                                gap: 4,
+                                height: '100%',
+                              }}
+                            >
                               {incH > 0 ? (
                                 <div
                                   className="anim-bar"
@@ -370,7 +415,10 @@ export default function WebPanelPage() {
                     </div>
                   </div>
 
-                  <div className="card anim-fade-up" style={{ ['--delay' as string]: '320ms', display: 'grid', gap: 12 }}>
+                  <div
+                    className="card anim-fade-up"
+                    style={{ ['--delay' as string]: '320ms', display: 'grid', gap: 12 }}
+                  >
                     <span style={{ fontWeight: 700, fontSize: 15 }}>Gastos por categoría</span>
                     {report.byCategory.length === 0 ? (
                       <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>
@@ -382,13 +430,29 @@ export default function WebPanelPage() {
                           const cat = slice.categoryId ? catById.get(slice.categoryId) : undefined;
                           return (
                             <div key={slice.categoryId ?? idx} style={{ display: 'grid', gap: 6 }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  fontSize: 13,
+                                }}
+                              >
                                 <span style={{ fontWeight: 600 }}>{cat?.name ?? 'Otros'}</span>
-                                <span className="tabular-nums" style={{ color: 'var(--ink-muted)' }}>
+                                <span
+                                  className="tabular-nums"
+                                  style={{ color: 'var(--ink-muted)' }}
+                                >
                                   {slice.percent}% · {mask(formatCOP(slice.amount))}
                                 </span>
                               </div>
-                              <div style={{ height: 8, borderRadius: 999, background: 'var(--surface-2)', overflow: 'hidden' }}>
+                              <div
+                                style={{
+                                  height: 8,
+                                  borderRadius: 999,
+                                  background: 'var(--surface-2)',
+                                  overflow: 'hidden',
+                                }}
+                              >
                                 <div
                                   className="anim-progress"
                                   style={{
@@ -416,8 +480,16 @@ export default function WebPanelPage() {
                   className="card anim-fade-up"
                   style={{ display: 'grid', gap: 12 }}
                 >
-                  <div style={{ fontWeight: 700, fontSize: 16 }}>Anotar movimiento (vista previa)</div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+                  <div style={{ fontWeight: 700, fontSize: 16 }}>
+                    Anotar movimiento (vista previa)
+                  </div>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                      gap: 10,
+                    }}
+                  >
                     <select
                       className="input"
                       value={newKind}
@@ -467,7 +539,14 @@ export default function WebPanelPage() {
                 </form>
 
                 <div className="card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
-                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: 10,
+                      flexWrap: 'wrap',
+                      justifyContent: 'space-between',
+                    }}
+                  >
                     <input
                       className="input"
                       style={{ maxWidth: 280 }}
@@ -494,7 +573,8 @@ export default function WebPanelPage() {
                     {filteredMovements.map((tx) => {
                       const cat = tx.category_id ? catById.get(tx.category_id)?.name : undefined;
                       const pocket = pocketById.get(tx.pocket_id)?.name ?? 'Bolsillo';
-                      const sign = tx.type === 'income' ? 'plus' : tx.type === 'expense' ? 'minus' : 'none';
+                      const sign =
+                        tx.type === 'income' ? 'plus' : tx.type === 'expense' ? 'minus' : 'none';
                       return (
                         <div
                           key={tx.id}
@@ -563,13 +643,29 @@ export default function WebPanelPage() {
                             gap: 8,
                           }}
                         >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                            }}
+                          >
                             <span style={{ fontWeight: 700 }}>{goal.name}</span>
-                            <span className="pill" style={{ background: 'var(--income-soft)', color: 'var(--income)' }}>
+                            <span
+                              className="pill"
+                              style={{ background: 'var(--income-soft)', color: 'var(--income)' }}
+                            >
                               {status === 'completed' ? 'Cumplida' : `${pct}%`}
                             </span>
                           </div>
-                          <div style={{ height: 10, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
+                          <div
+                            style={{
+                              height: 10,
+                              borderRadius: 999,
+                              background: 'var(--border)',
+                              overflow: 'hidden',
+                            }}
+                          >
                             <div
                               className="anim-progress"
                               style={{
@@ -580,7 +676,10 @@ export default function WebPanelPage() {
                               }}
                             />
                           </div>
-                          <div className="tabular-nums" style={{ fontSize: 13, color: 'var(--ink-muted)' }}>
+                          <div
+                            className="tabular-nums"
+                            style={{ fontSize: 13, color: 'var(--ink-muted)' }}
+                          >
                             {hidden
                               ? '•••••• de ••••••'
                               : `${formatCOP(saved)} de ${formatCOP(goal.target_amount)}`}
@@ -614,8 +713,13 @@ export default function WebPanelPage() {
                           <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}>
                             {p.kind.toUpperCase()}
                           </div>
-                          <div style={{ fontWeight: 700, fontSize: 16, marginTop: 4 }}>{p.name}</div>
-                          <div className="font-display tabular-nums" style={{ fontSize: 22, marginTop: 8 }}>
+                          <div style={{ fontWeight: 700, fontSize: 16, marginTop: 4 }}>
+                            {p.name}
+                          </div>
+                          <div
+                            className="font-display tabular-nums"
+                            style={{ fontSize: 22, marginTop: 8 }}
+                          >
                             {mask(formatCOP(bal))}
                           </div>
                         </button>
@@ -631,7 +735,13 @@ export default function WebPanelPage() {
                 <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
                   Categorías configuradas
                 </h2>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                    gap: 12,
+                  }}
+                >
                   {DEMO_CATEGORIES.map((c) => (
                     <div
                       key={c.id}
