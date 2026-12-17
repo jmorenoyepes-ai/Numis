@@ -1,5 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -52,11 +60,11 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
             runOnJS(onClose)();
           } else {
             translateY.set(
-              reducedMotion ? 0 : withSpring(0, { damping: 28, stiffness: 320, mass: 0.8 })
+              reducedMotion ? 0 : withSpring(0, { damping: 28, stiffness: 320, mass: 0.8 }),
             );
           }
         }),
-    [onClose, reducedMotion, translateY]
+    [onClose, reducedMotion, translateY],
   );
 
   useEffect(() => {
@@ -74,19 +82,19 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
         backdropOpacity.set(
           withTiming(0, { duration: 150 }, (finished) => {
             if (finished) runOnJS(setMounted)(false);
-          })
+          }),
         );
       } else {
         translateY.set(
           withTiming(SHEET_DISMISS_OFFSET, {
             duration: 240,
             easing: Easing.in(Easing.quad),
-          })
+          }),
         );
         backdropOpacity.set(
           withTiming(0, { duration: 220 }, (finished) => {
             if (finished) runOnJS(setMounted)(false);
-          })
+          }),
         );
       }
     }
@@ -128,38 +136,44 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
           style={styles.root}
           pointerEvents="box-none"
         >
-          <GestureDetector gesture={panGesture}>
-            <Animated.View
-              style={[
-                styles.sheet,
-                {
-                  backgroundColor: colors.surface,
-                  borderTopLeftRadius: radii.sheet,
-                  borderTopRightRadius: radii.sheet,
-                  borderColor: colors.border,
-                  paddingHorizontal: spacing.screen,
-                  paddingTop: spacing.md,
-                  paddingBottom: Math.max(insets.bottom, spacing.xl),
-                },
-                sheetAnimatedStyle,
-              ]}
-            >
-              <View style={[styles.handle, { backgroundColor: colors.border }]} />
-              {title ? (
-                <Text variant="heading" numberOfLines={2} style={{ marginBottom: spacing.md }}>
-                  {title}
-                </Text>
-              ) : null}
-              <ScrollView
-                bounces={false}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                style={styles.scrollBody}
+          <Animated.View
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.surface,
+                borderTopLeftRadius: radii.sheet,
+                borderTopRightRadius: radii.sheet,
+                borderColor: colors.border,
+                paddingHorizontal: spacing.screen,
+                paddingBottom: Math.max(insets.bottom, spacing.xl),
+              },
+              sheetAnimatedStyle,
+            ]}
+          >
+            {/* Only the top zone drags the sheet closed: the body belongs to its ScrollView, so a
+                  long form scrolls instead of closing the sheet. */}
+            <GestureDetector gesture={panGesture}>
+              <View
+                style={{ paddingTop: spacing.md, paddingBottom: title ? spacing.md : spacing.xs }}
+                accessibilityHint="Desliza hacia abajo para cerrar"
               >
-                {children}
-              </ScrollView>
-            </Animated.View>
-          </GestureDetector>
+                <View style={[styles.handle, { backgroundColor: colors.border }]} />
+                {title ? (
+                  <Text variant="heading" numberOfLines={2}>
+                    {title}
+                  </Text>
+                ) : null}
+              </View>
+            </GestureDetector>
+            <ScrollView
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={styles.scrollBody}
+            >
+              {children}
+            </ScrollView>
+          </Animated.View>
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
