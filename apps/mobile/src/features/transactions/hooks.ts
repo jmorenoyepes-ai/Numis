@@ -16,6 +16,7 @@ import {
 } from '@/repos';
 import { notifyNow } from '@/features/smart/hooks';
 import { afterExpense, type RoundupProposal } from '@/features/smart/service';
+import { roundupLinks } from '@/features/smart/roundupLinks';
 import {
   homeSummary,
   movementsByDay,
@@ -37,9 +38,6 @@ import {
 /** The undo of the "Listo · Deshacer" toast: valid for 5 s (RF-FAST-05, RF-TX-06). */
 export const UNDO_WINDOW_MS = 5_000;
 
-/** Automatic round-up made for an expense, so "Deshacer" removes both. */
-const linkedRoundups = new Map<string, string>();
-
 /** Quick add (HU-10, HU-11). */
 export function useQuickAdd(type: MovementKind) {
   const defaults = useLocalQuery((ctx) => quickAddDefaults(ctx, type), [type]);
@@ -59,13 +57,12 @@ export function useQuickAdd(type: MovementKind) {
           return { ...saved, after: afterExpense(ctx, saved.transaction, new Date()) };
         });
         if (after.budgetNotice) notifyNow(after.budgetNotice);
-        if (after.roundupSent) linkedRoundups.set(transaction.id, after.roundupSent.id);
+        if (after.roundupSent) roundupLinks.link(transaction.id, after.roundupSent.id);
         return { id: transaction.id, message, roundup: after.roundup };
       },
       /** Also undoes the automatic round-up of that expense. */
       undo: (id: string) => {
-        const roundupId = linkedRoundups.get(id);
-        linkedRoundups.delete(id);
+        const roundupId = roundupLinks.take(id);
         write((ctx) => {
           transactionsRepo.remove(ctx, id);
           if (roundupId && transactionsRepo.get(ctx, roundupId)) transactionsRepo.remove(ctx, roundupId);

@@ -5,6 +5,7 @@ import { useLocalData, useLocalQuery, useLocalWrite, useRepoContext } from '@/fe
 import { deviceNotifier, requestNotificationPermission } from '@/lib/notifications';
 import { budgetsRepo, recurringRepo, type NewRecurringRule, type RecurringRulePatch } from '@/repos';
 import { profilesRepo } from '@/repos/profiles';
+import { roundupLinks } from './roundupLinks';
 import {
   antWeek,
   availableTodayFor,
@@ -76,13 +77,17 @@ export function useSmartPrefs() {
   );
 }
 
-/** "Sí, mándalo" of the round-up proposal shown after an expense (mode `ask`, HU-53). */
+/**
+ * "Sí, mándalo" of the round-up proposal shown after an expense (mode `ask`, HU-53).
+ * Pass the expense id so its "Deshacer" also removes the round-up.
+ */
 export function useRoundup() {
   const write = useLocalWrite();
   return useMemo(
     () => ({
-      send: (proposal: RoundupProposal) => {
-        write((ctx) => sendRoundup(ctx, proposal));
+      send: (proposal: RoundupProposal, expenseId?: string) => {
+        const sent = write((ctx) => sendRoundup(ctx, proposal));
+        if (expenseId) roundupLinks.link(expenseId, sent.id);
         return `Listo: ${formatCOP(proposal.amount)} a ${proposal.goalName}`;
       },
     }),
