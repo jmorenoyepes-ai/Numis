@@ -1,6 +1,6 @@
 # 07 · Contrato de la API
 
-Base: `https://<proyecto>.vercel.app/api/v1` · JSON · HTTPS.
+Base: `https://numis-drab.vercel.app/api/v1` · JSON · HTTPS.
 Los esquemas de entrada y salida están en `packages/shared/src/schemas/` (Zod); esta página es el resumen. En el Sprint 0 se genera un `openapi.json` a partir de esos esquemas (con `zod-to-openapi`) para probar con Bruno o Postman.
 
 ## Convenciones

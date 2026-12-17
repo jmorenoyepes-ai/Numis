@@ -26,7 +26,7 @@ Cada punto va en su propia rama con PR, y marlon777-design lo revisa.
 | L3 | Primera migración SQL: tablas, RLS, secuencia y trigger de `server_version` | `feat/sprint0-db` | Claude |
 | L4 | CI en GitHub Actions (lint, typecheck, test) + plantilla de PR | `chore/sprint0-ci` | Claude |
 | L5 | Crear los proyectos **Supabase** `numis-dev` y `numis-prod` (plan gratis). Las claves **nunca** van al repo ni al chat | — | **jmorenoyepes-ai** (su cuenta) |
-| L6 | Conectar el repo a **Vercel** para desplegar `apps/server` (cuando L2 esté en `main`) | — | **jmorenoyepes-ai** |
+| L6 | Conectar el repo a **Vercel** para desplegar `apps/server` (cuando L2 esté en `main`) | — | **jmorenoyepes-ai** · hecho en la Fase 6 (ver 04 › Despliegue de la API en Vercel) |
 | L7 | En GitHub: invitar a marlon777-design como colaborador y proteger `main` | — | **jmorenoyepes-ai** |
 | L8 | Revisar el PR de marlon777-design (`feat/sprint0-mobile-base`) | — | jmorenoyepes-ai + Claude |
 
