@@ -1,4 +1,4 @@
-import { newId, type AuthResponse } from '@numis/shared';
+import { newId, PRIVACY_POLICY_VERSION, type AuthResponse } from '@numis/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '@/db/database';
 import { createTestDb } from '@/db/testing/node-sqlite';
@@ -33,7 +33,10 @@ const response: AuthResponse = {
 };
 
 let db: Db;
-let deps: AuthDeps & { stored: unknown[]; calls: { path: string; request?: ApiRequest<unknown> }[] };
+let deps: AuthDeps & {
+  stored: unknown[];
+  calls: { path: string; request?: ApiRequest<unknown> }[];
+};
 
 beforeEach(async () => {
   db = await createTestDb();
@@ -43,7 +46,7 @@ beforeEach(async () => {
     db,
     stored,
     calls,
-    api: async <T,>(path: string, request?: ApiRequest<T>) => {
+    api: async <T>(path: string, request?: ApiRequest<T>) => {
       calls.push({ path, request: request as ApiRequest<unknown> });
       if (path.startsWith('/auth/username-available')) return { available: true } as T;
       return (request?.schema ? request.schema.parse(response) : undefined) as T;
@@ -56,7 +59,13 @@ beforeEach(async () => {
 
 describe('account flows (HU-01, HU-02, RF-AUTH-06)', () => {
   it('signing up stores the session, saves the profile and remembers the user offline', async () => {
-    const profile = await signUp(deps, { email: 'caro@correo.co', username: 'caro.92', password: 'clave1234', displayName: 'Caro' });
+    const profile = await signUp(deps, {
+      email: 'caro@correo.co',
+      username: 'caro.92',
+      password: 'clave1234',
+      displayName: 'Caro',
+      acceptedPolicyVersion: PRIVACY_POLICY_VERSION,
+    });
     expect(deps.calls[0]?.path).toBe('/auth/signup');
     expect(deps.stored).toEqual([response.session]);
     expect(profile).toMatchObject({ username: 'caro.92', sync_status: 'synced' });
@@ -75,7 +84,9 @@ describe('account flows (HU-01, HU-02, RF-AUTH-06)', () => {
     deps.api = async () => {
       throw new ApiError('INVALID_CREDENTIALS', 'Correo, usuario o contraseña incorrectos', 401);
     };
-    await expect(signIn(deps, { identifier: 'x', password: 'y' })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    await expect(signIn(deps, { identifier: 'x', password: 'y' })).rejects.toMatchObject({
+      code: 'INVALID_CREDENTIALS',
+    });
     expect(currentUser(db)).toBeNull();
     expect(deps.stored).toHaveLength(0);
   });
@@ -109,7 +120,12 @@ describe('apiRequest', () => {
   it('sends JSON with the bearer token and validates the answer', async () => {
     const fetchFn = vi.fn(async () => json(200, { available: false }));
     const { usernameAvailableResponseSchema } = await import('@numis/shared');
-    const res = await apiRequest('http://api', '/auth/x', { method: 'POST', body: { a: 1 }, token: 't', schema: usernameAvailableResponseSchema }, fetchFn);
+    const res = await apiRequest(
+      'http://api',
+      '/auth/x',
+      { method: 'POST', body: { a: 1 }, token: 't', schema: usernameAvailableResponseSchema },
+      fetchFn,
+    );
     expect(res).toEqual({ available: false });
     expect(fetchFn).toHaveBeenCalledWith('http://api/api/v1/auth/x', {
       method: 'POST',
@@ -119,8 +135,11 @@ describe('apiRequest', () => {
   });
 
   it('turns the standard error body into an ApiError', async () => {
-    const fetchFn = async () => json(409, { error: { code: 'USERNAME_TAKEN', message: 'Ese usuario ya está pedido' } });
-    await expect(apiRequest('http://api', '/auth/signup', { method: 'POST', body: {} }, fetchFn)).rejects.toMatchObject({
+    const fetchFn = async () =>
+      json(409, { error: { code: 'USERNAME_TAKEN', message: 'Ese usuario ya está pedido' } });
+    await expect(
+      apiRequest('http://api', '/auth/signup', { method: 'POST', body: {} }, fetchFn),
+    ).rejects.toMatchObject({
       code: 'USERNAME_TAKEN',
       status: 409,
       message: 'Ese usuario ya está pedido',
@@ -133,13 +152,22 @@ describe('apiRequest', () => {
         throw new TypeError('Network request failed');
       }),
     ).rejects.toMatchObject({ code: 'NETWORK' });
-    await expect(apiRequest('http://api', '/x', {}, async () => new Response('oops', { status: 502 }))).rejects.toMatchObject({
+    await expect(
+      apiRequest('http://api', '/x', {}, async () => new Response('oops', { status: 502 })),
+    ).rejects.toMatchObject({
       code: 'INTERNAL',
     });
   });
 
   it('accepts empty answers like 202', async () => {
-    await expect(apiRequest('http://api', '/auth/recover', { method: 'POST', body: {} }, async () => new Response(null, { status: 202 }))).resolves.toBeUndefined();
+    await expect(
+      apiRequest(
+        'http://api',
+        '/auth/recover',
+        { method: 'POST', body: {} },
+        async () => new Response(null, { status: 202 }),
+      ),
+    ).resolves.toBeUndefined();
   });
 });
 
@@ -149,13 +177,23 @@ describe('HU-23 · cerrar sesión con seguridad (RF-AUTH-08)', () => {
   it('counts the changes not uploaded yet', async () => {
     await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
     expect(pendingChanges(db)).toBe(0);
-    pocketsRepo.create(ctx(), { name: 'Nequi', kind: 'digital_wallet', icon: 'Wallet', color: '#396354' });
+    pocketsRepo.create(ctx(), {
+      name: 'Nequi',
+      kind: 'digital_wallet',
+      icon: 'Wallet',
+      color: '#396354',
+    });
     expect(pendingChanges(db)).toBe(1);
   });
 
   it('erases the account data from the phone, keeping this phone id', async () => {
     await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
-    pocketsRepo.create(ctx(), { name: 'Nequi', kind: 'digital_wallet', icon: 'Wallet', color: '#396354' });
+    pocketsRepo.create(ctx(), {
+      name: 'Nequi',
+      kind: 'digital_wallet',
+      icon: 'Wallet',
+      color: '#396354',
+    });
     const phoneId = deviceSettingsRepo.deviceId(db);
     await signOut(deps);
     expect(pocketsRepo.list(ctx(), { includeArchived: true })).toHaveLength(0);
@@ -165,7 +203,12 @@ describe('HU-23 · cerrar sesión con seguridad (RF-AUTH-08)', () => {
 
   it('signing in with another account never mixes in the previous one', async () => {
     await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
-    pocketsRepo.create(ctx(), { name: 'Nequi', kind: 'digital_wallet', icon: 'Wallet', color: '#396354' });
+    pocketsRepo.create(ctx(), {
+      name: 'Nequi',
+      kind: 'digital_wallet',
+      icon: 'Wallet',
+      color: '#396354',
+    });
     const other = newId();
     const original = response.profile;
     response.profile = { ...original, id: other, username: 'otra.persona' };
@@ -181,7 +224,13 @@ describe('HU-23 · cerrar sesión con seguridad (RF-AUTH-08)', () => {
 
 describe('onboarding only for new accounts (docs/06 › Primer inicio de sesión)', () => {
   it('signing up asks for onboarding; signing in on another phone does not', async () => {
-    await signUp(deps, { email: 'caro@correo.co', username: 'caro.92', password: 'clave1234', displayName: 'Caro' });
+    await signUp(deps, {
+      email: 'caro@correo.co',
+      username: 'caro.92',
+      password: 'clave1234',
+      displayName: 'Caro',
+      acceptedPolicyVersion: PRIVACY_POLICY_VERSION,
+    });
     expect(deviceSettingsRepo.needsOnboarding(db)).toBe(true);
     const other = await createTestDb();
     await signIn({ ...deps, db: other }, { identifier: 'caro.92', password: 'clave1234' });
@@ -197,19 +246,27 @@ describe('account settings (HU-61, HU-62)', () => {
     await changePassword(deps, { currentPassword: 'clave1234', newPassword: 'nueva5678' });
     const call = deps.calls.at(-1);
     expect(call?.path).toBe('/me/password');
-    expect(call?.request).toMatchObject({ method: 'POST', token: 'token-a', body: { currentPassword: 'clave1234', newPassword: 'nueva5678' } });
+    expect(call?.request).toMatchObject({
+      method: 'POST',
+      token: 'token-a',
+      body: { currentPassword: 'clave1234', newPassword: 'nueva5678' },
+    });
     expect(currentUser(db)?.id).toBe(userId);
   });
 
   it('checks the new password on the phone before calling the API', async () => {
     await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
     const before = deps.calls.length;
-    await expect(changePassword(deps, { currentPassword: 'clave1234', newPassword: 'corta' })).rejects.toThrow();
+    await expect(
+      changePassword(deps, { currentPassword: 'clave1234', newPassword: 'corta' }),
+    ).rejects.toThrow();
     expect(deps.calls).toHaveLength(before);
   });
 
   it('asks to sign in again when there is no session token', async () => {
-    await expect(changePassword(deps, { currentPassword: 'clave1234', newPassword: 'nueva5678' })).rejects.toMatchObject({
+    await expect(
+      changePassword(deps, { currentPassword: 'clave1234', newPassword: 'nueva5678' }),
+    ).rejects.toMatchObject({
       code: 'UNAUTHORIZED',
     });
   });
@@ -217,7 +274,10 @@ describe('account settings (HU-61, HU-62)', () => {
   it('deleting the account calls DELETE /me and then erases this phone, like signing out', async () => {
     await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
     await deleteAccount(deps, 'caro.92');
-    expect(deps.calls.at(-1)).toMatchObject({ path: '/me', request: { method: 'DELETE', token: 'token-a', body: { confirmUsername: 'caro.92' } } });
+    expect(deps.calls.at(-1)).toMatchObject({
+      path: '/me',
+      request: { method: 'DELETE', token: 'token-a', body: { confirmUsername: 'caro.92' } },
+    });
     expect(currentUser(db)).toBeNull();
     expect(deps.stored).toEqual([]);
   });
