@@ -197,7 +197,7 @@ export const es = {
     catalogItem: 'Catálogo de diseño',
     pockets: {
       title: 'Bolsillos',
-      newBtn: 'Nuevo bolsillo',
+      newBtn: 'Nuevo',
       transferBtn: 'Transferir entre bolsillos',
       nameLabel: 'Nombre',
       namePlaceholder: 'Ej: Nequi, Bancolombia, Alcancía',
@@ -215,7 +215,7 @@ export const es = {
     },
     categories: {
       title: 'Categorías',
-      newBtn: 'Nueva categoría',
+      newBtn: 'Nueva',
       nameLabel: 'Nombre',
       namePlaceholder: 'Ej: Mascotas, Café, Gym',
       colorLabel: 'Color Terracota',

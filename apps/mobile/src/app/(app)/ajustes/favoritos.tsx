@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFavorites } from '@/features/favorites/hooks';
+import type { FavoriteView } from '@/features/favorites/service';
 import { useCategories, usePockets } from '@/features/transactions/hooks';
 import { useTheme } from '@/theme';
 import {
@@ -28,7 +29,7 @@ import {
 export default function FavoritesSettingsScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { favorites, create, reorder, remove } = useFavorites();
+  const { favorites, create, update, reorder, remove } = useFavorites();
   const { categories = [] } = useCategories('expense');
   const hidden = usePrivacy((s) => s.hidden);
   const { pockets = [] } = usePockets();
@@ -39,19 +40,43 @@ export default function FavoritesSettingsScreen() {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [pocketId, setPocketId] = useState<string | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  // The favorite being edited (tap on its row); null while creating a new one.
+  const [editing, setEditing] = useState<FavoriteView | null>(null);
 
   const activeCategoryId = categoryId ?? categories[0]?.id ?? null;
   const activePocketId = pocketId ?? pockets[0]?.id ?? null;
+  // Income favorites keep their category: this screen only lists expense categories.
+  const showCategories = !editing || editing.type === 'expense';
 
-  const handleCreate = () => {
+  const openNew = () => {
+    setEditing(null);
+    setName('');
+    setAmount(0);
+    setCategoryId(null);
+    setPocketId(null);
+    setOpen(true);
+  };
+
+  const openEdit = (fav: FavoriteView) => {
+    setEditing(fav);
+    setName(fav.label);
+    setAmount(fav.amount);
+    setCategoryId(fav.category_id);
+    setPocketId(fav.pocket_id);
+    setOpen(true);
+  };
+
+  const handleSave = () => {
     if (!name.trim() || amount <= 0 || !activeCategoryId || !activePocketId) return;
-    create({
+    const values = {
       label: name.trim(),
-      type: 'expense',
       amount,
       category_id: activeCategoryId,
       pocket_id: activePocketId,
-    });
+    };
+    if (editing) update(editing.id, values);
+    else create({ ...values, type: 'expense' });
+    setEditing(null);
     setName('');
     setAmount(0);
     setOpen(false);
@@ -87,7 +112,7 @@ export default function FavoritesSettingsScreen() {
               label="Nuevo"
               size="sm"
               variant="primary"
-              onPress={() => setOpen(true)}
+              onPress={openNew}
               icon={<Plus size={16} color={colors.onPrimary} />}
             />
           }
@@ -104,7 +129,7 @@ export default function FavoritesSettingsScreen() {
             title="Sin favoritos guardados"
             description="Guarda tus gastos repetidos (como el pasaje o el tinto) para anotarlos en un toque."
             actionLabel="Crear favorito"
-            onAction={() => setOpen(true)}
+            onAction={openNew}
           />
         ) : (
           <Card style={{ gap: spacing.xs, paddingVertical: spacing.xs }}>
@@ -116,6 +141,7 @@ export default function FavoritesSettingsScreen() {
                 key={fav.id}
                 left={<Star size={18} weight="duotone" color={colors.primary} />}
                 title={fav.label}
+                onPress={() => openEdit(fav)}
                 subtitle={hidden ? '••••' : formatCOP(fav.amount)}
                 right={
                   <View style={[styles.rowLeft, { gap: spacing.sm }]}>
@@ -158,31 +184,31 @@ export default function FavoritesSettingsScreen() {
       <Sheet visible={open} onClose={() => setOpen(false)}>
         <ScrollView showsVerticalScrollIndicator={false}>
           <View style={{ gap: spacing.md }}>
-            <Text variant="heading">Nuevo favorito</Text>
+            <Text variant="heading">{editing ? 'Editar favorito' : 'Nuevo favorito'}</Text>
             <TextField
               label="Nombre"
               placeholder="Ej: Pasaje bus, Tinto"
               value={name}
               onChangeText={setName}
             />
-            <AmountField
-              label="Monto"
-              value={amount}
-              onChangeValue={setAmount}
-            />
-            <Text variant="label" color="inkMuted">
-              Categoría
-            </Text>
-            <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
-              {categories.map((c) => (
-                <Chip
-                  key={c.id}
-                  label={c.name}
-                  selected={c.id === activeCategoryId}
-                  onPress={() => setCategoryId(c.id)}
-                />
-              ))}
-            </View>
+            <AmountField label="Monto" value={amount} onChangeValue={setAmount} />
+            {showCategories ? (
+              <>
+                <Text variant="label" color="inkMuted">
+                  Categoría
+                </Text>
+                <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
+                  {categories.map((c) => (
+                    <Chip
+                      key={c.id}
+                      label={c.name}
+                      selected={c.id === activeCategoryId}
+                      onPress={() => setCategoryId(c.id)}
+                    />
+                  ))}
+                </View>
+              </>
+            ) : null}
             <Text variant="label" color="inkMuted">
               Bolsillo
             </Text>
@@ -197,11 +223,11 @@ export default function FavoritesSettingsScreen() {
               ))}
             </View>
             <Button
-              label="Guardar favorito"
+              label={editing ? 'Guardar cambios' : 'Guardar favorito'}
               size="lg"
               variant="primary"
               disabled={!name.trim() || amount <= 0}
-              onPress={handleCreate}
+              onPress={handleSave}
             />
           </View>
         </ScrollView>
