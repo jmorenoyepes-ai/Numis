@@ -1,7 +1,8 @@
 'use client';
 
+import { formatCOP } from '@numis/shared';
 import Link from 'next/link';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import {
   BorderBeamOverlay,
@@ -11,700 +12,512 @@ import {
 } from '@/components/web/MotionPrimitives';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 
-const MINI_BARS = [
-  { label: 'Lun', inc: 28, exp: 42 },
-  { label: 'Mar', inc: 0, exp: 65 },
-  { label: 'Mié', inc: 90, exp: 38 },
-  { label: 'Jue', inc: 18, exp: 54 },
-  { label: 'Vie', inc: 40, exp: 78 },
-  { label: 'Sáb', inc: 22, exp: 50 },
-  { label: 'Dom', inc: 12, exp: 26 },
-];
+const KEYPAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '⌫'] as const;
 
-const QUICK_SIM_EXPENSES = [
-  { label: 'Café', amount: 12500, roundup: 500, pocket: 'Efectivo' },
-  { label: 'Bus', amount: 3200, roundup: 800, pocket: 'Nequi' },
-  { label: 'Almuerzo', amount: 18400, roundup: 600, pocket: 'Nequi' },
+const CATEGORIES = [
+  { id: 'cafe', label: 'Café', defaultAmount: 8500 },
+  { id: 'bus', label: 'Transporte', defaultAmount: 3200 },
+  { id: 'comida', label: 'Comida', defaultAmount: 16400 },
+  { id: 'antojo', label: 'Antojo', defaultAmount: 5500 },
 ] as const;
 
-const MARQUEE_ITEMS = [
-  'Cifrado SQLCipher 256-bit',
-  'Modo bolsillo sin saldos',
-  'Cálculos COP sin decimales',
-  'Funciona 100% sin internet',
-  'Redondeo automático a metas',
-  'Exportación CSV para Excel',
-  'Sincronización entre dispositivos',
-  'Widget y accesos rápidos',
-];
+const DAILY_LIMIT = 90000;
 
-const INITIAL_DAILY_BUDGET = 80000;
+interface LedgerItem {
+  id: number;
+  category: string;
+  amount: number;
+  roundup: number;
+  time: string;
+}
 
 export default function LandingPage() {
-  const [hidden, setHidden] = useState(false);
-  const [spentToday, setSpentToday] = useState(31500);
-  const [goalBonus, setGoalBonus] = useState(2500);
-  const [simFeed, setSimFeed] = useState<
-    { id: number; title: string; pocket: string; amount: number; roundup: number }[]
-  >([
-    { id: 1, title: 'Café y pandebono', pocket: 'Efectivo', amount: 12500, roundup: 500 },
+  // Interactive iPhone Keypad Simulator state
+  const [digits, setDigits] = useState('12500');
+  const [selectedCat, setSelectedCat] = useState<string>('Café');
+  const [pocketMode, setPocketMode] = useState(false);
+  const [roundupStep, setRoundupStep] = useState<500 | 1000 | 2000>(1000);
+  const [ledger, setLedger] = useState<LedgerItem[]>([
+    { id: 1, category: 'Café', amount: 12500, roundup: 500, time: '08:15' },
+    { id: 2, category: 'Transporte', amount: 3200, roundup: 800, time: '08:42' },
   ]);
 
-  const availableToday = Math.max(0, INITIAL_DAILY_BUDGET - spentToday);
-  const ratio = Math.max(0, Math.min(1, availableToday / INITIAL_DAILY_BUDGET));
-  const ringR = 34;
-  const ringCirc = 2 * Math.PI * ringR;
-  const ringOffset = ringCirc * (1 - (hidden ? 0 : ratio));
+  // Interactive Hormiga & Roundup Lab state
+  const [weeklySmallCount, setWeeklySmallCount] = useState(6);
+  const [avgSmallCost, setAvgSmallCost] = useState(8500);
 
-  const simulateExpense = (item: (typeof QUICK_SIM_EXPENSES)[number]) => {
-    setSpentToday((prev) => prev + item.amount);
-    setGoalBonus((prev) => prev + item.roundup);
-    setSimFeed((prev) => [
+  const typedAmount = Number(digits) || 0;
+  const previewRoundup = useMemo(() => {
+    if (typedAmount <= 0) return 0;
+    const rem = typedAmount % roundupStep;
+    return rem === 0 ? 0 : roundupStep - rem;
+  }, [typedAmount, roundupStep]);
+
+  const totalSpentToday = useMemo(
+    () => ledger.reduce((acc, item) => acc + item.amount, 0),
+    [ledger],
+  );
+  const totalRoundupToday = useMemo(
+    () => ledger.reduce((acc, item) => acc + item.roundup, 0),
+    [ledger],
+  );
+  const availableToday = Math.max(0, DAILY_LIMIT - totalSpentToday);
+
+  const handleKey = (key: string) => {
+    if (key === '⌫') {
+      setDigits((prev) => prev.slice(0, -1));
+      return;
+    }
+    setDigits((prev) => {
+      const next = (prev + key).replace(/^0+/, '');
+      return next.length > 8 ? prev : next;
+    });
+  };
+
+  const handleRecordOnPhone = () => {
+    if (typedAmount <= 0) return;
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    setLedger((prev) => [
       {
         id: Date.now(),
-        title: item.label,
-        pocket: item.pocket,
-        amount: item.amount,
-        roundup: item.roundup,
+        category: selectedCat,
+        amount: typedAmount,
+        roundup: previewRoundup,
+        time: `${hh}:${mm}`,
       },
-      ...prev.slice(0, 2),
+      ...prev.slice(0, 4),
     ]);
+    setDigits('');
   };
 
-  const resetSim = () => {
-    setSpentToday(31500);
-    setGoalBonus(2500);
-    setSimFeed([
-      { id: 1, title: 'Café y pandebono', pocket: 'Efectivo', amount: 12500, roundup: 500 },
-    ]);
-  };
+  // Annual Hormiga vs Roundup calculation
+  const yearlyHormiga = weeklySmallCount * avgSmallCost * 52;
+  const perTxRoundup = useMemo(() => {
+    const rem = avgSmallCost % roundupStep;
+    return rem === 0 ? 0 : roundupStep - rem;
+  }, [avgSmallCost, roundupStep]);
+  const yearlyRoundupSaved = weeklySmallCount * perTxRoundup * 52;
 
   return (
     <div className="terracota-backdrop dot-grid-bg" style={{ paddingBottom: 88 }}>
       <div style={{ padding: '16px 24px 0', position: 'relative', zIndex: 20 }}>
-        <header className="nav-sticky anim-fade-up" style={{ ['--delay' as string]: '0ms' }}>
+        <header className="nav-sticky anim-fade-up">
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <NumisLogoMark size={38} />
             <div>
               <div style={{ fontWeight: 700, fontSize: 16, letterSpacing: '-0.02em' }}>Numis</div>
-              <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>Finanzas offline-first</div>
+              <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                Libreta offline-first · COP
+              </div>
             </div>
           </Link>
 
           <nav style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <a href="#como-funciona" className="btn btn-ghost">
-              Cómo funciona
+            <a href="#laboratorio" className="btn btn-ghost">
+              Calculadora hormiga
             </a>
             <Link href="/panel" className="btn btn-ghost">
-              Panel demo
+              Panel web
             </Link>
             <ThemeToggle />
             <Link href="/login" className="btn btn-primary">
-              Entrar al panel →
+              Entrar →
             </Link>
           </nav>
         </header>
       </div>
 
-      <main className="container" style={{ paddingTop: 48, position: 'relative', zIndex: 1 }}>
-        {/* Hero */}
-        <section className="hero-grid">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <main className="container" style={{ paddingTop: 42, position: 'relative', zIndex: 1 }}>
+        {/* Asymmetric Interactive Desk: Manifesto + Live Receipt Tape + Tactile iPhone */}
+        <section className="hero-grid" style={{ alignItems: 'start' }}>
+          <div style={{ display: 'grid', gap: 22, paddingTop: 10 }}>
             <div
               className="pill anim-fade-up"
               style={{
-                ['--delay' as string]: '60ms',
-                alignSelf: 'flex-start',
+                ['--delay' as string]: '40ms',
+                justifySelf: 'start',
                 background: 'var(--primary-soft)',
                 color: 'var(--primary)',
                 border: '1px solid var(--border)',
               }}
             >
-              ● Tu plata, sin enredos ni hojas de cálculo
+              ● Prueba el teclado real de Numis aquí mismo
             </div>
 
             <h1
               className="font-display anim-fade-up"
               style={{
-                ['--delay' as string]: '130ms',
+                ['--delay' as string]: '100ms',
                 margin: 0,
-                fontSize: 'clamp(2.5rem, 4.7vw, 4rem)',
+                fontSize: 'clamp(2.4rem, 4.5vw, 3.85rem)',
                 lineHeight: 1.04,
                 letterSpacing: '-0.03em',
                 fontWeight: 600,
               }}
             >
-              Pagas, abres, anotas.{' '}
-              <span style={{ color: 'var(--primary)' }}>Listo.</span>
+              No es otro Excel bonito.{' '}
+              <span style={{ color: 'var(--primary)' }}>Es tu libreta de bolsillo.</span>
             </h1>
 
             <p
               className="anim-fade-up"
               style={{
-                ['--delay' as string]: '200ms',
+                ['--delay' as string]: '160ms',
                 margin: 0,
-                fontSize: 17,
-                lineHeight: 1.62,
+                fontSize: 16,
+                lineHeight: 1.65,
                 color: 'var(--ink-muted)',
-                maxWidth: 520,
+                maxWidth: 530,
               }}
             >
-              Anota ingresos y gastos en <strong>3 segundos</strong> desde tu iPhone o Android
-              aunque no tengas internet. Tu disponible diario, tus metas con redondeo y tus reportes
-              web usan exactamente los mismos cálculos.
+              En la calle anotas en <strong>3 segundos</strong> con tu propio teclado numérico y
+              sin mostrar saldos. En casa revisas gráficas y exportas CSV. Marca un monto en el
+              teléfono de la derecha y mira cómo se actualiza tu cinta del día:
             </p>
 
+            {/* Live Perforated Ledger Tape */}
             <div
-              className="anim-fade-up"
-              style={{
-                ['--delay' as string]: '270ms',
-                display: 'flex',
-                gap: 12,
-                flexWrap: 'wrap',
-                paddingTop: 4,
-              }}
-            >
-              <Link
-                href="/panel"
-                className="btn btn-primary"
-                style={{ padding: '14px 22px', fontSize: 15 }}
-              >
-                Explorar panel interactivo →
-              </Link>
-              <Link
-                href="/login"
-                className="btn btn-secondary"
-                style={{ padding: '14px 22px', fontSize: 15 }}
-              >
-                Iniciar sesión
-              </Link>
-            </div>
-
-            {/* Live animated KPI strip */}
-            <div
-              className="anim-fade-up"
-              style={{
-                ['--delay' as string]: '340ms',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                gap: 12,
-                paddingTop: 10,
-                maxWidth: 480,
-              }}
+              className="ledger-tape anim-fade-up"
+              style={{ ['--delay' as string]: '220ms', padding: '20px 22px 26px', display: 'grid', gap: 14 }}
             >
               <div
                 style={{
-                  background: 'var(--surface)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 16,
-                  padding: '12px 14px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  borderBottom: '1px dashed var(--border)',
+                  paddingBottom: 12,
+                  flexWrap: 'wrap',
+                  gap: 10,
                 }}
               >
-                <div className="font-display" style={{ fontSize: 22, fontWeight: 600 }}>
-                  <NumberTicker value={3} suffix=" seg" />
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Por registro</div>
-              </div>
-              <div
-                style={{
-                  background: 'var(--surface)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 16,
-                  padding: '12px 14px',
-                }}
-              >
-                <div
-                  className="font-display"
-                  style={{ fontSize: 22, fontWeight: 600, color: 'var(--income)' }}
-                >
-                  <NumberTicker value={100} suffix="%" />
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Offline-first</div>
-              </div>
-              <div
-                style={{
-                  background: 'var(--surface)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 16,
-                  padding: '12px 14px',
-                }}
-              >
-                <div
-                  className="font-display"
-                  style={{ fontSize: 22, fontWeight: 600, color: 'var(--primary)' }}
-                >
-                  <NumberTicker value={256} suffix="-bit" />
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>SQLCipher</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Hero Simulator with BorderBeam */}
-          <div className="anim-scale-in" style={{ ['--delay' as string]: '180ms' }}>
-            <div
-              className="card"
-              style={{
-                position: 'relative',
-                boxShadow: 'var(--shadow-hero)',
-                padding: 26,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 18,
-              }}
-            >
-              <BorderBeamOverlay />
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <svg width={84} height={84} viewBox="0 0 84 84" aria-hidden="true">
-                    <circle
-                      cx="42"
-                      cy="42"
-                      r={ringR}
-                      fill="none"
-                      stroke="var(--surface-2)"
-                      strokeWidth="8"
-                    />
-                    <circle
-                      cx="42"
-                      cy="42"
-                      r={ringR}
-                      fill="none"
-                      stroke={availableToday === 0 ? 'var(--danger)' : 'var(--primary)'}
-                      strokeWidth="8"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCirc}
-                      strokeDashoffset={ringOffset}
-                      transform="rotate(-90 42 42)"
-                      style={{ transition: 'stroke-dashoffset 520ms cubic-bezier(0.22, 1, 0.36, 1)' }}
-                    />
-                    <text
-                      x="42"
-                      y="46"
-                      textAnchor="middle"
-                      fill="var(--ink)"
-                      fontSize="13"
-                      fontWeight="700"
-                    >
-                      {hidden ? '••%' : `${Math.round(ratio * 100)}%`}
-                    </text>
-                  </svg>
-
-                  <div>
-                    <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}>
-                      Disponible hoy (simulador en vivo)
-                    </div>
-                    <div
-                      className="tabular-nums font-display"
-                      style={{ fontSize: 32, fontWeight: 600, letterSpacing: '-0.03em' }}
-                    >
-                      {hidden ? '$ ••••••' : <NumberTicker value={availableToday} prefix="$ " formatCop durationMs={450} />}
-                    </div>
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)' }}>
+                    CINTA DEL DÍA · EN VIVO
+                  </div>
+                  <div className="font-display tabular-nums" style={{ fontSize: 24, fontWeight: 600 }}>
+                    {pocketMode ? (
+                      'Saldos ocultos (Modo bolsillo)'
+                    ) : (
+                      <>
+                        Disponible hoy:{' '}
+                        <span style={{ color: availableToday === 0 ? 'var(--danger)' : 'var(--ink)' }}>
+                          <NumberTicker value={availableToday} prefix="$ " formatCop durationMs={400} />
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setHidden((v) => !v)}
-                  className="btn btn-secondary"
-                  style={{ padding: '8px 12px', fontSize: 12 }}
+                <span
+                  className="pill"
+                  style={{ background: 'var(--income-soft)', color: 'var(--income)' }}
                 >
-                  {hidden ? 'Mostrar' : 'Ojito'}
-                </button>
+                  Ahorrado hoy: +$
+                  {new Intl.NumberFormat('es-CO').format(totalRoundupToday)}
+                </span>
               </div>
 
-              {/* Interactive quick expense simulator */}
-              <div
-                style={{
-                  background: 'var(--surface-2)',
-                  borderRadius: 16,
-                  padding: 12,
-                  display: 'grid',
-                  gap: 8,
-                }}
-              >
+              <div style={{ display: 'grid', gap: 10 }}>
+                {ledger.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      fontSize: 14,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span
+                        className="tabular-nums"
+                        style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}
+                      >
+                        {item.time}
+                      </span>
+                      <span style={{ fontWeight: 600 }}>{item.category}</span>
+                      {item.roundup > 0 ? (
+                        <span
+                          className="pill"
+                          style={{
+                            background: 'var(--income-soft)',
+                            color: 'var(--income)',
+                            padding: '2px 8px',
+                            fontSize: 11,
+                          }}
+                        >
+                          +${new Intl.NumberFormat('es-CO').format(item.roundup)} a meta
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="tabular-nums" style={{ fontWeight: 700 }}>
+                      {pocketMode ? '••••' : formatCOP(item.amount, 'minus')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div
+              className="anim-fade-up"
+              style={{ ['--delay' as string]: '280ms', display: 'flex', gap: 12, flexWrap: 'wrap' }}
+            >
+              <Link href="/panel" className="btn btn-primary" style={{ padding: '14px 22px', fontSize: 15 }}>
+                Abrir Panel Web completo →
+              </Link>
+              <Link href="/login" className="btn btn-secondary" style={{ padding: '14px 22px', fontSize: 15 }}>
+                Iniciar sesión
+              </Link>
+            </div>
+          </div>
+
+          {/* Interactive Tactile iPhone Simulator */}
+          <div className="anim-scale-in" style={{ ['--delay' as string]: '140ms', maxWidth: 380, width: '100%', justifySelf: 'center' }}>
+            <div className="phone-bezel">
+              <div className="phone-screen">
+                <div className="phone-notch" />
+
+                {/* Top bar inside phone */}
                 <div
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    fontSize: 12,
-                    color: 'var(--ink-muted)',
+                    marginBottom: 12,
                   }}
                 >
-                  <span>Prueba anotar un gasto rápido:</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)' }}>
+                    {pocketMode ? 'MODO BOLSILLO ACTIVO' : 'REGISTRO RÁPIDO'}
+                  </span>
                   <button
                     type="button"
-                    onClick={resetSim}
+                    onClick={() => setPocketMode((v) => !v)}
+                    className="pill"
                     style={{
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--primary)',
-                      fontWeight: 600,
+                      border: '1px solid var(--border)',
+                      background: pocketMode ? 'var(--primary)' : 'var(--surface-2)',
+                      color: pocketMode ? 'var(--on-primary)' : 'var(--ink)',
                       cursor: 'pointer',
-                      fontSize: 12,
+                      fontSize: 11,
                     }}
                   >
-                    Reiniciar
+                    {pocketMode ? 'Salir bolsillo' : 'Modo bolsillo'}
                   </button>
                 </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {QUICK_SIM_EXPENSES.map((item) => (
-                    <button
-                      key={item.label}
-                      type="button"
-                      onClick={() => simulateExpense(item)}
-                      className="btn btn-secondary"
-                      style={{
-                        padding: '8px 12px',
-                        fontSize: 12,
-                        background: 'var(--surface)',
-                      }}
-                    >
-                      + {item.label} ${new Intl.NumberFormat('es-CO').format(item.amount)}
-                    </button>
-                  ))}
-                </div>
-              </div>
 
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 12,
-                }}
-              >
-                <div style={{ background: 'var(--income-soft)', borderRadius: 16, padding: 14 }}>
-                  <div style={{ fontSize: 12, color: 'var(--income)', fontWeight: 600 }}>
-                    Redondeo a meta
-                  </div>
-                  <div
-                    className="tabular-nums"
-                    style={{ fontSize: 18, fontWeight: 700, color: 'var(--income)', marginTop: 4 }}
-                  >
-                    {hidden ? '••••••' : <NumberTicker value={goalBonus} prefix="+$ " formatCop durationMs={450} />}
-                  </div>
-                </div>
-
-                <div style={{ background: 'var(--surface-2)', borderRadius: 16, padding: 14 }}>
-                  <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}>
-                    Gastado hoy
-                  </div>
-                  <div className="tabular-nums" style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>
-                    {hidden ? '••••••' : <NumberTicker value={spentToday} prefix="−$ " formatCop durationMs={450} />}
-                  </div>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  borderTop: '1px solid var(--border)',
-                  paddingTop: 12,
-                  display: 'grid',
-                  gap: 8,
-                }}
-              >
-                {simFeed.map((entry) => (
-                  <div
-                    key={entry.id}
-                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 14 }}>{entry.title}</div>
-                      <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-                        {entry.pocket} · redondeo +$
-                        {new Intl.NumberFormat('es-CO').format(entry.roundup)}
-                      </div>
-                    </div>
-                    <div className="tabular-nums" style={{ fontWeight: 700 }}>
-                      {hidden
-                        ? '••••'
-                        : `−$ ${new Intl.NumberFormat('es-CO').format(entry.amount)}`}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Infinite Marquee */}
-        <section style={{ marginTop: 56 }}>
-          <div className="marquee-mask">
-            <div className="marquee-track">
-              {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
-                <span
-                  key={idx}
-                  className="pill"
+                {/* Amount display */}
+                <div
                   style={{
                     background: 'var(--surface)',
                     border: '1px solid var(--border)',
-                    color: 'var(--ink)',
-                    padding: '9px 16px',
-                    fontSize: 13,
+                    borderRadius: 18,
+                    padding: '14px 16px',
+                    textAlign: 'center',
+                    marginBottom: 12,
                   }}
                 >
-                  <span style={{ color: 'var(--primary)' }}>◆</span>
-                  {item}
-                </span>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Spotlight Bento Showcase */}
-        <section style={{ marginTop: 56 }}>
-          <div className="bento-grid">
-            <Reveal className="bento-span-7" delayMs={40}>
-              <SpotlightCard style={{ height: '100%', display: 'grid', gap: 16 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>
-                      REPORTES EN TIEMPO REAL
-                    </div>
-                    <h2 className="font-display" style={{ margin: '4px 0 0', fontSize: 26 }}>
-                      Tus gráficas, sin configuraciones
-                    </h2>
-                  </div>
-                  <span
-                    className="pill"
-                    style={{ background: 'var(--surface-2)', color: 'var(--ink-muted)' }}
+                  <div
+                    className="font-display tabular-nums"
+                    style={{
+                      fontSize: 34,
+                      fontWeight: 600,
+                      color: typedAmount > 0 ? 'var(--ink)' : 'var(--ink-muted)',
+                    }}
                   >
-                    Día · Semana · Mes
-                  </span>
+                    {formatCOP(typedAmount)}
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--income)', fontWeight: 600, marginTop: 2 }}>
+                    {previewRoundup > 0
+                      ? `Redondeo automático: +$${new Intl.NumberFormat('es-CO').format(previewRoundup)} a tu meta`
+                      : 'Toca los números para probar'}
+                  </div>
                 </div>
 
+                {/* Category chips */}
                 <div
                   style={{
-                    height: 165,
                     display: 'flex',
-                    alignItems: 'flex-end',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                    padding: '16px 12px 6px',
-                    background: 'var(--surface-2)',
-                    borderRadius: 16,
+                    gap: 6,
+                    flexWrap: 'wrap',
+                    justifyContent: 'center',
+                    marginBottom: 12,
                   }}
                 >
-                  {MINI_BARS.map((bar, idx) => (
-                    <div
-                      key={bar.label}
-                      style={{
-                        flex: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: 8,
-                        height: '100%',
-                        justifyContent: 'flex-end',
-                      }}
+                  {CATEGORIES.map((cat) => {
+                    const active = selectedCat === cat.label;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedCat(cat.label);
+                          setDigits(String(cat.defaultAmount));
+                        }}
+                        className="pill"
+                        style={{
+                          cursor: 'pointer',
+                          border: '1px solid var(--border)',
+                          background: active ? 'var(--primary-soft)' : 'var(--surface)',
+                          color: active ? 'var(--primary)' : 'var(--ink-muted)',
+                        }}
+                      >
+                        {cat.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Real Numis 4x3 keypad */}
+                <div className="keypad-grid" style={{ marginBottom: 12 }}>
+                  {KEYPAD_KEYS.map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => handleKey(k)}
+                      className="keypad-btn tabular-nums"
                     >
-                      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: '100%' }}>
-                        {bar.inc > 0 ? (
-                          <div
-                            className="anim-bar"
-                            style={{
-                              ['--delay' as string]: `${160 + idx * 65}ms`,
-                              width: 11,
-                              height: `${bar.inc}%`,
-                              borderRadius: 6,
-                              background: 'var(--income)',
-                            }}
-                          />
-                        ) : null}
-                        <div
-                          className="anim-bar"
-                          style={{
-                            ['--delay' as string]: `${200 + idx * 65}ms`,
-                            width: 11,
-                            height: `${bar.exp}%`,
-                            borderRadius: 6,
-                            background: 'var(--primary)',
-                          }}
-                        />
-                      </div>
-                      <span style={{ fontSize: 11, color: 'var(--ink-muted)', fontWeight: 600 }}>
-                        {bar.label}
-                      </span>
-                    </div>
+                      {k}
+                    </button>
                   ))}
                 </div>
-              </SpotlightCard>
-            </Reveal>
 
-            <Reveal className="bento-span-5" delayMs={140}>
-              <SpotlightCard
-                glowColor="rgba(91, 107, 58, 0.22)"
-                style={{
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: 16,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}>
-                    METAS CON PLAN DE AHORRO
-                  </div>
-                  <h2 className="font-display" style={{ margin: '4px 0 0', fontSize: 26 }}>
-                    Ahorra con cada vuelto
-                  </h2>
-                  <p
-                    style={{
-                      margin: '8px 0 0',
-                      color: 'var(--ink-muted)',
-                      fontSize: 14,
-                      lineHeight: 1.55,
-                    }}
-                  >
-                    Cada gasto sube al siguiente múltiplo y envía la diferencia directo a tu meta,
-                    respetando el saldo real de tu bolsillo.
-                  </p>
-                </div>
-
-                <div
-                  style={{
-                    background: 'var(--surface-2)',
-                    borderRadius: 16,
-                    padding: 16,
-                    display: 'grid',
-                    gap: 10,
-                  }}
+                <button
+                  type="button"
+                  onClick={handleRecordOnPhone}
+                  disabled={typedAmount <= 0}
+                  className="btn btn-primary"
+                  style={{ width: '100%', padding: '13px 16px' }}
                 >
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontWeight: 600,
-                      fontSize: 14,
-                    }}
-                  >
-                    <span>Viaje a Santa Marta</span>
-                    <span className="tabular-nums" style={{ color: 'var(--income)' }}>
-                      65%
-                    </span>
+                  Anotar en la cinta →
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Interactive Hormiga & Roundup Impact Lab */}
+        <section id="laboratorio" style={{ marginTop: 76 }}>
+          <Reveal>
+            <SpotlightCard style={{ padding: 30, position: 'relative' }}>
+              <BorderBeamOverlay />
+              <div className="charts-2" style={{ alignItems: 'center' }}>
+                <div style={{ display: 'grid', gap: 18 }}>
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)' }}>
+                      LABORATORIO DE IMPACTO ANUAL
+                    </div>
+                    <h2 className="font-display" style={{ margin: '4px 0 8px', fontSize: 30 }}>
+                      ¿Cuánto se va en gastos hormiga sin darte cuenta?
+                    </h2>
+                    <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.55 }}>
+                      Mueve los controles según tu semana real y mira cuánto puedes convertir en
+                      ahorro automático con el redondeo de Numis.
+                    </p>
                   </div>
-                  <div
-                    style={{
-                      height: 10,
-                      borderRadius: 999,
-                      background: 'var(--border)',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div
-                      className="anim-progress"
-                      style={{
-                        ['--delay' as string]: '320ms',
-                        width: '65%',
-                        height: '100%',
-                        borderRadius: 999,
-                        background: 'var(--income)',
-                      }}
+
+                  <label style={{ display: 'grid', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600 }}>
+                      <span>Gastos pequeños por semana</span>
+                      <span className="tabular-nums" style={{ color: 'var(--primary)' }}>
+                        {weeklySmallCount} veces / semana
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={20}
+                      value={weeklySmallCount}
+                      onChange={(e) => setWeeklySmallCount(Number(e.target.value))}
+                      className="numis-slider"
                     />
-                  </div>
-                  <div className="tabular-nums" style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-                    {hidden ? '•••••• de ••••••' : '$ 780.000 de $ 1.200.000'}
+                  </label>
+
+                  <label style={{ display: 'grid', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600 }}>
+                      <span>Valor promedio de cada gasto</span>
+                      <span className="tabular-nums" style={{ color: 'var(--primary)' }}>
+                        {formatCOP(avgSmallCost)}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={2500}
+                      max={25000}
+                      step={500}
+                      value={avgSmallCost}
+                      onChange={(e) => setAvgSmallCost(Number(e.target.value))}
+                      className="numis-slider"
+                    />
+                  </label>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>
+                      Paso de redondeo:
+                    </span>
+                    {([500, 1000, 2000] as const).map((step) => (
+                      <button
+                        key={step}
+                        type="button"
+                        onClick={() => setRoundupStep(step)}
+                        className={roundupStep === step ? 'btn btn-primary' : 'btn btn-secondary'}
+                        style={{ padding: '7px 14px', fontSize: 13 }}
+                      >
+                        {formatCOP(step)}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              </SpotlightCard>
-            </Reveal>
-          </div>
-        </section>
 
-        {/* 3-Step Workflow */}
-        <section id="como-funciona" style={{ marginTop: 72 }}>
-          <Reveal>
-            <div style={{ textAlign: 'center', maxWidth: 620, margin: '0 auto 32px' }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)' }}>
-                DISEÑADO PARA EL DÍA A DÍA
-              </div>
-              <h2 className="font-display" style={{ margin: '6px 0 10px', fontSize: 34 }}>
-                De la calle al reporte en tres pasos
-              </h2>
-              <p style={{ margin: 0, color: 'var(--ink-muted)', fontSize: 15, lineHeight: 1.6 }}>
-                Sin formularios eternos ni depender de señal móvil.
-              </p>
-            </div>
-          </Reveal>
-
-          <div className="stats-3">
-            {[
-              {
-                step: '01',
-                title: 'Anota sin internet',
-                desc: 'Teclado numérico propio, favoritos de un toque y modo bolsillo para cuidar tus saldos en público.',
-              },
-              {
-                step: '02',
-                title: 'Sincroniza en silencio',
-                desc: 'Tu SQLite cifrado con SQLCipher guarda todo al instante y se sincroniza cuando vuelve la conexión.',
-              },
-              {
-                step: '03',
-                title: 'Analiza y exporta',
-                desc: 'Revisa gráficas, metas y descarga tu historial en CSV compatible con Excel y Google Sheets.',
-              },
-            ].map((item, idx) => (
-              <Reveal key={item.step} delayMs={idx * 90}>
-                <SpotlightCard style={{ height: '100%', display: 'grid', gap: 10 }}>
-                  <span
-                    className="pill"
+                {/* Live Impact Results */}
+                <div style={{ display: 'grid', gap: 14 }}>
+                  <div
                     style={{
-                      justifySelf: 'start',
-                      background: 'var(--primary-soft)',
-                      color: 'var(--primary)',
+                      background: 'var(--surface-2)',
+                      borderRadius: 18,
+                      padding: 20,
+                      border: '1px solid var(--border)',
                     }}
                   >
-                    Paso {item.step}
-                  </span>
-                  <h3 className="font-display" style={{ margin: 0, fontSize: 22 }}>
-                    {item.title}
-                  </h3>
-                  <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.55 }}>
-                    {item.desc}
-                  </p>
-                </SpotlightCard>
-              </Reveal>
-            ))}
-          </div>
-        </section>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink-muted)' }}>
+                      GASTO HORMIGA AL AÑO
+                    </div>
+                    <div className="font-display tabular-nums" style={{ fontSize: 34, fontWeight: 600, marginTop: 4 }}>
+                      <NumberTicker value={yearlyHormiga} prefix="$ " formatCop durationMs={450} />
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 4 }}>
+                      Son {weeklySmallCount * 52} compras pequeñas al año.
+                    </div>
+                  </div>
 
-        {/* Bottom CTA */}
-        <Reveal delayMs={100} style={{ marginTop: 64 }}>
-          <div
-            className="card"
-            style={{
-              position: 'relative',
-              padding: '36px 28px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 20,
-            }}
-          >
-            <BorderBeamOverlay />
-            <div>
-              <h2 className="font-display" style={{ margin: 0, fontSize: 28 }}>
-                ¿Listo para ver tus números claros?
-              </h2>
-              <p style={{ margin: '6px 0 0', color: 'var(--ink-muted)', fontSize: 15 }}>
-                Explora el panel web interactivo o inicia sesión con tu cuenta de Numis.
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <Link href="/panel" className="btn btn-primary" style={{ padding: '14px 22px' }}>
-                Abrir panel demo →
-              </Link>
-              <Link href="/login" className="btn btn-secondary" style={{ padding: '14px 22px' }}>
-                Iniciar sesión
-              </Link>
-            </div>
-          </div>
-        </Reveal>
+                  <div
+                    style={{
+                      background: 'var(--income-soft)',
+                      borderRadius: 18,
+                      padding: 20,
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--income)' }}>
+                      AHORRO AUTOMÁTICO CON REDONDEO
+                    </div>
+                    <div
+                      className="font-display tabular-nums"
+                      style={{ fontSize: 34, fontWeight: 600, color: 'var(--income)', marginTop: 4 }}
+                    >
+                      <NumberTicker value={yearlyRoundupSaved} prefix="+$ " formatCop durationMs={450} />
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--income)', marginTop: 4 }}>
+                      Directo a tu meta sin sentir el esfuerzo.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </SpotlightCard>
+          </Reveal>
+        </section>
       </main>
     </div>
   );
