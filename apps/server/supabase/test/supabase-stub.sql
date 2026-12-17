@@ -10,3 +10,13 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;
+
+-- Storage (solo las columnas que usan las migraciones).
+create schema if not exists storage;
+create table if not exists storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);

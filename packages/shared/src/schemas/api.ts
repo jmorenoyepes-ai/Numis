@@ -151,3 +151,26 @@ export const pullResponseSchema = z.object({
   hasMore: z.boolean(),
 });
 export type PullResponse = z.infer<typeof pullResponseSchema>;
+
+// ── Foto de perfil (RF-SET-02) ───────────────────────────────────────────
+
+/** Storage path of a profile photo: "<user_id>/<uuid>.jpg", always in the owner's folder. */
+export const avatarPathSchema = z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/, 'Ruta de foto inválida');
+
+/** `profiles.prefs.avatar`: travels with the sync so every phone knows which photo to show. */
+export const avatarPrefSchema = z.object({ path: avatarPathSchema });
+export type AvatarPref = z.infer<typeof avatarPrefSchema>;
+
+/** POST /me/avatar: where to upload the new photo (signed URL, valid 2 h). */
+export const avatarUploadResponseSchema = z.object({ path: avatarPathSchema, uploadUrl: z.url() });
+export type AvatarUploadResponse = z.infer<typeof avatarUploadResponseSchema>;
+
+/** GET /me/avatar?path=…: signed URL to download it (valid 1 h). */
+export const avatarDownloadResponseSchema = z.object({ url: z.url() });
+export type AvatarDownloadResponse = z.infer<typeof avatarDownloadResponseSchema>;
+
+/** Reads `prefs.avatar.path` from a profile's prefs, ignoring anything malformed. */
+export function avatarPathFromPrefs(prefs: unknown): string | null {
+  const parsed = avatarPrefSchema.safeParse((prefs as { avatar?: unknown } | null)?.avatar);
+  return parsed.success ? parsed.data.path : null;
+}

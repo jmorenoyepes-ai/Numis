@@ -44,7 +44,7 @@ erDiagram
 | username | text **único** (en minúscula) | `^[a-z0-9._]{3,20}$` |
 | display_name | text | |
 | avatar_color | text | color de las iniciales |
-| prefs | jsonb | preferencias que viajan entre dispositivos: `theme`, `ant_threshold` (umbral hormiga), `roundup` (`{mode, step, goal_id}`), `notifications` (por tipo), `reminder_time` |
+| prefs | jsonb | preferencias que viajan entre dispositivos: `theme`, `ant_threshold` (umbral hormiga), `roundup` (`{mode, step, goal_id}`), `notifications` (por tipo), `reminder_time`, `avatar` (`{path}`: foto de perfil en Storage, ver 06 › Foto de perfil) |
 | created_at, updated_at, server_version | | (no tiene `deleted_at`: se elimina la cuenta completa) |
 
 > Preferencias **solo del dispositivo** (no se sincronizan): tiempo de rebloqueo, modo bolsillo activo, ocultar montos. Se guardan en la tabla local `device_settings (key, value)`.

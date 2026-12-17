@@ -327,3 +327,16 @@ describe('sync_pull: cursor (RF-SYNC-03)', () => {
     expect(seen.size).toBe(2000);
   });
 });
+
+describe('fotos de perfil (RF-SET-02)', () => {
+  it('creates a private avatars bucket, only for small images, and running it again keeps it private', async () => {
+    await db.exec(`update storage.buckets set public = true where id = 'avatars'`);
+    await db.exec(migrations.at(-1) ?? '');
+    const row = (await db.query<{ public: boolean; file_size_limit: string; allowed_mime_types: string[] }>(
+      `select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'avatars'`,
+    )).rows[0];
+    expect(row?.public).toBe(false);
+    expect(Number(row?.file_size_limit)).toBe(2_097_152);
+    expect(row?.allowed_mime_types).toEqual(['image/jpeg', 'image/png']);
+  });
+});
