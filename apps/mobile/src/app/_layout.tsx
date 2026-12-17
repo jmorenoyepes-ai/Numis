@@ -18,7 +18,7 @@ import { useLocalData } from '@/features/data/useLocalData';
 import { startLock, useLock } from '@/features/lock/useLock';
 import { useLocalNotifications } from '@/features/notifications/hooks';
 import { usePrivacySettings } from '@/features/pocketMode/hooks';
-import { useQuickActions } from '@/features/shortcuts/hooks';
+import { useQuickActions, useWidgetSync } from '@/features/shortcuts/hooks';
 import { useRecurringRunner } from '@/features/smart/hooks';
 import { useOnboarding } from '@/features/transactions/hooks';
 import { startSync } from '@/sync/useSync';
@@ -67,6 +67,7 @@ function NativeRootNavigator() {
   useRecurringRunner();
   useLocalNotifications(openUrl);
   useQuickActions(openUrl);
+  useWidgetSync();
 
   useEffect(() => {
     void useSession.getState().load();

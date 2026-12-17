@@ -44,7 +44,34 @@
           "faceIDPermission": "Numis usa Face ID para que solo tú veas tu plata."
         }
       ],
-      "expo-quick-actions"
+      "expo-quick-actions",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Numis usa tus fotos solo para tu foto de perfil.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Registro",
+              "label": "Numis",
+              "description": "Anota un gasto o ingreso en un toque",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen",
+              "updatePeriodMillis": 0
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
