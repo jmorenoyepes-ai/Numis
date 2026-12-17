@@ -11,7 +11,9 @@ import {
 } from '@/repos';
 import {
   applyGoalNotices,
+  GOAL_DONE_PREFIX,
   GOAL_NOTICE_PREFIX,
+  goalsToCelebrate,
   goalNoticesEnabled,
   noticesKey,
   planGoalNotices,
@@ -304,5 +306,53 @@ describe('goal notices (RF-NOTIF-03)', () => {
     expect(goalNoticesEnabled(undefined)).toBe(true);
     expect(goalNoticesEnabled({ notifications: { goals: false } })).toBe(false);
     expect(goalNoticesEnabled({ notifications: { goals: true, budget: false } })).toBe(true);
+  });
+});
+
+describe('aviso de meta cumplida (RF-NOTIF-03, HU-35)', () => {
+  const tenis = () =>
+    goalsRepo.create(ctx, {
+      name: 'Tenis',
+      target_amount: 50_000,
+      icon: 'Sneaker',
+      color: '#B5562F',
+    });
+  const goals = () => goalsOverview(ctx, clock).goals;
+
+  it('la primera vez solo anota las metas ya cumplidas, sin avisar', () => {
+    const goal = tenis();
+    depositToGoal(ctx, { goalId: goal.id, pocketId: nequi.id, amount: 50_000 });
+    expect(goalsToCelebrate(goals(), null, clock)).toEqual({ notices: [], celebrated: [goal.id] });
+  });
+
+  it('avisa una sola vez cuando se cumple', () => {
+    const goal = tenis();
+    let celebrated = goalsToCelebrate(goals(), null, clock).celebrated;
+    depositToGoal(ctx, { goalId: goal.id, pocketId: nequi.id, amount: 50_000 });
+
+    const first = goalsToCelebrate(goals(), celebrated, clock);
+    expect(first.notices).toHaveLength(1);
+    expect(first.notices[0]).toMatchObject({
+      title: '¡Cumpliste tu meta Tenis! 🎉',
+      body: 'Juntaste $ 50.000. Tú decides si retiras la plata o la dejas ahí.',
+      url: `/(app)/meta/${goal.id}`,
+    });
+    expect(first.notices[0]?.id.startsWith(GOAL_DONE_PREFIX)).toBe(true);
+    celebrated = first.celebrated;
+
+    expect(goalsToCelebrate(goals(), celebrated, clock).notices).toEqual([]);
+  });
+
+  it('si retiras y la vuelves a cumplir, avisa otra vez', () => {
+    const goal = tenis();
+    depositToGoal(ctx, { goalId: goal.id, pocketId: nequi.id, amount: 50_000 });
+    let celebrated = goalsToCelebrate(goals(), null, clock).celebrated;
+    tick();
+    withdrawFromGoal(ctx, { goalId: goal.id, pocketId: nequi.id, amount: 10_000 });
+    celebrated = goalsToCelebrate(goals(), celebrated, clock).celebrated;
+    expect(celebrated).toEqual([]);
+    tick();
+    depositToGoal(ctx, { goalId: goal.id, pocketId: nequi.id, amount: 10_000 });
+    expect(goalsToCelebrate(goals(), celebrated, clock).notices).toHaveLength(1);
   });
 });

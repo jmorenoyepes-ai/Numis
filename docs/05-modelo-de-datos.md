@@ -205,14 +205,18 @@ Sin fecha (RF-GOAL-04): para cada cuota sugerida (p. ej. $ 2.000, $ 5.000, $ 10.
 ### Disponible hoy (RF-SMART-03)
 ```
 base            = saldo total + gastado_hoy          # cómo empezó el día
-comprometido    = gastos recurrentes que faltan hasta fin de mes
-                + Σ metas activas con fecha: max(0, plan_mensual − aportado_este_mes)
 días_restantes  = días del mes desde hoy (incluido)
+comprometido    = gastos recurrentes que faltan hasta fin de mes
+                + Σ metas activas con fecha: la parte de lo que les falta que cae en lo que queda del mes
+                    = min(falta, ⌈falta × min(días_restantes, días_hasta_la_meta) / días_hasta_la_meta⌉)
+faltante        = max(0, comprometido − base)         # el plan del mes no cabe en la plata que hay
 cupo_diario     = max(0, (base − comprometido) / días_restantes)
 disponible_hoy  = cupo_diario − gastado_hoy          # si es < 0 → "Hoy ya te pasaste $ X"
 ```
 
 - Los montos se redondean hacia abajo al peso. "Comprometido" cuenta los gastos recurrentes **después de hoy** (el de hoy ya es un movimiento) y no cuenta los pausados.
+- Las metas suponen que se ahorra lo mismo cada día hasta la fecha: si vence en 31 días y al mes le quedan 15, este mes se aparta la mitad de lo que le falta (antes se apartaba un plan de 30 días aunque el mes terminara antes). "Falta" ya descuenta los aportes, así que no se restan otra vez.
+- Si hay **faltante**, la app no dice "te pasaste" (el gasto de hoy no es el problema): dice "Tus metas y pagos del mes piden $ X más de lo que tienes". Caso real de la prueba en el celular: $ 861.100 de saldo, $ 9.700 gastados y metas de $ 3.000.000 y $ 600.000 para el 16 de enero.
 
 ### Presupuestos (RF-SMART-01, RF-NOTIF-02)
 ```

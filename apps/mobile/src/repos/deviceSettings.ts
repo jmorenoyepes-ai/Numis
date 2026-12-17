@@ -25,6 +25,7 @@ const KEYS = {
   profilePhoto: 'profile_photo',
   profilePhotoRemote: 'profile_photo_remote',
   profilePhotoPending: 'profile_photo_pending',
+  celebratedGoals: 'celebrated_goals',
 } as const;
 
 function read(db: Db, key: string): string | undefined {
@@ -100,6 +101,25 @@ export const deviceSettingsRepo = {
   },
   setProfilePhotoPending: (db: Db, userId: string, value: 'upload' | 'remove' | null) =>
     write(db, `${KEYS.profilePhotoPending}:${userId}`, value),
+
+  /**
+   * Goals already announced as completed on this phone (RF-NOTIF-03), so the notice comes once.
+   * null until the first check, which only records the goals that were already completed.
+   */
+  celebratedGoals: (db: Db, userId: string): string[] | null => {
+    const value = read(db, `${KEYS.celebratedGoals}:${userId}`);
+    if (value === undefined) return null;
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return Array.isArray(parsed)
+        ? parsed.filter((id): id is string => typeof id === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  },
+  setCelebratedGoals: (db: Db, userId: string, ids: readonly string[]) =>
+    write(db, `${KEYS.celebratedGoals}:${userId}`, JSON.stringify(ids)),
 
   /** Random id of this install, sent with each push (docs/07). Created the first time it is asked for. */
   deviceId: (db: Db): string => {

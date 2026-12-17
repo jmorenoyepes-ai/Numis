@@ -183,34 +183,24 @@ export function availableTodayFor(ctx: RepoContext, now: Date): AvailableTodayVi
       .map((r) => ({ ...scheduleOf(r), type: r.type, amount: r.amount, pausedAt: r.paused_at })),
     now,
   );
-  const month = periodRange('month', now);
-  const goals = goalsOverview(ctx, now).goals.filter((g) => g.plan !== null && g.deadline !== null);
-  const contributed = (goalId: string) =>
-    transactionsRepo
-      .list(ctx, {
-        goalId,
-        from: month.start.toISOString(),
-        to: month.end.toISOString(),
-        limit: 10_000,
-      })
-      .reduce((sum, t) => sum + (t.type === 'goal_deposit' ? t.amount : -t.amount), 0);
-  const committed =
-    recurring +
-    goalsCommitted(
-      goals.map((g) => ({
-        monthlyPlan: g.plan?.monthly ?? 0,
-        contributedThisMonth: contributed(g.id),
-      })),
-    );
+  // Active goals with a deadline; what they still need already counts this month's deposits.
+  const goals = goalsOverview(ctx, now).goals.flatMap((g) =>
+    g.status === 'active' && g.deadline !== null
+      ? [{ remaining: g.remaining, deadline: g.deadline }]
+      : [],
+  );
+  const committed = recurring + goalsCommitted(goals, now);
 
   const result = availableToday({ totalBalance: total, spentToday, committed, today: now });
   return {
     ...result,
     spentToday,
     text:
-      result.overspent > 0
-        ? `Hoy ya te pasaste ${formatCOP(result.overspent)}`
-        : `Disponible hoy ${formatCOP(result.available)}`,
+      result.shortfall > 0
+        ? `Tus metas y pagos del mes piden ${formatCOP(result.shortfall)} más de lo que tienes`
+        : result.overspent > 0
+          ? `Hoy ya te pasaste ${formatCOP(result.overspent)}`
+          : `Disponible hoy ${formatCOP(result.available)}`,
   };
 }
 

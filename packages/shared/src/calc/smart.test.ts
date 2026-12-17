@@ -109,13 +109,54 @@ describe('disponible hoy', () => {
     ).toBe(0);
   });
 
-  it('metas: solo lo que falta aportar este mes', () => {
+  it('metas: solo la parte que cae en lo que queda del mes', () => {
+    // 15 días del mes de 31 hasta la meta (16 de enero): la mitad, no un plan de 30 días.
+    expect(goalsCommitted([{ remaining: 3_100_000, deadline: '2027-01-16' }], today)).toBe(
+      1_500_000,
+    );
+    // Vence este mes: todo lo que falta.
+    expect(goalsCommitted([{ remaining: 200_000, deadline: '2026-12-24' }], today)).toBe(200_000);
+    // Cumplida o vencida: nada.
     expect(
-      goalsCommitted([
-        { monthlyPlan: 300_000, contributedThisMonth: 100_000 },
-        { monthlyPlan: 50_000, contributedThisMonth: 80_000 },
-      ]),
-    ).toBe(200_000);
+      goalsCommitted(
+        [
+          { remaining: 0, deadline: '2027-01-16' },
+          { remaining: 50_000, deadline: '2026-12-01' },
+        ],
+        today,
+      ),
+    ).toBe(0);
+  });
+
+  it('si las metas piden más de lo que hay, no dice "te pasaste"', () => {
+    // El caso de la prueba en el celular: $ 861.100 de saldo, $ 9.700 gastados hoy, metas muy grandes.
+    const result = availableToday({
+      totalBalance: 861_100,
+      spentToday: 9_700,
+      committed: 1_740_000,
+      today,
+    });
+    expect(result).toMatchObject({
+      dailyAllowance: 0,
+      available: 0,
+      overspent: 0,
+      shortfall: 1_740_000 - 870_800,
+    });
+  });
+
+  it('sin metas imposibles, $ 9.700 no es pasarse', () => {
+    const result = availableToday({
+      totalBalance: 861_100,
+      spentToday: 9_700,
+      committed: 0,
+      today,
+    });
+    expect(result).toMatchObject({
+      dailyAllowance: 58_053,
+      available: 48_353,
+      overspent: 0,
+      shortfall: 0,
+    });
   });
 });
 

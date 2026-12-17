@@ -184,14 +184,31 @@ describe('disponible hoy (HU-52)', () => {
     });
     spend(20_000);
     const result = availableTodayFor(ctx, clock);
-    // base 2.000.000 · comprometido 100.000 + 300.000 (la meta, aún sin aportes) · 15 días
+    // base 2.000.000 · comprometido 100.000 + 150.000 (la meta vence en 30 días y quedan 15
+    // del mes: la mitad de lo que le falta) · 15 días
     expect(result).toMatchObject({
       base: 2_000_000,
-      committed: 400_000,
-      dailyAllowance: 106_666,
-      available: 86_666,
+      committed: 250_000,
+      dailyAllowance: 116_666,
+      available: 96_666,
     });
-    expect(result.text).toBe('Disponible hoy $ 86.666');
+    expect(result.text).toBe('Disponible hoy $ 96.666');
+  });
+
+  it('metas más grandes que el saldo: lo dice sin culpar el gasto de hoy', () => {
+    clock = new Date(2026, 11, 17, 9);
+    goalsRepo.create(ctx, {
+      name: 'iPhone',
+      target_amount: 6_200_000,
+      deadline: '2027-01-16',
+      icon: 'DeviceMobile',
+      color: '#396354',
+    });
+    spend(9_700);
+    const result = availableTodayFor(ctx, clock);
+    // La meta pide 3.000.000 este mes (15 de sus 31 días); el día empezó con 2.000.000.
+    expect(result).toMatchObject({ overspent: 0, available: 0, shortfall: 1_000_000 });
+    expect(result.text).toBe('Tus metas y pagos del mes piden $ 1.000.000 más de lo que tienes');
   });
 
   it('si ya te pasaste, lo dice', () => {

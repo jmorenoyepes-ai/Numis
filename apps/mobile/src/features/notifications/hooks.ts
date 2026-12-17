@@ -8,8 +8,11 @@ import {
 import {
   GOAL_NOTICE_PREFIX,
   goalNoticesEnabled,
+  goalsToCelebrate,
   planGoalNotices,
 } from '@/features/goals/reminders';
+import { notifyNow } from '@/features/smart/hooks';
+import { deviceSettingsRepo } from '@/repos/deviceSettings';
 import { goalsOverview } from '@/features/goals/service';
 import { DAILY_REMINDER_PREFIX, habitFor, planDailyReminder } from '@/features/habits/service';
 import {
@@ -60,10 +63,16 @@ export function useLocalNotifications(onOpen?: (url: string) => void) {
     if (!ctx) return;
     const now = new Date();
     const prefs = profilesRepo.get(ctx.db, ctx.userId)?.prefs;
-    keepScheduled(
-      GOAL_NOTICE_PREFIX,
-      goalNoticesEnabled(prefs) ? planGoalNotices(goalsOverview(ctx, now).goals, now) : [],
+    const goals = goalsOverview(ctx, now).goals;
+    keepScheduled(GOAL_NOTICE_PREFIX, goalNoticesEnabled(prefs) ? planGoalNotices(goals, now) : []);
+    // "¡Cumpliste tu meta!" (RF-NOTIF-03): after a deposit here, a round-up or a sync from the other phone.
+    const done = goalsToCelebrate(
+      goals,
+      deviceSettingsRepo.celebratedGoals(ctx.db, ctx.userId),
+      now,
     );
+    deviceSettingsRepo.setCelebratedGoals(ctx.db, ctx.userId, done.celebrated);
+    if (goalNoticesEnabled(prefs)) done.notices.forEach(notifyNow);
     keepScheduled(DAILY_REMINDER_PREFIX, planDailyReminder(prefs, habitFor(ctx, now), now));
     // Sunday 7 p. m. ant summary (RF-NOTIF-04), only for weeks that have small expenses.
     keepScheduled(

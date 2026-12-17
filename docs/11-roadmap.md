@@ -60,6 +60,7 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
   - **Hecho (L):** foto de perfil sincronizada entre celulares (Supabase Storage, bucket privado `avatars`; migración `20261217100000_bucket_fotos.sql`, ya ejecutada en numis-dev).
   - **Hecho (L):** exportar CSV (HU-60), eliminar cuenta (HU-61) y cambiar contraseña (HU-62), con API, hooks y pruebas; conectados a las pantallas de D.
   - **Hecho (L):** SQLCipher (RNF-10) con migración de la base sin cifrar; entra en la APK de desarrollo nueva.
+  - **Hecho (L):** aviso "¡Cumpliste tu meta!" (RF-NOTIF-03, faltaba) y "Disponible hoy" corregido: las metas apartan solo la parte de este mes y, si el plan no cabe en el saldo, se dice así en vez de "te pasaste" (docs/05).
 - Pasada de `break-ui` en todas las pantallas, pruebas E2E con Maestro, revisión de accesibilidad.
 - **APK firmada v1.0** publicada como *Release* en GitHub.
 
