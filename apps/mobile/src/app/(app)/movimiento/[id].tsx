@@ -1,6 +1,5 @@
-import { formatCOP } from '@numis/shared';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Trash } from 'phosphor-react-native';
+import { Trash } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,16 +14,31 @@ import {
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
 import {
+  AmountField,
   Button,
   Card,
   CategoryIcon,
   Chip,
+  ConfirmSheet,
+  DateField,
+  EmptyState,
+  ScreenHeader,
   Skeleton,
   TerracotaBackdrop,
   Text,
   TextField,
+  friendlyErrorMessage,
   resolveCategoryPair,
 } from '@/ui';
+
+function isoToDateOnly(iso: string): string {
+  return iso.slice(0, 10);
+}
+
+function mergeDateOnlyIntoIso(originalIso: string, dateOnly: string): string {
+  const timePart = originalIso.includes('T') ? originalIso.slice(10) : 'T12:00:00.000Z';
+  return `${dateOnly}${timePart}`;
+}
 
 export default function MovementDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,36 +51,40 @@ export default function MovementDetailScreen() {
   const kind = tx?.type === 'income' ? 'income' : 'expense';
   const { categories = [] } = useCategories(kind);
 
-  const [amountDraft, setAmountDraft] = useState<string | null>(null);
+  const [amountDraft, setAmountDraft] = useState<number | null>(null);
   const [noteDraft, setNoteDraft] = useState<string | null>(null);
   const [categoryDraft, setCategoryDraft] = useState<string | null>(null);
   const [pocketDraft, setPocketDraft] = useState<string | null>(null);
+  const [dateDraft, setDateDraft] = useState<string | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const amountStr = amountDraft ?? (tx ? String(tx.amount) : '');
+  const amount = amountDraft ?? tx?.amount ?? 0;
   const note = noteDraft ?? (tx?.note ?? '');
   const categoryId = categoryDraft ?? tx?.category_id ?? null;
   const pocketId = pocketDraft ?? tx?.pocket_id ?? null;
-
-  const parsedAmount = Number(amountStr.replaceAll(/\D/g, '')) || 0;
+  const dateValue = dateDraft ?? (tx ? isoToDateOnly(tx.occurred_at) : null);
 
   const handleSave = () => {
-    if (!tx || parsedAmount <= 0) return;
+    if (!tx || amount <= 0) return;
     try {
       update(tx.id, {
-        amount: parsedAmount,
+        amount,
         note: note.trim() || null,
         ...(tx.type !== 'transfer' && categoryId ? { category_id: categoryId } : {}),
         ...(pocketId ? { pocket_id: pocketId } : {}),
+        ...(dateValue ? { occurred_at: mergeDateOnlyIntoIso(tx.occurred_at, dateValue) } : {}),
       });
       router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo actualizar');
+      const msg = e instanceof Error ? e.message : 'No se pudo actualizar el movimiento';
+      setError(friendlyErrorMessage(msg) ?? msg);
     }
   };
 
   const handleDelete = () => {
     if (!tx) return;
+    setConfirmDeleteOpen(false);
     const { undo } = remove(tx.id);
     showUndoToast(es.movements.deletedToast, undo);
     router.back();
@@ -84,22 +102,22 @@ export default function MovementDetailScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.headerRow}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={10}
-            style={[styles.backBtn, { gap: spacing.xs }]}
-          >
-            <ArrowLeft size={20} color={colors.ink} />
-            <Text variant="heading">{es.movementEdit.title}</Text>
-          </Pressable>
-
-          {tx ? (
-            <Pressable onPress={handleDelete} hitSlop={10}>
-              <Trash size={20} color={colors.danger} />
-            </Pressable>
-          ) : null}
-        </View>
+        <ScreenHeader
+          title={es.movementEdit.title}
+          onBack={() => router.back()}
+          action={
+            tx ? (
+              <Pressable
+                onPress={() => setConfirmDeleteOpen(true)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={es.movementEdit.deleteBtn}
+              >
+                <Trash size={20} color={colors.danger} />
+              </Pressable>
+            ) : undefined
+          }
+        />
 
         {tx === undefined ? (
           <Card style={{ gap: spacing.md }}>
@@ -107,22 +125,24 @@ export default function MovementDetailScreen() {
             <Skeleton height={64} />
           </Card>
         ) : tx === null ? (
-          <Card>
-            <Text variant="body" color="inkMuted">
-              Este movimiento ya no existe.
-            </Text>
-          </Card>
+          <EmptyState
+            title="Este movimiento ya no existe"
+            description="Es posible que haya sido eliminado."
+            actionLabel="Volver"
+            onAction={() => router.back()}
+          />
         ) : (
           <>
             <Card style={{ gap: spacing.md }}>
-              <Text variant="amountXl" tabularNums>
-                {formatCOP(parsedAmount)}
-              </Text>
-              <TextField
+              <AmountField
                 label={es.movementEdit.amountLabel}
-                keyboardType="number-pad"
-                value={amountStr}
-                onChangeText={(text) => setAmountDraft(text.replaceAll(/\D/g, '').slice(0, 12))}
+                value={amount}
+                onChangeValue={setAmountDraft}
+              />
+              <DateField
+                label="Fecha"
+                value={dateValue}
+                onChange={(d) => setDateDraft(d)}
               />
               <TextField
                 label={es.movementEdit.noteLabel}
@@ -185,13 +205,24 @@ export default function MovementDetailScreen() {
 
             <Button
               label={es.movementEdit.saveBtn}
+              size="lg"
               variant="primary"
-              disabled={parsedAmount <= 0}
+              disabled={amount <= 0}
               onPress={handleSave}
             />
           </>
         )}
       </ScrollView>
+
+      <ConfirmSheet
+        visible={confirmDeleteOpen}
+        title="¿Eliminar movimiento?"
+        description="Podrás deshacer esta acción durante unos segundos desde la lista de movimientos."
+        confirmLabel={es.movementEdit.deleteBtn}
+        destructive
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
     </View>
   );
 }
@@ -199,15 +230,6 @@ export default function MovementDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   chipsWrap: {
     flexDirection: 'row',

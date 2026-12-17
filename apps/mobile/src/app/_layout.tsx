@@ -7,8 +7,8 @@ import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useCallback, useEffect } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -22,7 +22,7 @@ import { useQuickActions } from '@/features/shortcuts/hooks';
 import { useRecurringRunner } from '@/features/smart/hooks';
 import { useOnboarding } from '@/features/transactions/hooks';
 import { startSync } from '@/sync/useSync';
-import { NetworkBanner } from '@/ui';
+import { NetworkBanner, NumisLogo, TerracotaBackdrop } from '@/ui';
 import { ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -51,6 +51,14 @@ function NativeRootNavigator() {
   const sessionStatus = useSession((s) => s.status);
   const lockStatus = useLock((s) => s.status);
   const { needsSetup } = useOnboarding();
+  const [obscured, setObscured] = useState(false);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      setObscured(nextState !== 'active');
+    });
+    return () => sub.remove();
+  }, []);
   // Modo bolsillo (docs/08): with the app locked, shortcuts may open bolsillo/registro.
   const pocketMode = usePrivacySettings().pocketMode === true;
 
@@ -121,6 +129,12 @@ function NativeRootNavigator() {
           contentStyle: { backgroundColor: colors.bg },
         }}
       />
+      {obscured ? (
+        <View style={[styles.privacyCover, { backgroundColor: colors.bg }]}>
+          <TerracotaBackdrop />
+          <NumisLogo size={76} />
+        </View>
+      ) : null}
     </>
   );
 }
@@ -157,5 +171,15 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  privacyCover: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 999,
   },
 });

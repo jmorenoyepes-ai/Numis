@@ -1,6 +1,16 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { ArrowRight, ArrowsLeftRight, BugBeetle, Eye, EyeSlash, Fire, Plus, Target, Wallet } from 'phosphor-react-native';
+import {
+  ArrowRight,
+  ArrowsClockwise,
+  BugBeetle,
+  Eye,
+  EyeSlash,
+  Fire,
+  Receipt,
+  Target,
+  Wallet,
+} from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,17 +23,19 @@ import { useSmartHomePreview } from '@/features/smart/useSmartPreview';
 import { useQuickAddModal } from '@/features/transactions/QuickAddContext';
 import { useCategories, useHome } from '@/features/transactions/hooks';
 import { es } from '@/i18n/es';
+import { useSync } from '@/sync/useSync';
 import { useTheme } from '@/theme';
 import {
   AmountText,
-  Button,
   Card,
-  CategoryIcon,
+  EmptyState,
   GlassSurface,
+  MovementRow,
+  ProgressBar,
+  ProgressRing,
   Skeleton,
   TerracotaBackdrop,
   Text,
-  resolveCategoryPair,
 } from '@/ui';
 
 function initialsOf(name: string | undefined) {
@@ -36,21 +48,25 @@ function initialsOf(name: string | undefined) {
 }
 
 export default function HomeScreen() {
-  const { colors, isDark, radii, spacing } = useTheme();
+  const { colors, radii, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const profile = useSession((s) => s.profile);
   const home = useHome();
   const goalsOverview = useGoals();
   const habit = useLocalQuery((ctx) => habitFor(ctx, new Date()), []);
   const smart = useSmartHomePreview();
+  const syncStatus = useSync((s) => s.status);
+  const lastSyncAt = useSync((s) => s.lastSyncAt);
   const { categories: expenseCats = [] } = useCategories('expense');
   const { categories: incomeCats = [] } = useCategories('income');
   const { openQuickAdd } = useQuickAddModal();
   const [hidden, setHidden] = useState(false);
 
-  const allCategories = [...expenseCats, ...incomeCats];
-  const catById = new Map(allCategories.map((c) => [c.id, c]));
+  const catById = new Map([...expenseCats, ...incomeCats].map((c) => [c.id, c]));
   const firstName = profile?.display_name?.split(' ')[0] ?? 'Numis';
+
+  const dailyBudget = smart.availableToday + smart.spentToday;
+  const availableRatio = dailyBudget > 0 ? smart.availableToday / dailyBudget : 0;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
@@ -64,7 +80,7 @@ export default function HomeScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header: Greeting + Streak + Avatar (opens Ajustes) */}
+        {/* Header: Greeting + Streak + Avatar */}
         <View style={styles.headerRow}>
           <View style={{ gap: 2 }}>
             <View style={[styles.linkRow, { gap: 8 }]}>
@@ -88,7 +104,7 @@ export default function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={es.settings.title}
           >
-            <GlassSurface borderRadius={22} style={styles.avatar}>
+            <GlassSurface borderRadius={22} interactive style={styles.avatar}>
               <Text variant="label" color="primary">
                 {initialsOf(profile?.display_name)}
               </Text>
@@ -96,11 +112,23 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        {/* Total balance card */}
+        {/* First-pull progress */}
+        {syncStatus === 'syncing' && !lastSyncAt ? (
+          <Card style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md }}>
+            <View style={[styles.linkRow, { gap: spacing.xs }]}>
+              <ArrowsClockwise size={16} color={colors.primary} />
+              <Text variant="caption" color="primary">
+                Bajando tus datos por primera vez…
+              </Text>
+            </View>
+          </Card>
+        ) : null}
+
+        {/* Protagonist: Disponible hoy con ProgressRing + Saldo secundario */}
         <Card style={{ gap: spacing.md }}>
           <View style={styles.rowBetween}>
             <Text variant="label" color="inkMuted">
-              {es.home.totalBalance}
+              Disponible hoy
             </Text>
             <Pressable
               onPress={() => setHidden((v) => !v)}
@@ -116,85 +144,91 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          {home === undefined ? (
-            <Skeleton width="65%" height={44} />
-          ) : hidden ? (
-            <Text variant="amountXl" tabularNums>
-              $ ••••••
-            </Text>
-          ) : (
-            <AmountText amount={home.total} type="neutral" variant="amountXl" />
-          )}
-
-          {/* Month summary pills */}
-          <View style={[styles.monthRow, { gap: spacing.sm }]}>
-            <View
-              style={[
-                styles.monthCell,
-                { backgroundColor: colors.incomeSoft, borderRadius: radii.button },
-              ]}
-            >
-              <Text variant="caption" color="income">
-                {es.home.monthIn}
-              </Text>
-              {home === undefined ? (
-                <Skeleton width={80} height={18} />
-              ) : (
-                <Text variant="label" color="income" tabularNums>
-                  {hidden ? '••••' : formatCOP(home.month.income, 'plus')}
-                </Text>
-              )}
-            </View>
-
-            <View
-              style={[
-                styles.monthCell,
-                { backgroundColor: colors.surface2, borderRadius: radii.button },
-              ]}
-            >
-              <Text variant="caption" color="inkMuted">
-                {es.home.monthOut}
-              </Text>
-              {home === undefined ? (
-                <Skeleton width={80} height={18} />
-              ) : (
-                <Text variant="label" color="ink" tabularNums>
-                  {hidden ? '••••' : formatCOP(home.month.expense, 'minus')}
-                </Text>
-              )}
-            </View>
-          </View>
-
-          {/* Disponible hoy (Fase 5 preview) */}
           <Pressable
             onPress={() => router.push('/(app)/ajustes/presupuestos' as never)}
-            style={[
-              styles.availableBox,
-              { backgroundColor: colors.surface2, borderRadius: radii.button },
-            ]}
+            style={[styles.heroRingRow, { gap: spacing.md }]}
           >
-            <View style={styles.rowBetween}>
-              <Text variant="caption" color="inkMuted">
-                Disponible hoy
+            <ProgressRing progress={hidden ? 0 : availableRatio} size={96} strokeWidth={9}>
+              <Text variant="caption" color="primary" tabularNums>
+                {hidden ? '••%' : `${Math.round(availableRatio * 100)}%`}
               </Text>
-              <Text variant="label" color="primary" tabularNums>
-                {hidden ? '••••' : formatCOP(smart.availableToday)}
+            </ProgressRing>
+
+            <View style={styles.flexOne}>
+              <Text variant="title" tabularNums color="ink">
+                {hidden ? '$ ••••••' : formatCOP(smart.availableToday)}
+              </Text>
+              <Text variant="caption" color="inkMuted" tabularNums>
+                Ya gastaste {hidden ? '••••' : formatCOP(smart.spentToday)} hoy
               </Text>
             </View>
-            <Text variant="micro" color="inkMuted" tabularNums>
-              Ya gastaste {hidden ? '••••' : formatCOP(smart.spentToday)} hoy
-            </Text>
           </Pressable>
+
+          {/* Secondary total balance & month summary */}
+          <View style={[styles.secondaryBalance, { borderTopColor: colors.border }]}>
+            <View style={styles.rowBetween}>
+              <Text variant="caption" color="inkMuted">
+                {es.home.totalBalance}
+              </Text>
+              {home === undefined ? (
+                <Skeleton width={96} height={18} />
+              ) : hidden ? (
+                <Text variant="subtitle" tabularNums>
+                  $ ••••••
+                </Text>
+              ) : (
+                <AmountText amount={home.total} type="neutral" variant="subtitle" />
+              )}
+            </View>
+
+            <View style={[styles.monthRow, { gap: spacing.sm }]}>
+              <View
+                style={[
+                  styles.monthCell,
+                  { backgroundColor: colors.incomeSoft, borderRadius: radii.button },
+                ]}
+              >
+                <Text variant="caption" color="income">
+                  {es.home.monthIn}
+                </Text>
+                {home === undefined ? (
+                  <Skeleton width={80} height={18} />
+                ) : (
+                  <Text variant="label" color="income" tabularNums>
+                    {hidden ? '••••' : formatCOP(home.month.income, 'plus')}
+                  </Text>
+                )}
+              </View>
+
+              <View
+                style={[
+                  styles.monthCell,
+                  { backgroundColor: colors.surface2, borderRadius: radii.button },
+                ]}
+              >
+                <Text variant="caption" color="inkMuted">
+                  {es.home.monthOut}
+                </Text>
+                {home === undefined ? (
+                  <Skeleton width={80} height={18} />
+                ) : (
+                  <Text variant="label" color="ink" tabularNums>
+                    {hidden ? '••••' : formatCOP(home.month.expense, 'minus')}
+                  </Text>
+                )}
+              </View>
+            </View>
+          </View>
         </Card>
 
-        {/* Pockets horizontal strip */}
+        {/* Wallet-style Pockets strip */}
         <Card style={{ gap: spacing.md }}>
           <View style={styles.rowBetween}>
             <Text variant="label" color="inkMuted">
               {es.home.pocketsTitle}
             </Text>
             <Pressable
-              onPress={() => router.push('/(app)/ajustes/bolsillos')}
+              onPress={() => router.push('/(app)/ajustes/bolsillos' as never)}
               style={[styles.linkRow, { gap: 4 }]}
             >
               <Text variant="caption" color="primary">
@@ -206,8 +240,8 @@ export default function HomeScreen() {
 
           {home === undefined ? (
             <View style={[styles.monthRow, { gap: spacing.sm }]}>
-              <Skeleton width="48%" height={58} />
-              <Skeleton width="48%" height={58} />
+              <Skeleton width="48%" height={64} />
+              <Skeleton width="48%" height={64} />
             </View>
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -215,11 +249,12 @@ export default function HomeScreen() {
                 {home.pockets.map((p) => (
                   <Pressable
                     key={p.id}
-                    onPress={() => router.push('/(app)/ajustes/bolsillos')}
+                    onPress={() => router.push('/(app)/ajustes/bolsillos' as never)}
                     style={[
-                      styles.pocketChip,
+                      styles.pocketWallet,
                       {
                         backgroundColor: colors.surface2,
+                        borderColor: colors.border,
                         borderRadius: radii.button,
                       },
                     ]}
@@ -240,7 +275,7 @@ export default function HomeScreen() {
           )}
         </Card>
 
-        {/* Goals summary (Fase 3) */}
+        {/* Goals with ProgressBar */}
         {goalsOverview && goalsOverview.goals.length > 0 ? (
           <Card style={{ gap: spacing.sm }}>
             <View style={styles.rowBetween}>
@@ -263,34 +298,43 @@ export default function HomeScreen() {
                 <Pressable
                   key={goal.id}
                   onPress={() => router.push(`/(app)/meta/${goal.id}` as never)}
-                  style={[styles.linkRow, { justifyContent: 'space-between', paddingVertical: 4 }]}
+                  style={{ gap: 6, paddingVertical: 4 }}
                 >
-                  <View style={[styles.linkRow, { gap: 8, flex: 1 }]}>
-                    <Target size={16} weight="duotone" color={colors.primary} />
-                    <Text variant="label" numberOfLines={1}>
-                      {goal.name}
+                  <View style={styles.rowBetween}>
+                    <View style={[styles.linkRow, { gap: 8, flex: 1 }]}>
+                      <Target size={16} weight="duotone" color={colors.primary} />
+                      <Text variant="label" numberOfLines={1}>
+                        {goal.name}
+                      </Text>
+                    </View>
+                    <Text variant="caption" color="inkMuted" tabularNums>
+                      {hidden ? '••%' : `${pct}%`}
                     </Text>
                   </View>
-                  <Text variant="caption" color="inkMuted" tabularNums>
-                    {hidden ? '••%' : `${pct}%`}
-                  </Text>
+                  <ProgressBar
+                    progress={hidden ? 0 : goal.progress}
+                    color={goal.status === 'completed' ? colors.income : colors.primary}
+                    height={6}
+                  />
                 </Pressable>
               );
             })}
           </Card>
         ) : null}
 
-        {/* Hormiga card (Fase 5 preview) */}
-        <Card style={{ gap: 4 }}>
-          <View style={[styles.linkRow, { gap: 8 }]}>
-            <BugBeetle size={18} weight="duotone" color={colors.warning} />
-            <Text variant="label">Gastos hormiga esta semana</Text>
-          </View>
-          <Text variant="caption" color="inkMuted" tabularNums>
-            {hidden ? '••••' : formatCOP(smart.hormigaWeek)} ({smart.hormigaCount} gastos). Al año
-            serían ~{hidden ? '••••' : formatCOP(smart.hormigaYearly)}.
-          </Text>
-        </Card>
+        {/* Hormiga hidden when zero */}
+        {smart.hormigaWeek > 0 ? (
+          <Card style={{ gap: 4 }}>
+            <View style={[styles.linkRow, { gap: 8 }]}>
+              <BugBeetle size={18} weight="duotone" color={colors.warning} />
+              <Text variant="label">Gastos hormiga esta semana</Text>
+            </View>
+            <Text variant="caption" color="inkMuted" tabularNums>
+              {hidden ? '••••' : formatCOP(smart.hormigaWeek)} ({smart.hormigaCount} gastos). Al año
+              serían ~{hidden ? '••••' : formatCOP(smart.hormigaYearly)}.
+            </Text>
+          </Card>
+        ) : null}
 
         {/* Recent movements */}
         <Card style={{ gap: spacing.md }}>
@@ -299,7 +343,7 @@ export default function HomeScreen() {
               {es.home.recentTitle}
             </Text>
             <Pressable
-              onPress={() => router.push('/(app)/movimientos')}
+              onPress={() => router.push('/(app)/movimientos' as never)}
               style={[styles.linkRow, { gap: 4 }]}
             >
               <Text variant="caption" color="primary">
@@ -316,74 +360,33 @@ export default function HomeScreen() {
               <Skeleton height={44} />
             </View>
           ) : home.recent.length === 0 ? (
-            <View style={[styles.emptyBox, { gap: spacing.sm }]}>
-              <Text variant="subtitle">{es.home.emptyTitle}</Text>
-              <Text variant="body" color="inkMuted" style={styles.centered}>
-                {es.home.emptyBody}
-              </Text>
-              <Button
-                label={es.quickAdd.saveExpense}
-                variant="secondary"
-                onPress={() => openQuickAdd('expense')}
-                icon={<Plus size={18} color={colors.ink} />}
-              />
-            </View>
+            <EmptyState
+              icon={<Receipt size={28} weight="duotone" color={colors.primary} />}
+              title={es.home.emptyTitle}
+              description={es.home.emptyBody}
+              actionLabel={es.quickAdd.saveExpense}
+              onAction={() => openQuickAdd('expense')}
+            />
           ) : (
-            <View style={{ gap: spacing.sm }}>
+            <View style={{ gap: spacing.xs }}>
               {home.recent.map((tx) => {
                 const cat = tx.category_id ? catById.get(tx.category_id) : undefined;
-                const pair = cat ? resolveCategoryPair(cat.color, isDark) : null;
                 return (
-                  <Pressable
+                  <MovementRow
                     key={tx.id}
+                    title={
+                      tx.type === 'transfer'
+                        ? es.movements.transferLabel
+                        : cat?.name ?? 'Movimiento'
+                    }
+                    subtitle={tx.note}
+                    amount={tx.amount}
+                    type={tx.type}
+                    iconName={cat?.icon}
+                    colorValue={cat?.color}
+                    hiddenAmount={hidden}
                     onPress={() => router.push(`/(app)/movimiento/${tx.id}` as never)}
-                    style={styles.txRow}
-                  >
-                    <View style={[styles.txLeft, { gap: spacing.sm }]}>
-                      <View
-                        style={[
-                          styles.iconBadge,
-                          { backgroundColor: pair ? pair.soft : colors.surface2 },
-                        ]}
-                      >
-                        {tx.type === 'transfer' ? (
-                          <ArrowsLeftRight size={18} weight="duotone" color={colors.primary} />
-                        ) : (
-                          <CategoryIcon
-                            name={cat?.icon ?? 'DotsThreeCircle'}
-                            size={18}
-                            color={pair ? pair.fg : colors.primary}
-                          />
-                        )}
-                      </View>
-                      <View style={styles.txText}>
-                        <Text variant="label" numberOfLines={1}>
-                          {tx.type === 'transfer'
-                            ? es.movements.transferLabel
-                            : cat?.name ?? 'Movimiento'}
-                        </Text>
-                        {tx.note ? (
-                          <Text variant="caption" color="inkMuted" numberOfLines={1}>
-                            {tx.note}
-                          </Text>
-                        ) : null}
-                      </View>
-                    </View>
-
-                    {hidden ? (
-                      <Text variant="label" tabularNums>
-                        ••••
-                      </Text>
-                    ) : (
-                      <AmountText
-                        amount={tx.amount}
-                        type={
-                          tx.type === 'income' || tx.type === 'expense' ? tx.type : 'neutral'
-                        }
-                        variant="label"
-                      />
-                    )}
-                  </Pressable>
+                  />
                 );
               })}
             </View>
@@ -422,15 +425,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  heroRingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  flexOne: {
+    flex: 1,
+    gap: 2,
+  },
+  secondaryBalance: {
+    borderTopWidth: 1,
+    paddingTop: 12,
+    gap: 10,
+  },
   monthRow: {
     flexDirection: 'row',
   },
   monthCell: {
     flex: 1,
-    padding: 12,
-    gap: 2,
-  },
-  availableBox: {
     padding: 12,
     gap: 2,
   },
@@ -441,43 +453,15 @@ const styles = StyleSheet.create({
   pocketsRow: {
     flexDirection: 'row',
   },
-  pocketChip: {
-    minWidth: 132,
+  pocketWallet: {
+    minWidth: 140,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 4,
+    paddingVertical: 12,
+    borderWidth: 1,
+    gap: 6,
   },
   pocketHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  emptyBox: {
-    alignItems: 'center',
-    paddingVertical: 16,
-  },
-  centered: {
-    textAlign: 'center',
-  },
-  txRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
-  txLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 12,
-  },
-  txText: {
-    flex: 1,
-  },
-  iconBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

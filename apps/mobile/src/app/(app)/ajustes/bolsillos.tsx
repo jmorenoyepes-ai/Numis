@@ -1,6 +1,6 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { Archive, ArrowLeft, ArrowsLeftRight, Plus, Wallet } from 'phosphor-react-native';
+import { Archive, ArrowsLeftRight, PencilSimple, Plus, Wallet } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,65 +9,92 @@ import { useQuickAddModal } from '@/features/transactions/QuickAddContext';
 import { usePockets } from '@/features/transactions/hooks';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
-import { Button, Card, Chip, Sheet, Skeleton, TerracotaBackdrop, Text, TextField } from '@/ui';
+import {
+  AmountField,
+  Button,
+  Card,
+  Chip,
+  ConfirmSheet,
+  EmptyState,
+  ListRow,
+  ScreenHeader,
+  Sheet,
+  Skeleton,
+  TerracotaBackdrop,
+  Text,
+  TextField,
+  friendlyErrorMessage,
+} from '@/ui';
 
 export default function PocketsScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { pockets, create, archive, transfer, nameTaken } = usePockets({ includeArchived: true });
+  const { pockets, create, update, archive, transfer, nameTaken } = usePockets({
+    includeArchived: true,
+  });
   const { showUndoToast } = useQuickAddModal();
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingPocketId, setEditingPocketId] = useState<string | null>(null);
   const [name, setName] = useState('');
-  const [initialStr, setInitialStr] = useState('');
+  const [initialBalance, setInitialBalance] = useState(0);
   const [createError, setCreateError] = useState<string | null>(null);
 
   const [transferOpen, setTransferOpen] = useState(false);
   const [fromId, setFromId] = useState<string | null>(null);
   const [toId, setToId] = useState<string | null>(null);
-  const [transferAmountStr, setTransferAmountStr] = useState('');
+  const [transferAmount, setTransferAmount] = useState(0);
   const [transferError, setTransferError] = useState<string | null>(null);
+
+  const [archiveTargetId, setArchiveTargetId] = useState<string | null>(null);
 
   const activePockets = (pockets ?? []).filter((p) => !p.archived_at);
   const archivedPockets = (pockets ?? []).filter((p) => Boolean(p.archived_at));
-  const duplicateName = name.trim().length > 0 && nameTaken(name.trim());
+  const duplicateName =
+    name.trim().length > 0 && nameTaken(name.trim(), editingPocketId ?? undefined);
 
-  const handleCreate = () => {
+  const handleCreateOrUpdate = () => {
     if (!name.trim() || duplicateName) return;
     try {
-      create({
-        name: name.trim(),
-        kind: 'bank',
-        icon: 'Wallet',
-        color: '#B5562F',
-        initial_balance: Number(initialStr.replaceAll(/\D/g, '')) || 0,
-      });
+      if (editingPocketId) {
+        update(editingPocketId, { name: name.trim() });
+      } else {
+        create({
+          name: name.trim(),
+          kind: 'bank',
+          icon: 'Wallet',
+          color: '#B5562F',
+          initial_balance: initialBalance,
+        });
+      }
       setName('');
-      setInitialStr('');
+      setInitialBalance(0);
+      setEditingPocketId(null);
       setCreateError(null);
       setCreateOpen(false);
     } catch (e) {
-      setCreateError(e instanceof Error ? e.message : 'No se pudo crear');
+      const msg = e instanceof Error ? e.message : 'No se pudo guardar';
+      setCreateError(friendlyErrorMessage(msg) ?? msg);
     }
   };
 
   const handleTransfer = () => {
     const f = fromId ?? activePockets[0]?.id;
     const t = toId ?? activePockets[1]?.id;
-    const amount = Number(transferAmountStr.replaceAll(/\D/g, '')) || 0;
     if (!f || !t || f === t) {
       setTransferError(es.settings.pockets.samePocketError);
       return;
     }
-    if (amount <= 0) return;
+    if (transferAmount <= 0) return;
     try {
-      const res = transfer({ fromPocketId: f, toPocketId: t, amount });
-      setTransferAmountStr('');
+      const res = transfer({ fromPocketId: f, toPocketId: t, amount: transferAmount });
+      setTransferAmount(0);
       setTransferError(null);
       setTransferOpen(false);
       showUndoToast(res.message, () => undefined);
     } catch (e) {
-      setTransferError(e instanceof Error ? e.message : 'No se pudo transferir');
+      const msg = e instanceof Error ? e.message : 'No se pudo transferir';
+      setTransferError(friendlyErrorMessage(msg) ?? msg);
     }
   };
 
@@ -83,20 +110,19 @@ export default function PocketsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={10}
-          style={[styles.backBtn, { gap: spacing.xs }]}
-        >
-          <ArrowLeft size={20} color={colors.ink} />
-          <Text variant="title">{es.settings.pockets.title}</Text>
-        </Pressable>
+        <ScreenHeader title={es.settings.pockets.title} onBack={() => router.back()} />
 
         <View style={[styles.actionsRow, { gap: spacing.sm }]}>
           <Button
             label={es.settings.pockets.newBtn}
             variant="primary"
-            onPress={() => setCreateOpen(true)}
+            onPress={() => {
+              setEditingPocketId(null);
+              setName('');
+              setInitialBalance(0);
+              setCreateError(null);
+              setCreateOpen(true);
+            }}
             icon={<Plus size={18} color={colors.onPrimary} />}
             style={styles.flexBtn}
           />
@@ -107,6 +133,8 @@ export default function PocketsScreen() {
               onPress={() => {
                 setFromId(activePockets[0]?.id ?? null);
                 setToId(activePockets[1]?.id ?? null);
+                setTransferAmount(0);
+                setTransferError(null);
                 setTransferOpen(true);
               }}
               icon={<ArrowsLeftRight size={18} color={colors.ink} />}
@@ -120,76 +148,110 @@ export default function PocketsScreen() {
             <Skeleton height={48} />
             <Skeleton height={48} />
           </Card>
+        ) : activePockets.length === 0 ? (
+          <EmptyState
+            icon={<Wallet size={28} color={colors.primary} />}
+            title="Sin bolsillos activos"
+            description="Crea tu primer bolsillo para organizar tu efectivo, cuentas o billeteras."
+            actionLabel={es.settings.pockets.newBtn}
+            onAction={() => setCreateOpen(true)}
+          />
         ) : (
-          <Card style={{ gap: spacing.sm }}>
+          <Card style={{ gap: spacing.xs, paddingVertical: spacing.xs }}>
             {activePockets.map((p) => (
-              <View key={p.id} style={styles.row}>
-                <View style={[styles.rowLeft, { gap: spacing.sm }]}>
-                  <Wallet size={20} weight="duotone" color={colors.primary} />
-                  <View>
-                    <Text variant="label">{p.name}</Text>
-                    <Text variant="caption" color="inkMuted" tabularNums>
-                      {formatCOP(p.balance)}
-                    </Text>
+              <ListRow
+                key={p.id}
+                left={<Wallet size={18} weight="duotone" color={colors.primary} />}
+                title={p.name}
+                subtitle={formatCOP(p.balance)}
+                right={
+                  <View style={[styles.rowLeft, { gap: spacing.sm }]}>
+                    <Pressable
+                      onPress={() => {
+                        setEditingPocketId(p.id);
+                        setName(p.name);
+                        setCreateError(null);
+                        setCreateOpen(true);
+                      }}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Editar ${p.name}`}
+                    >
+                      <PencilSimple size={16} color={colors.inkMuted} />
+                    </Pressable>
+                    {activePockets.length > 1 ? (
+                      <Pressable
+                        onPress={() => setArchiveTargetId(p.id)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Archivar ${p.name}`}
+                      >
+                        <Archive size={16} color={colors.inkMuted} />
+                      </Pressable>
+                    ) : null}
                   </View>
-                </View>
-
-                <Pressable onPress={() => archive(p.id, true)} hitSlop={8}>
-                  <Archive size={18} color={colors.inkMuted} />
-                </Pressable>
-              </View>
-            ))}
-
-            {archivedPockets.map((p) => (
-              <View key={p.id} style={[styles.row, { opacity: 0.6 }]}>
-                <View style={[styles.rowLeft, { gap: spacing.sm }]}>
-                  <Wallet size={20} weight="regular" color={colors.inkMuted} />
-                  <View>
-                    <Text variant="label">{p.name}</Text>
-                    <Text variant="caption" color="inkMuted">
-                      Archivado
-                    </Text>
-                  </View>
-                </View>
-                <Pressable onPress={() => archive(p.id, false)} hitSlop={8}>
-                  <Text variant="caption" color="primary">
-                    {es.settings.pockets.unarchiveBtn}
-                  </Text>
-                </Pressable>
-              </View>
+                }
+              />
             ))}
           </Card>
         )}
+
+        {archivedPockets.length > 0 ? (
+          <Card style={{ gap: spacing.sm }}>
+            <Text variant="label" color="inkMuted">
+              Archivados
+            </Text>
+            {archivedPockets.map((p) => (
+              <ListRow
+                key={p.id}
+                title={p.name}
+                subtitle={formatCOP(p.balance)}
+                right={
+                  <Pressable onPress={() => archive(p.id, false)} hitSlop={8}>
+                    <Text variant="caption" color="primary">
+                      Reactivar
+                    </Text>
+                  </Pressable>
+                }
+              />
+            ))}
+          </Card>
+        ) : null}
       </ScrollView>
 
-      {/* New Pocket Sheet */}
       <Sheet visible={createOpen} onClose={() => setCreateOpen(false)}>
         <View style={{ gap: spacing.md }}>
-          <Text variant="heading">{es.settings.pockets.newBtn}</Text>
+          <Text variant="heading">
+            {editingPocketId ? 'Editar bolsillo' : 'Nuevo bolsillo'}
+          </Text>
           <TextField
             label={es.settings.pockets.nameLabel}
             placeholder={es.settings.pockets.namePlaceholder}
             value={name}
             onChangeText={setName}
-            error={duplicateName ? es.settings.pockets.nameTaken(name.trim()) : createError ?? undefined}
+            error={
+              duplicateName
+                ? 'Ya existe un bolsillo con ese nombre'
+                : createError ?? undefined
+            }
           />
-          <TextField
-            label={es.settings.pockets.initialLabel}
-            placeholder="0"
-            keyboardType="number-pad"
-            value={initialStr}
-            onChangeText={(t) => setInitialStr(t.replaceAll(/\D/g, '').slice(0, 12))}
-          />
+          {!editingPocketId ? (
+            <AmountField
+              label="Saldo inicial"
+              value={initialBalance}
+              onChangeValue={setInitialBalance}
+            />
+          ) : null}
           <Button
             label={es.settings.pockets.saveBtn}
+            size="lg"
             variant="primary"
             disabled={!name.trim() || duplicateName}
-            onPress={handleCreate}
+            onPress={handleCreateOrUpdate}
           />
         </View>
       </Sheet>
 
-      {/* Transfer Sheet */}
       <Sheet visible={transferOpen} onClose={() => setTransferOpen(false)}>
         <View style={{ gap: spacing.md }}>
           <Text variant="heading">{es.settings.pockets.transferTitle}</Text>
@@ -202,14 +264,10 @@ export default function PocketsScreen() {
                 key={p.id}
                 label={p.name}
                 selected={p.id === fromId}
-                onPress={() => {
-                  setFromId(p.id);
-                  setTransferError(null);
-                }}
+                onPress={() => setFromId(p.id)}
               />
             ))}
           </View>
-
           <Text variant="label" color="inkMuted">
             {es.settings.pockets.toLabel}
           </Text>
@@ -219,31 +277,40 @@ export default function PocketsScreen() {
                 key={p.id}
                 label={p.name}
                 selected={p.id === toId}
-                onPress={() => {
-                  setToId(p.id);
-                  setTransferError(null);
-                }}
+                onPress={() => setToId(p.id)}
               />
             ))}
           </View>
-
-          <TextField
+          <AmountField
             label={es.settings.pockets.amountLabel}
-            placeholder="0"
-            keyboardType="number-pad"
-            value={transferAmountStr}
-            onChangeText={(t) => setTransferAmountStr(t.replaceAll(/\D/g, '').slice(0, 12))}
+            value={transferAmount}
+            onChangeValue={setTransferAmount}
             error={transferError ?? undefined}
           />
-
           <Button
             label={es.settings.pockets.confirmTransferBtn}
+            size="lg"
             variant="primary"
-            disabled={(Number(transferAmountStr) || 0) <= 0}
+            disabled={transferAmount <= 0}
             onPress={handleTransfer}
           />
         </View>
       </Sheet>
+
+      <ConfirmSheet
+        visible={archiveTargetId !== null}
+        title="¿Archivar bolsillo?"
+        description="Seguirá apareciendo en tus reportes anteriores, pero no en el selector rápido."
+        confirmLabel="Archivar"
+        destructive
+        onConfirm={() => {
+          if (archiveTargetId) {
+            archive(archiveTargetId, true);
+          }
+          setArchiveTargetId(null);
+        }}
+        onCancel={() => setArchiveTargetId(null)}
+      />
     </View>
   );
 }
@@ -252,21 +319,11 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   actionsRow: {
     flexDirection: 'row',
   },
   flexBtn: {
     flex: 1,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
   },
   rowLeft: {
     flexDirection: 'row',

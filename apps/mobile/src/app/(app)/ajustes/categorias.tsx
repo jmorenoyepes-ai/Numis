@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Archive, ArrowLeft, Plus } from 'phosphor-react-native';
+import { Archive, PencilSimple, Plus, Tag } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,12 +11,17 @@ import {
   Button,
   Card,
   CategoryIcon,
-  Chip,
+  ConfirmSheet,
+  EmptyState,
+  ListRow,
+  ScreenHeader,
+  SegmentedControl,
   Sheet,
   Skeleton,
   TerracotaBackdrop,
   Text,
   TextField,
+  friendlyErrorMessage,
   resolveCategoryPair,
 } from '@/ui';
 
@@ -24,26 +29,36 @@ export default function CategoriesScreen() {
   const { colors, isDark, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
-  const { categories, create, archive } = useCategories(kind, { includeArchived: true });
+  const { categories, create, update, archive } = useCategories(kind, {
+    includeArchived: true,
+  });
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [selectedColor, setSelectedColor] = useState<string>(categoryColors[0].light.fg);
   const [error, setError] = useState<string | null>(null);
+  const [archiveTargetId, setArchiveTargetId] = useState<string | null>(null);
 
-  const handleCreate = () => {
+  const handleSave = () => {
     if (!name.trim()) return;
     try {
-      create({
-        name: name.trim(),
-        icon: kind === 'income' ? 'Briefcase' : 'Tag',
-        color: selectedColor,
-      });
+      if (editingId) {
+        update(editingId, { name: name.trim(), color: selectedColor });
+      } else {
+        create({
+          name: name.trim(),
+          icon: kind === 'income' ? 'Briefcase' : 'Tag',
+          color: selectedColor,
+        });
+      }
       setName('');
+      setEditingId(null);
       setError(null);
       setCreateOpen(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo crear');
+      const msg = e instanceof Error ? e.message : 'No se pudo guardar';
+      setError(friendlyErrorMessage(msg) ?? msg);
     }
   };
 
@@ -59,33 +74,33 @@ export default function CategoriesScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={10}
-          style={[styles.backBtn, { gap: spacing.xs }]}
-        >
-          <ArrowLeft size={20} color={colors.ink} />
-          <Text variant="title">{es.settings.categories.title}</Text>
-        </Pressable>
+        <ScreenHeader
+          title={es.settings.categories.title}
+          onBack={() => router.back()}
+          action={
+            <Button
+              label={es.settings.categories.newBtn}
+              size="sm"
+              variant="primary"
+              onPress={() => {
+                setEditingId(null);
+                setName('');
+                setSelectedColor(categoryColors[0].light.fg);
+                setError(null);
+                setCreateOpen(true);
+              }}
+              icon={<Plus size={16} color={colors.onPrimary} />}
+            />
+          }
+        />
 
-        <View style={[styles.row, { gap: spacing.xs }]}>
-          <Chip
-            label={es.movements.filterExpense}
-            selected={kind === 'expense'}
-            onPress={() => setKind('expense')}
-          />
-          <Chip
-            label={es.movements.filterIncome}
-            selected={kind === 'income'}
-            onPress={() => setKind('income')}
-          />
-        </View>
-
-        <Button
-          label={es.settings.categories.newBtn}
-          variant="primary"
-          onPress={() => setCreateOpen(true)}
-          icon={<Plus size={18} color={colors.onPrimary} />}
+        <SegmentedControl<'expense' | 'income'>
+          options={[
+            { value: 'expense', label: es.movements.filterExpense },
+            { value: 'income', label: es.movements.filterIncome },
+          ]}
+          value={kind}
+          onChange={setKind}
         />
 
         {categories === undefined ? (
@@ -93,28 +108,56 @@ export default function CategoriesScreen() {
             <Skeleton height={44} />
             <Skeleton height={44} />
           </Card>
+        ) : categories.length === 0 ? (
+          <EmptyState
+            icon={<Tag size={28} color={colors.primary} />}
+            title="Sin categorías"
+            description="Crea categorías para organizar tus gastos o ingresos."
+            actionLabel={es.settings.categories.newBtn}
+            onAction={() => setCreateOpen(true)}
+          />
         ) : (
-          <Card style={{ gap: spacing.sm }}>
+          <Card style={{ gap: spacing.xs, paddingVertical: spacing.xs }}>
             {categories.map((cat) => {
               const pair = resolveCategoryPair(cat.color, isDark);
               return (
-                <View key={cat.id} style={[styles.catRow, cat.archived_at ? { opacity: 0.55 } : undefined]}>
-                  <View style={[styles.rowLeft, { gap: spacing.sm }]}>
-                    <View style={[styles.iconBadge, { backgroundColor: pair.soft }]}>
-                      <CategoryIcon name={cat.icon} size={18} color={pair.fg} />
-                    </View>
-                    <Text variant="label">{cat.name}</Text>
-                  </View>
-
-                  <Pressable onPress={() => archive(cat.id, !cat.archived_at)} hitSlop={8}>
-                    {cat.archived_at ? (
-                      <Text variant="caption" color="primary">
-                        {es.settings.categories.unarchiveBtn}
-                      </Text>
-                    ) : (
-                      <Archive size={18} color={colors.inkMuted} />
-                    )}
-                  </Pressable>
+                <View key={cat.id} style={cat.archived_at ? { opacity: 0.55 } : undefined}>
+                  <ListRow
+                    left={
+                      <View style={[styles.iconBadge, { backgroundColor: pair.soft }]}>
+                        <CategoryIcon name={cat.icon} size={18} color={pair.fg} />
+                      </View>
+                    }
+                    title={cat.name}
+                    subtitle={cat.archived_at ? 'Archivada' : undefined}
+                    right={
+                      <View style={[styles.rowLeft, { gap: spacing.sm }]}>
+                        <Pressable
+                          onPress={() => {
+                            setEditingId(cat.id);
+                            setName(cat.name);
+                            setSelectedColor(cat.color);
+                            setError(null);
+                            setCreateOpen(true);
+                          }}
+                          hitSlop={8}
+                        >
+                          <PencilSimple size={16} color={colors.inkMuted} />
+                        </Pressable>
+                        {cat.archived_at ? (
+                          <Pressable onPress={() => archive(cat.id, false)} hitSlop={8}>
+                            <Text variant="caption" color="primary">
+                              {es.settings.categories.unarchiveBtn}
+                            </Text>
+                          </Pressable>
+                        ) : (
+                          <Pressable onPress={() => setArchiveTargetId(cat.id)} hitSlop={8}>
+                            <Archive size={16} color={colors.inkMuted} />
+                          </Pressable>
+                        )}
+                      </View>
+                    }
+                  />
                 </View>
               );
             })}
@@ -124,7 +167,9 @@ export default function CategoriesScreen() {
 
       <Sheet visible={createOpen} onClose={() => setCreateOpen(false)}>
         <View style={{ gap: spacing.md }}>
-          <Text variant="heading">{es.settings.categories.newBtn}</Text>
+          <Text variant="heading">
+            {editingId ? 'Editar categoría' : es.settings.categories.newBtn}
+          </Text>
           <TextField
             label={es.settings.categories.nameLabel}
             placeholder={es.settings.categories.namePlaceholder}
@@ -135,17 +180,18 @@ export default function CategoriesScreen() {
           <Text variant="label" color="inkMuted">
             {es.settings.categories.colorLabel}
           </Text>
-          <View style={[styles.colorsWrap, { gap: spacing.xs }]}>
-            {categoryColors.map((c) => {
-              const active = selectedColor === c.light.fg;
+          <View style={[styles.colorsWrap, { gap: spacing.sm }]}>
+            {categoryColors.map((pair, idx) => {
+              const fg = isDark ? pair.dark.fg : pair.light.fg;
+              const active = selectedColor === pair.light.fg || selectedColor === fg;
               return (
                 <Pressable
-                  key={c.id}
-                  onPress={() => setSelectedColor(c.light.fg)}
+                  key={idx}
+                  onPress={() => setSelectedColor(pair.light.fg)}
                   style={[
                     styles.colorDot,
                     {
-                      backgroundColor: isDark ? c.dark.fg : c.light.fg,
+                      backgroundColor: fg,
                       borderWidth: active ? 3 : 0,
                       borderColor: colors.ink,
                     },
@@ -156,12 +202,26 @@ export default function CategoriesScreen() {
           </View>
           <Button
             label={es.settings.categories.saveBtn}
+            size="lg"
             variant="primary"
             disabled={!name.trim()}
-            onPress={handleCreate}
+            onPress={handleSave}
           />
         </View>
       </Sheet>
+
+      <ConfirmSheet
+        visible={archiveTargetId !== null}
+        title="¿Archivar categoría?"
+        description="Tus movimientos anteriores la conservarán, pero dejará de aparecer al registrar nuevos."
+        confirmLabel="Archivar"
+        destructive
+        onConfirm={() => {
+          if (archiveTargetId) archive(archiveTargetId, true);
+          setArchiveTargetId(null);
+        }}
+        onCancel={() => setArchiveTargetId(null)}
+      />
     </View>
   );
 }
@@ -170,28 +230,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  catRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
   rowLeft: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   iconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -200,8 +246,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   colorDot: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
   },
 });

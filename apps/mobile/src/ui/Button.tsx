@@ -1,7 +1,14 @@
-import { GlassView, isGlassEffectAPIAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
-import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -11,15 +18,19 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useTheme } from '@/theme';
+import { GlassSurface } from './GlassSurface';
 import { Text } from './Text';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
+export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
+  size?: ButtonSize;
   disabled?: boolean;
+  loading?: boolean;
   haptic?: boolean;
   icon?: React.ReactNode;
   accessibilityLabel?: string;
@@ -28,29 +39,38 @@ export interface ButtonProps {
 }
 
 const PRESS_DURATION_MS = 120;
-const canUseNativeGlass = isGlassEffectAPIAvailable();
+
+const SIZE_MAP: Record<ButtonSize, { minHeight: number; paddingHorizontal: number; hitSlop: number }> = {
+  sm: { minHeight: 36, paddingHorizontal: 14, hitSlop: 4 },
+  md: { minHeight: 48, paddingHorizontal: 24, hitSlop: 0 },
+  lg: { minHeight: 56, paddingHorizontal: 24, hitSlop: 0 },
+};
 
 export function Button({
   label,
   onPress,
   variant = 'primary',
+  size = 'md',
   disabled = false,
+  loading = false,
   haptic = true,
   icon,
   accessibilityLabel,
   accessibilityHint,
   style,
 }: ButtonProps) {
-  const { colors, isDark, spacing } = useTheme();
+  const { colors, radii } = useTheme();
   const reducedMotion = useReducedMotion();
   const scale = useSharedValue(1);
+  const isBlocked = disabled || loading;
+  const metrics = SIZE_MAP[size];
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
   const handlePressIn = () => {
-    if (disabled || reducedMotion) return;
+    if (isBlocked || reducedMotion) return;
     scale.set(
       withTiming(0.97, {
         duration: PRESS_DURATION_MS,
@@ -70,137 +90,126 @@ export function Button({
   };
 
   const handlePress = () => {
-    if (disabled) return;
+    if (isBlocked) return;
     if (haptic && Platform.OS !== 'web') {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
     onPress();
   };
 
-  const textColor = variant === 'primary' ? 'onPrimary' : variant === 'ghost' ? 'primary' : 'ink';
+  const textColor =
+    isBlocked && !loading
+      ? 'inkMuted'
+      : variant === 'primary' || variant === 'destructive'
+        ? 'onPrimary'
+        : variant === 'ghost'
+          ? 'primary'
+          : 'ink';
 
-  const webGlass =
-    Platform.OS === 'web' && variant !== 'ghost'
-      ? ({
-          backdropFilter: 'blur(18px) saturate(165%)',
-          WebkitBackdropFilter: 'blur(18px) saturate(165%)',
-          boxShadow:
-            variant === 'primary'
-              ? '0 6px 18px rgba(168, 75, 37, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35)'
-              : '0 4px 14px rgba(36, 24, 17, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72)',
-        } as unknown as ViewStyle)
-      : undefined;
+  const spinnerColor =
+    variant === 'primary' || variant === 'destructive' ? colors.onPrimary : colors.primary;
 
-  const getVisualStyle = (pressed: boolean): ViewStyle => {
-    if (variant === 'primary') {
-      return {
-        backgroundColor: pressed
-          ? colors.primaryPressed
-          : isDark
-            ? 'rgba(224, 122, 79, 0.9)'
-            : 'rgba(168, 75, 37, 0.9)',
-        borderColor: isDark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.36)',
-        borderWidth: 1,
-      };
-    }
-    if (variant === 'secondary') {
-      return {
-        backgroundColor: pressed ? colors.glassSurfacePressed : colors.glassSurface,
-        borderColor: isDark ? 'rgba(245, 237, 228, 0.22)' : 'rgba(255, 255, 255, 0.78)',
-        borderWidth: 1,
-      };
-    }
-    return {
-      backgroundColor: pressed ? colors.glassSurface : 'transparent',
-      borderColor: pressed ? colors.glassBorder : 'transparent',
-      borderWidth: 1,
-    };
-  };
+  const renderContent = () => (
+    <View style={[styles.contentRow, { opacity: isBlocked && !loading && variant !== 'primary' && variant !== 'destructive' ? 0.65 : 1 }]}>
+      {loading ? (
+        <ActivityIndicator size="small" color={spinnerColor} />
+      ) : (
+        <>
+          {icon}
+          <Text variant="label" color={textColor} style={styles.label}>
+            {label}
+          </Text>
+        </>
+      )}
+    </View>
+  );
 
   return (
     <Pressable
       onPress={handlePress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
-      disabled={disabled}
+      disabled={isBlocked}
+      hitSlop={metrics.hitSlop}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled: isBlocked, busy: loading }}
+      style={size === 'lg' ? styles.fullWidth : undefined}
     >
       {({ pressed }) => {
-        const containerStyle = [
-          styles.base,
-          {
-            borderRadius: 999,
-            paddingHorizontal: spacing.xl,
-            paddingVertical: 13,
-            opacity: disabled ? 0.45 : 1,
-          },
-          getVisualStyle(pressed && !disabled),
-          webGlass,
-          animatedStyle,
-          style,
-        ];
+        const activePressed = pressed && !isBlocked;
 
-        if (canUseNativeGlass && variant !== 'ghost') {
+        if (variant === 'ghost') {
           return (
-            <Animated.View style={[styles.glassOuter, animatedStyle, style]}>
-              <GlassView
-                glassEffectStyle="regular"
-                isInteractive={!disabled}
-                tintColor={
-                  variant === 'primary'
-                    ? pressed
-                      ? colors.primaryPressed
-                      : colors.primary
-                    : colors.glassSurface
-                }
-                colorScheme={isDark ? 'dark' : 'light'}
-                style={[
-                  styles.base,
-                  {
-                    borderRadius: 999,
-                    paddingHorizontal: spacing.xl,
-                    paddingVertical: 13,
-                    opacity: disabled ? 0.45 : 1,
-                    borderWidth: 1,
-                    borderColor:
-                      variant === 'primary'
-                        ? 'rgba(255, 255, 255, 0.32)'
-                        : colors.glassBorder,
-                  },
-                ]}
-              >
-                <Text variant="label" color={textColor} style={styles.label}>
-                  {label}
-                </Text>
-                {icon}
-              </GlassView>
+            <Animated.View
+              style={[
+                styles.base,
+                {
+                  minHeight: metrics.minHeight,
+                  paddingHorizontal: metrics.paddingHorizontal,
+                  borderRadius: radii.chip,
+                  backgroundColor: activePressed ? colors.surface2 : 'transparent',
+                },
+                animatedStyle,
+                style,
+              ]}
+            >
+              {renderContent()}
+            </Animated.View>
+          );
+        }
+
+        const tintColor =
+          variant === 'primary'
+            ? activePressed
+              ? colors.primaryPressed
+              : colors.primary
+            : variant === 'destructive'
+              ? colors.danger
+              : activePressed
+                ? colors.glassSurfacePressed
+                : colors.glassSurface;
+
+        if (variant === 'primary' || variant === 'destructive') {
+          const disabledSolid = isBlocked && !loading;
+          return (
+            <Animated.View
+              style={[
+                styles.base,
+                {
+                  minHeight: metrics.minHeight,
+                  paddingHorizontal: metrics.paddingHorizontal,
+                  borderRadius: radii.chip,
+                  backgroundColor: disabledSolid ? colors.surface2 : tintColor,
+                  borderWidth: disabledSolid ? 1 : 0,
+                  borderColor: disabledSolid ? colors.border : 'transparent',
+                },
+                animatedStyle,
+                style,
+              ]}
+            >
+              {renderContent()}
             </Animated.View>
           );
         }
 
         return (
-          <Animated.View style={containerStyle}>
-            {variant !== 'ghost' ? (
-              <View
-                pointerEvents="none"
-                style={[
-                  styles.specularEdge,
-                  {
-                    backgroundColor:
-                      variant === 'primary'
-                        ? 'rgba(255, 255, 255, 0.24)'
-                        : 'rgba(255, 255, 255, 0.55)',
-                  },
-                ]}
-              />
-            ) : null}
-            <Text variant="label" color={textColor} style={styles.label}>
-              {label}
-            </Text>
-            {icon}
+          <Animated.View style={[animatedStyle, style]}>
+            <GlassSurface
+              borderRadius={radii.chip}
+              interactive={!isBlocked}
+              tintColor={tintColor}
+              style={[
+                styles.base,
+                {
+                  minHeight: metrics.minHeight,
+                  paddingHorizontal: metrics.paddingHorizontal,
+                },
+              ]}
+            >
+              {renderContent()}
+            </GlassSurface>
           </Animated.View>
         );
       }}
@@ -209,26 +218,19 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  glassOuter: {
-    borderRadius: 999,
-    overflow: 'hidden',
+  fullWidth: {
+    width: '100%',
   },
   base: {
-    minHeight: 48,
-    minWidth: 48,
-    flexDirection: 'row',
-    gap: 8,
+    minWidth: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
-  specularEdge: {
-    position: 'absolute',
-    top: 1,
-    left: 18,
-    right: 18,
-    height: 1,
-    borderRadius: 1,
+  contentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   label: {
     textAlign: 'center',

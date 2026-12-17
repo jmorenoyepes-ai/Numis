@@ -9,20 +9,20 @@ Decisión clave: **los gastos no van en rojo.** Son la mayoría de los movimient
 ### Modo claro
 | Token | Hex | Uso |
 |---|---|---|
-| `bg` | `#F3ECE2` | Fondo (papel avena mate, sin brillo blanco) |
-| `surface` | `#FAF6F0` | Tarjetas, hojas |
-| `surface-2` | `#EAE0D3` | Chips, campos, fondos secundarios |
-| `border` | `#D9CBB9` | Separadores |
-| `ink` | `#241811` | Texto principal y **gastos** |
-| `ink-muted` | `#5C4B3D` | Texto secundario (alto contraste legible) |
-| `primary` | `#A84B25` | Arcilla profunda: botón +, CTA, selección |
-| `primary-pressed` | `#8F3D1C` | |
-| `on-primary` | `#FFFDF9` | Texto sobre primario |
-| `primary-soft` | `#EED5C4` | Fondos de selección |
-| `income` | `#4D5D30` | Oliva: ingresos, metas cumplidas |
-| `income-soft` | `#DFE5CE` | |
-| `warning` | `#9F6616` | Presupuesto al 80 %, meta próxima a vencer |
-| `danger` | `#A63327` | Errores, presupuesto excedido |
+| `bg` | `#FBF5EE` | Fondo (crema) |
+| `surface` | `#FFFDF9` | Tarjetas, hojas |
+| `surface-2` | `#F3EADF` | Chips, campos, fondos secundarios |
+| `border` | `#E6D9C8` | Separadores |
+| `ink` | `#2B1D14` | Texto principal y **gastos** |
+| `ink-muted` | `#7A6656` | Texto secundario |
+| `primary` | `#B5562F` | Arcilla: botón +, CTA, selección |
+| `primary-pressed` | `#9A4626` | |
+| `on-primary` | `#FFFFFF` | Texto sobre primario (contraste ≈ 6,7:1) |
+| `primary-soft` | `#F1D9C9` | Fondos de selección |
+| `income` | `#5B6B3A` | Oliva: ingresos, metas cumplidas |
+| `income-soft` | `#E4E8D3` | |
+| `warning` | `#B7791F` | Presupuesto al 80 %, meta próxima a vencer |
+| `danger` | `#B23A2E` | Errores, presupuesto excedido |
 
 ### Modo oscuro
 | Token | Hex |

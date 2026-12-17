@@ -1,7 +1,7 @@
 import { formatCOP } from '@numis/shared';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowDownLeft, ArrowLeft, ArrowUpRight, Confetti } from 'phosphor-react-native';
+import { Archive, ArrowDownLeft, ArrowUpRight, Confetti, PencilSimple } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,12 +9,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGoal, useGoalActions } from '@/features/goals/hooks';
 import { useQuickAddModal } from '@/features/transactions/QuickAddContext';
 import { usePockets } from '@/features/transactions/hooks';
-import { useTheme } from '@/theme';
+import { categoryColors, useTheme } from '@/theme';
 import {
+  AmountField,
   AmountText,
   Button,
   Card,
+  CategoryIcon,
   Chip,
+  ConfirmSheet,
+  DateField,
+  EmptyState,
+  ProgressBar,
+  ScreenHeader,
   Sheet,
   Skeleton,
   TerracotaBackdrop,
@@ -23,36 +30,54 @@ import {
   friendlyErrorMessage,
 } from '@/ui';
 
+const GOAL_ICONS = ['Target', 'Airplane', 'House', 'GraduationCap', 'Car', 'PiggyBank'] as const;
+
 export default function GoalDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors, spacing } = useTheme();
+  const { colors, isDark, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const goal = useGoal(id);
-  const { deposit, withdraw, update } = useGoalActions();
+  const { deposit, withdraw, update, archive } = useGoalActions();
   const { pockets = [] } = usePockets();
   const { showUndoToast } = useQuickAddModal();
 
   const [moneyMode, setMoneyMode] = useState<'deposit' | 'withdraw' | null>(null);
-  const [amountStr, setAmountStr] = useState('');
+  const [moneyAmount, setMoneyAmount] = useState(0);
   const [pocketId, setPocketId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [celebrating, setCelebrating] = useState(false);
 
   const [editOpen, setEditOpen] = useState(false);
-  const [newDeadline, setNewDeadline] = useState('');
-  const [newTargetStr, setNewTargetStr] = useState('');
+  const [editName, setEditName] = useState('');
+  const [editTarget, setEditTarget] = useState(0);
+  const [editDeadline, setEditDeadline] = useState<string | null>(null);
+  const [editIcon, setEditIcon] = useState('Target');
+  const [editColor, setEditColor] = useState<string>(categoryColors[0].light.fg);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
 
   const activePocketId = pocketId ?? pockets[0]?.id ?? null;
 
+  const openEditSheet = () => {
+    if (!goal) return;
+    setEditName(goal.name);
+    setEditTarget(goal.target_amount);
+    setEditDeadline(goal.deadline ?? null);
+    setEditIcon(goal.icon);
+    setEditColor(goal.color);
+    setEditError(null);
+    setEditOpen(true);
+  };
+
   const handleMoneySubmit = () => {
-    if (!goal || !activePocketId || !moneyMode) return;
-    const amount = Number(amountStr.replaceAll(/\D/g, '')) || 0;
-    if (amount <= 0) return;
+    if (!goal || !activePocketId || !moneyMode || moneyAmount <= 0) return;
     try {
       if (moneyMode === 'deposit') {
-        const res = deposit({ goalId: goal.id, pocketId: activePocketId, amount });
+        const res = deposit({ goalId: goal.id, pocketId: activePocketId, amount: moneyAmount });
         setMoneyMode(null);
-        setAmountStr('');
+        setMoneyAmount(0);
         setError(null);
         if (res.completed) {
           setCelebrating(true);
@@ -63,25 +88,46 @@ export default function GoalDetailScreen() {
           showUndoToast(res.message, () => undefined);
         }
       } else {
-        const res = withdraw({ goalId: goal.id, pocketId: activePocketId, amount });
+        const res = withdraw({ goalId: goal.id, pocketId: activePocketId, amount: moneyAmount });
         setMoneyMode(null);
-        setAmountStr('');
+        setMoneyAmount(0);
         setError(null);
         showUndoToast(res.message, () => undefined);
       }
     } catch (e) {
-      setError(friendlyErrorMessage(e instanceof Error ? e.message : undefined) ?? null);
+      const msg = e instanceof Error ? e.message : 'No se pudo completar el movimiento';
+      setError(friendlyErrorMessage(msg) ?? msg);
     }
   };
 
-  const handleAdjustExpired = () => {
+  const handleSaveEdit = () => {
+    if (!goal || !editName.trim() || editTarget <= 0) return;
+    try {
+      update(goal.id, {
+        name: editName.trim(),
+        target_amount: editTarget,
+        deadline: editDeadline,
+        icon: editIcon,
+        color: editColor,
+      });
+      setEditOpen(false);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'No se pudo guardar los cambios';
+      setEditError(friendlyErrorMessage(msg) ?? msg);
+    }
+  };
+
+  const handleArchive = () => {
     if (!goal) return;
-    const targetAmount = Number(newTargetStr.replaceAll(/\D/g, '')) || goal.target_amount;
-    update(goal.id, {
-      target_amount: targetAmount,
-      ...(newDeadline.trim() ? { deadline: newDeadline.trim() } : {}),
-    });
-    setEditOpen(false);
+    try {
+      archive(goal.id, true);
+      setArchiveOpen(false);
+      router.back();
+    } catch (e) {
+      setArchiveOpen(false);
+      const msg = e instanceof Error ? e.message : 'No se pudo archivar la meta';
+      setArchiveError(friendlyErrorMessage(msg) ?? msg);
+    }
   };
 
   const pct = goal ? Math.min(100, Math.round(goal.progress * 100)) : 0;
@@ -98,16 +144,43 @@ export default function GoalDetailScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={10}
-          style={[styles.backBtn, { gap: spacing.xs }]}
-        >
-          <ArrowLeft size={20} color={colors.ink} />
-          <Text variant="title" numberOfLines={1}>
-            {goal?.name ?? 'Meta'}
-          </Text>
-        </Pressable>
+        <ScreenHeader
+          title={goal?.name ?? 'Meta'}
+          onBack={() => router.back()}
+          action={
+            goal ? (
+              <View style={[styles.row, { gap: spacing.sm }]}>
+                <Pressable
+                  onPress={openEditSheet}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Editar meta"
+                >
+                  <PencilSimple size={20} color={colors.ink} />
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setArchiveError(null);
+                    setArchiveOpen(true);
+                  }}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel="Archivar meta"
+                >
+                  <Archive size={20} color={colors.inkMuted} />
+                </Pressable>
+              </View>
+            ) : undefined
+          }
+        />
+
+        {archiveError ? (
+          <Card style={{ backgroundColor: colors.surface2 }}>
+            <Text variant="caption" color="danger">
+              {archiveError}
+            </Text>
+          </Card>
+        ) : null}
 
         {goal === undefined ? (
           <Card style={{ gap: spacing.md }}>
@@ -115,11 +188,12 @@ export default function GoalDetailScreen() {
             <Skeleton height={80} />
           </Card>
         ) : goal === null ? (
-          <Card>
-            <Text variant="body" color="inkMuted">
-              Esta meta ya no existe.
-            </Text>
-          </Card>
+          <EmptyState
+            title="Esta meta ya no existe"
+            description="Es posible que haya sido archivada o eliminada."
+            actionLabel="Volver"
+            onAction={() => router.back()}
+          />
         ) : (
           <>
             {celebrating || goal.status === 'completed' ? (
@@ -145,18 +219,10 @@ export default function GoalDetailScreen() {
                 {pct}%)
               </Text>
 
-              <View style={[styles.progressTrack, { backgroundColor: colors.surface2 }]}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    {
-                      width: `${pct}%`,
-                      backgroundColor:
-                        goal.status === 'completed' ? colors.income : colors.primary,
-                    },
-                  ]}
-                />
-              </View>
+              <ProgressBar
+                progress={goal.progress}
+                color={goal.status === 'completed' ? colors.income : colors.primary}
+              />
 
               <View style={[styles.actionsRow, { gap: spacing.sm }]}>
                 <Button
@@ -164,6 +230,7 @@ export default function GoalDetailScreen() {
                   variant="primary"
                   onPress={() => {
                     setError(null);
+                    setMoneyAmount(0);
                     setMoneyMode('deposit');
                   }}
                   icon={<ArrowUpRight size={18} color={colors.onPrimary} />}
@@ -175,6 +242,7 @@ export default function GoalDetailScreen() {
                   disabled={goal.saved <= 0}
                   onPress={() => {
                     setError(null);
+                    setMoneyAmount(0);
                     setMoneyMode('withdraw');
                   }}
                   icon={<ArrowDownLeft size={18} color={colors.ink} />}
@@ -194,11 +262,7 @@ export default function GoalDetailScreen() {
                 <Button
                   label="Extender plazo o ajustar monto"
                   variant="secondary"
-                  onPress={() => {
-                    setNewDeadline(goal.deadline ?? '');
-                    setNewTargetStr(String(goal.target_amount));
-                    setEditOpen(true);
-                  }}
+                  onPress={openEditSheet}
                 />
               </Card>
             ) : null}
@@ -277,41 +341,126 @@ export default function GoalDetailScreen() {
             ))}
           </View>
 
-          <TextField
+          <AmountField
             label="Monto"
-            placeholder="50000"
-            keyboardType="number-pad"
-            value={amountStr}
-            onChangeText={(t) => setAmountStr(t.replaceAll(/\D/g, '').slice(0, 12))}
+            value={moneyAmount}
+            onChangeValue={setMoneyAmount}
             error={error ?? undefined}
           />
 
           <Button
             label={moneyMode === 'deposit' ? 'Confirmar aporte' : 'Confirmar retiro'}
+            size="lg"
             variant="primary"
-            disabled={(Number(amountStr) || 0) <= 0}
+            disabled={moneyAmount <= 0}
             onPress={handleMoneySubmit}
           />
         </View>
       </Sheet>
 
       <Sheet visible={editOpen} onClose={() => setEditOpen(false)}>
-        <View style={{ gap: spacing.md }}>
-          <Text variant="heading">Ajustar meta</Text>
-          <TextField
-            label="Nueva fecha límite (AAAA-MM-DD)"
-            value={newDeadline}
-            onChangeText={setNewDeadline}
-          />
-          <TextField
-            label="Nuevo monto objetivo"
-            keyboardType="number-pad"
-            value={newTargetStr}
-            onChangeText={(t) => setNewTargetStr(t.replaceAll(/\D/g, '').slice(0, 12))}
-          />
-          <Button label="Guardar ajustes" variant="primary" onPress={handleAdjustExpired} />
-        </View>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={{ gap: spacing.md }}>
+            <Text variant="heading">Editar meta</Text>
+            <TextField
+              label="Nombre"
+              value={editName}
+              onChangeText={setEditName}
+            />
+            <AmountField
+              label="Monto objetivo"
+              value={editTarget}
+              onChangeValue={setEditTarget}
+            />
+            <DateField
+              label="Fecha límite"
+              value={editDeadline}
+              onChange={setEditDeadline}
+              allowClear
+            />
+
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="label" color="inkMuted">
+                Ícono
+              </Text>
+              <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
+                {GOAL_ICONS.map((iconName) => {
+                  const selected = editIcon === iconName;
+                  return (
+                    <Pressable
+                      key={iconName}
+                      onPress={() => setEditIcon(iconName)}
+                      style={[
+                        styles.iconChoice,
+                        {
+                          backgroundColor: selected ? colors.primarySoft : colors.surface2,
+                          borderColor: selected ? colors.primary : 'transparent',
+                        },
+                      ]}
+                    >
+                      <CategoryIcon
+                        name={iconName}
+                        size={20}
+                        color={selected ? colors.primary : colors.inkMuted}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="label" color="inkMuted">
+                Color
+              </Text>
+              <View style={[styles.chipsWrap, { gap: spacing.sm }]}>
+                {categoryColors.map((pair, idx) => {
+                  const fg = isDark ? pair.dark.fg : pair.light.fg;
+                  const active = editColor === pair.light.fg;
+                  return (
+                    <Pressable
+                      key={idx}
+                      onPress={() => setEditColor(pair.light.fg)}
+                      style={[
+                        styles.colorDot,
+                        {
+                          backgroundColor: fg,
+                          borderWidth: active ? 3 : 0,
+                          borderColor: colors.ink,
+                        },
+                      ]}
+                    />
+                  );
+                })}
+              </View>
+            </View>
+
+            {editError ? (
+              <Text variant="caption" color="danger">
+                {editError}
+              </Text>
+            ) : null}
+
+            <Button
+              label="Guardar cambios"
+              size="lg"
+              variant="primary"
+              disabled={!editName.trim() || editTarget <= 0}
+              onPress={handleSaveEdit}
+            />
+          </View>
+        </ScrollView>
       </Sheet>
+
+      <ConfirmSheet
+        visible={archiveOpen}
+        title="¿Archivar meta?"
+        description="Si todavía tienes dinero guardado en esta meta, retíralo primero antes de archivarla."
+        confirmLabel="Archivar meta"
+        destructive
+        onConfirm={handleArchive}
+        onCancel={() => setArchiveOpen(false)}
+      />
     </View>
   );
 }
@@ -320,22 +469,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  progressTrack: {
-    height: 10,
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 999,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -352,5 +488,19 @@ const styles = StyleSheet.create({
   chipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
+  },
+  iconChoice: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  colorDot: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
   },
 });

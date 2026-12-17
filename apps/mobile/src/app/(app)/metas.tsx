@@ -7,19 +7,31 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGoalActions, useGoals } from '@/features/goals/hooks';
 import { es } from '@/i18n/es';
-import { useTheme } from '@/theme';
+import { categoryColors, useTheme } from '@/theme';
 import {
+  AmountField,
   Button,
   Card,
+  CategoryIcon,
+  DateField,
+  EmptyState,
+  ProgressBar,
+  ScreenHeader,
   Sheet,
   Skeleton,
   TerracotaBackdrop,
   Text,
   TextField,
   friendlyErrorMessage,
+  resolveCategoryPair,
 } from '@/ui';
 
-const STATUS_LABELS: Record<GoalStatus, { text: string; color: 'income' | 'warning' | 'primary' | 'inkMuted' }> = {
+const GOAL_ICONS = ['Target', 'Airplane', 'House', 'GraduationCap', 'Car', 'PiggyBank'] as const;
+
+const STATUS_LABELS: Record<
+  GoalStatus,
+  { text: string; color: 'income' | 'warning' | 'primary' | 'inkMuted' }
+> = {
   active: { text: 'Activa', color: 'primary' },
   expired: { text: 'Vencida', color: 'warning' },
   completed: { text: 'Cumplida', color: 'income' },
@@ -27,35 +39,39 @@ const STATUS_LABELS: Record<GoalStatus, { text: string; color: 'income' | 'warni
 };
 
 export default function GoalsScreen() {
-  const { colors, spacing } = useTheme();
+  const { colors, isDark, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const overview = useGoals();
   const { create } = useGoalActions();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState('');
-  const [targetStr, setTargetStr] = useState('');
-  const [deadline, setDeadline] = useState('');
+  const [targetAmount, setTargetAmount] = useState(0);
+  const [deadline, setDeadline] = useState<string | null>(null);
+  const [selectedIcon, setSelectedIcon] = useState<string>('Target');
+  const [selectedColor, setSelectedColor] = useState<string>(categoryColors[0].light.fg);
   const [error, setError] = useState<string | null>(null);
 
   const handleCreate = () => {
-    const targetAmount = Number(targetStr.replaceAll(/\D/g, '')) || 0;
     if (!name.trim() || targetAmount <= 0) return;
     try {
       create({
         name: name.trim(),
         target_amount: targetAmount,
-        icon: 'Target',
-        color: '#B5562F',
-        deadline: deadline.trim() || null,
+        icon: selectedIcon,
+        color: selectedColor,
+        deadline: deadline ?? null,
       });
       setName('');
-      setTargetStr('');
-      setDeadline('');
+      setTargetAmount(0);
+      setDeadline(null);
+      setSelectedIcon('Target');
+      setSelectedColor(categoryColors[0].light.fg);
       setError(null);
       setCreateOpen(false);
     } catch (e) {
-      setError(friendlyErrorMessage(e instanceof Error ? e.message : 'Revisa los datos de la meta') ?? null);
+      const msg = e instanceof Error ? e.message : 'Revisa los datos de la meta';
+      setError(friendlyErrorMessage(msg) ?? msg);
     }
   };
 
@@ -71,22 +87,24 @@ export default function GoalsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.headerRow}>
-          <View>
-            <Text variant="title">{es.goals.title}</Text>
-            {overview ? (
-              <Text variant="caption" color="inkMuted" tabularNums>
-                Total ahorrado: {formatCOP(overview.totalSaved)}
-              </Text>
-            ) : null}
-          </View>
-          <Button
-            label="Nueva meta"
-            variant="primary"
-            onPress={() => setCreateOpen(true)}
-            icon={<Plus size={18} color={colors.onPrimary} />}
-          />
-        </View>
+        <ScreenHeader
+          title={es.goals.title}
+          action={
+            <Button
+              label="Nueva meta"
+              size="sm"
+              variant="primary"
+              onPress={() => setCreateOpen(true)}
+              icon={<Plus size={16} color={colors.onPrimary} />}
+            />
+          }
+        />
+
+        {overview ? (
+          <Text variant="caption" color="inkMuted" tabularNums>
+            Total ahorrado: {formatCOP(overview.totalSaved)}
+          </Text>
+        ) : null}
 
         {overview === undefined ? (
           <Card style={{ gap: spacing.sm }}>
@@ -94,17 +112,24 @@ export default function GoalsScreen() {
             <Skeleton height={80} />
           </Card>
         ) : overview.goals.length === 0 ? (
-          <Card style={{ gap: spacing.sm, alignItems: 'center', paddingVertical: spacing.xl }}>
-            <Target size={32} weight="duotone" color={colors.primary} />
-            <Text variant="subtitle">Todavía no tienes metas</Text>
-            <Text variant="body" color="inkMuted" style={styles.centered}>
-              Crea tu primera meta y te calculamos cuánto ahorrar al día, a la semana o al mes.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={<Target size={32} weight="duotone" color={colors.primary} />}
+            title="Todavía no tienes metas"
+            description="Crea tu primera meta y te calculamos cuánto ahorrar al día, a la semana o al mes."
+            actionLabel="Crear meta"
+            onAction={() => setCreateOpen(true)}
+          />
         ) : (
           overview.goals.map((goal) => {
             const badge = STATUS_LABELS[goal.status];
             const pct = Math.min(100, Math.round(goal.progress * 100));
+            const pair = resolveCategoryPair(goal.color, isDark);
+            const barColor =
+              goal.status === 'completed'
+                ? colors.income
+                : goal.status === 'expired'
+                  ? colors.warning
+                  : colors.primary;
             return (
               <Pressable
                 key={goal.id}
@@ -112,37 +137,22 @@ export default function GoalsScreen() {
               >
                 <Card style={{ gap: spacing.sm }}>
                   <View style={styles.rowBetween}>
-                    <Text variant="heading" numberOfLines={1} style={styles.flexOne}>
-                      {goal.name}
-                    </Text>
-                    <View
-                      style={[
-                        styles.statusPill,
-                        { backgroundColor: colors.surface2 },
-                      ]}
-                    >
+                    <View style={[styles.rowLeft, { gap: spacing.sm, flex: 1 }]}>
+                      <View style={[styles.iconBadge, { backgroundColor: pair.soft }]}>
+                        <CategoryIcon name={goal.icon} size={18} color={pair.fg} />
+                      </View>
+                      <Text variant="heading" numberOfLines={1} style={styles.flexOne}>
+                        {goal.name}
+                      </Text>
+                    </View>
+                    <View style={[styles.statusPill, { backgroundColor: colors.surface2 }]}>
                       <Text variant="micro" color={badge.color}>
                         {badge.text}
                       </Text>
                     </View>
                   </View>
 
-                  <View style={[styles.progressTrack, { backgroundColor: colors.surface2 }]}>
-                    <View
-                      style={[
-                        styles.progressFill,
-                        {
-                          width: `${pct}%`,
-                          backgroundColor:
-                            goal.status === 'completed'
-                              ? colors.income
-                              : goal.status === 'expired'
-                                ? colors.warning
-                                : colors.primary,
-                        },
-                      ]}
-                    />
-                  </View>
+                  <ProgressBar progress={goal.progress} color={barColor} />
 
                   <View style={styles.rowBetween}>
                     <Text variant="label" tabularNums>
@@ -166,35 +176,98 @@ export default function GoalsScreen() {
       </ScrollView>
 
       <Sheet visible={createOpen} onClose={() => setCreateOpen(false)}>
-        <View style={{ gap: spacing.md }}>
-          <Text variant="heading">Nueva meta de ahorro</Text>
-          <TextField
-            label="Nombre de la meta"
-            placeholder="Ej: Viaje a Cartagena, Fondo de emergencia"
-            value={name}
-            onChangeText={setName}
-          />
-          <TextField
-            label="Monto objetivo"
-            placeholder="600000"
-            keyboardType="number-pad"
-            value={targetStr}
-            onChangeText={(t) => setTargetStr(t.replaceAll(/\D/g, '').slice(0, 12))}
-          />
-          <TextField
-            label="Fecha límite (opcional · AAAA-MM-DD)"
-            placeholder="2027-06-30"
-            value={deadline}
-            onChangeText={setDeadline}
-            error={error ?? undefined}
-          />
-          <Button
-            label="Crear meta"
-            variant="primary"
-            disabled={!name.trim() || (Number(targetStr) || 0) <= 0}
-            onPress={handleCreate}
-          />
-        </View>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={{ gap: spacing.md }}>
+            <Text variant="heading">Nueva meta de ahorro</Text>
+            <TextField
+              label="Nombre de la meta"
+              placeholder="Ej: Viaje a Cartagena, Fondo de emergencia"
+              value={name}
+              onChangeText={setName}
+            />
+            <AmountField
+              label="Monto objetivo"
+              value={targetAmount}
+              onChangeValue={setTargetAmount}
+            />
+            <DateField
+              label="Fecha límite (opcional)"
+              value={deadline}
+              onChange={setDeadline}
+              allowClear
+            />
+
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="label" color="inkMuted">
+                Ícono
+              </Text>
+              <View style={[styles.pickerRow, { gap: spacing.xs }]}>
+                {GOAL_ICONS.map((iconName) => {
+                  const selected = selectedIcon === iconName;
+                  return (
+                    <Pressable
+                      key={iconName}
+                      onPress={() => setSelectedIcon(iconName)}
+                      style={[
+                        styles.iconChoice,
+                        {
+                          backgroundColor: selected ? colors.primarySoft : colors.surface2,
+                          borderColor: selected ? colors.primary : 'transparent',
+                        },
+                      ]}
+                    >
+                      <CategoryIcon
+                        name={iconName}
+                        size={20}
+                        color={selected ? colors.primary : colors.inkMuted}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="label" color="inkMuted">
+                Color
+              </Text>
+              <View style={[styles.pickerRow, { gap: spacing.sm }]}>
+                {categoryColors.map((pair, idx) => {
+                  const fg = isDark ? pair.dark.fg : pair.light.fg;
+                  const active = selectedColor === pair.light.fg;
+                  return (
+                    <Pressable
+                      key={idx}
+                      onPress={() => setSelectedColor(pair.light.fg)}
+                      style={[
+                        styles.colorDot,
+                        {
+                          backgroundColor: fg,
+                          borderWidth: active ? 3 : 0,
+                          borderColor: colors.ink,
+                        },
+                      ]}
+                    />
+                  );
+                })}
+              </View>
+            </View>
+
+            {error ? (
+              <Text variant="caption" color="danger">
+                {error}
+              </Text>
+            ) : null}
+
+            <Button
+              label="Crear meta"
+              size="lg"
+              variant="primary"
+              disabled={!name.trim() || targetAmount <= 0}
+              onPress={handleCreate}
+            />
+          </View>
+        </ScrollView>
       </Sheet>
     </View>
   );
@@ -204,11 +277,16 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  headerRow: {
+  rowLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+  },
+  iconBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   flexOne: {
     flex: 1,
@@ -224,16 +302,22 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  progressTrack: {
-    height: 8,
-    borderRadius: 999,
-    overflow: 'hidden',
+  pickerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
   },
-  progressFill: {
-    height: '100%',
-    borderRadius: 999,
+  iconChoice: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  centered: {
-    textAlign: 'center',
+  colorDot: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
   },
 });

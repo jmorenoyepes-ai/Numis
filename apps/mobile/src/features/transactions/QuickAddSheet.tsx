@@ -16,7 +16,16 @@ import { useQuickAdd } from '@/features/transactions/hooks';
 import { type MovementKind } from '@/features/transactions/service';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
-import { Button, CategoryIcon, Chip, Sheet, Text, resolveCategoryPair } from '@/ui';
+import {
+  Button,
+  CategoryIcon,
+  Chip,
+  SegmentedControl,
+  Sheet,
+  Text,
+  friendlyErrorMessage,
+  resolveCategoryPair,
+} from '@/ui';
 
 export interface QuickAddSheetProps {
   visible: boolean;
@@ -31,6 +40,11 @@ const KEYPAD_ROWS = [
   ['7', '8', '9'],
   ['000', '0', 'BACK'],
 ] as const;
+
+const TYPE_OPTIONS = [
+  { value: 'expense' as const, label: es.quickAdd.expense },
+  { value: 'income' as const, label: es.quickAdd.income },
+];
 
 export function QuickAddSheet({
   visible,
@@ -50,6 +64,8 @@ export function QuickAddSheet({
   const [showNoteInput, setShowNoteInput] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showPockets, setShowPockets] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [dayOffset, setDayOffset] = useState<0 | 1 | 2>(0);
   const [error, setError] = useState<string | null>(null);
 
   const activeCategoryId = selectedCategoryId ?? last?.categoryId ?? categories[0]?.id ?? null;
@@ -64,9 +80,7 @@ export function QuickAddSheet({
       : categories.slice(0, 6);
 
   const triggerSelectionHaptic = () => {
-    if (Platform.OS !== 'web') {
-      void Haptics.selectionAsync();
-    }
+    if (Platform.OS !== 'web') void Haptics.selectionAsync();
   };
 
   const handleKeyPress = (key: string) => {
@@ -94,25 +108,28 @@ export function QuickAddSheet({
       return;
     }
     try {
+      const occurred = new Date();
+      if (dayOffset > 0) occurred.setDate(occurred.getDate() - dayOffset);
       const res = save({
         amount,
         categoryId: activeCategoryId,
         pocketId: activePocket.id,
         note: note.trim() || null,
+        ...(dayOffset > 0 ? { occurredAt: occurred.toISOString() } : {}),
       });
       if (Platform.OS !== 'web') {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
       onSaved(res.id, res.message);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo guardar');
+      setError(friendlyErrorMessage(e instanceof Error ? e.message : undefined) ?? 'No se pudo guardar');
     }
   };
 
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <View style={{ gap: spacing.md }}>
-        {/* Header: close + [Gasto | Ingreso] */}
+      <View style={{ gap: spacing.sm }}>
+        {/* Header: close + SegmentedControl */}
         <View style={styles.headerRow}>
           <Pressable
             onPress={onClose}
@@ -124,48 +141,22 @@ export function QuickAddSheet({
             <X size={20} weight="regular" color={colors.inkMuted} />
           </Pressable>
 
-          <View
-            style={[
-              styles.segmented,
-              {
-                backgroundColor: colors.surface2,
-                borderRadius: radii.chip,
-              },
-            ]}
-          >
-            {(['expense', 'income'] as const).map((item) => {
-              const active = kind === item;
-              return (
-                <Pressable
-                  key={item}
-                  onPress={() => {
-                    setKind(item);
-                    setSelectedCategoryId(null);
-                    setShowAllCategories(false);
-                  }}
-                  style={[
-                    styles.segmentItem,
-                    {
-                      borderRadius: radii.chip,
-                      backgroundColor: active ? colors.surface : 'transparent',
-                    },
-                  ]}
-                >
-                  <Text
-                    variant="label"
-                    color={active ? (item === 'income' ? 'income' : 'ink') : 'inkMuted'}
-                  >
-                    {item === 'expense' ? es.quickAdd.expense : es.quickAdd.income}
-                  </Text>
-                </Pressable>
-              );
-            })}
+          <View style={styles.segmentWrap}>
+            <SegmentedControl
+              options={TYPE_OPTIONS}
+              value={kind}
+              onChange={(next) => {
+                setKind(next);
+                setSelectedCategoryId(null);
+                setShowAllCategories(false);
+              }}
+            />
           </View>
 
           <View style={styles.closeBtn} />
         </View>
 
-        {/* Big tabular amount + Pocket & Date */}
+        {/* Big tabular amount + separate Pocket & Date chips */}
         <View style={styles.amountBlock}>
           <Text
             variant="amountXl"
@@ -177,75 +168,104 @@ export function QuickAddSheet({
             {formatCOP(amount)}
           </Text>
 
-          <Pressable
-            onPress={() => setShowPockets((v) => !v)}
-            style={[
-              styles.pocketPill,
-              {
-                backgroundColor: colors.surface2,
-                borderRadius: radii.chip,
-              },
-            ]}
-          >
-            <Text variant="caption" color="ink">
-              {activePocket ? activePocket.name : es.quickAdd.pocketLabel}
-            </Text>
-            <CaretDown size={12} weight="bold" color={colors.inkMuted} />
-            <Text variant="caption" color="inkMuted">
-              · {es.quickAdd.dateToday}
-            </Text>
-          </Pressable>
+          <View style={[styles.rowGap, { gap: spacing.xs }]}>
+            <Pressable
+              onPress={() => {
+                setShowPockets((v) => !v);
+                setShowDatePicker(false);
+              }}
+              style={[
+                styles.selectorPill,
+                { backgroundColor: colors.surface2, borderRadius: radii.chip },
+              ]}
+            >
+              <Text variant="caption" color="ink">
+                {activePocket ? activePocket.name : es.quickAdd.pocketLabel}
+              </Text>
+              <CaretDown size={12} weight="bold" color={colors.inkMuted} />
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                setShowDatePicker((v) => !v);
+                setShowPockets(false);
+              }}
+              style={[
+                styles.selectorPill,
+                { backgroundColor: colors.surface2, borderRadius: radii.chip },
+              ]}
+            >
+              <Text variant="caption" color="inkMuted">
+                {dayOffset === 0 ? es.quickAdd.dateToday : dayOffset === 1 ? 'Ayer' : 'Hace 2 días'}
+              </Text>
+              <CaretDown size={12} weight="bold" color={colors.inkMuted} />
+            </Pressable>
+          </View>
         </View>
 
         {showPockets && pockets.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View style={[styles.rowGap, { gap: spacing.xs }]}>
-              {pockets.map((p) => (
-                <Chip
-                  key={p.id}
-                  label={p.name}
-                  selected={p.id === activePocket?.id}
-                  onPress={() => {
-                    setSelectedPocketId(p.id);
-                    setShowPockets(false);
-                  }}
-                />
-              ))}
-            </View>
-          </ScrollView>
+          <View style={[styles.gridWrap, { gap: spacing.xs }]}>
+            {pockets.map((p) => (
+              <Chip
+                key={p.id}
+                label={p.name}
+                selected={p.id === activePocket?.id}
+                onPress={() => {
+                  setSelectedPocketId(p.id);
+                  setShowPockets(false);
+                }}
+              />
+            ))}
+          </View>
         ) : null}
 
-        {/* Top 6 categories */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={[styles.rowGap, { gap: spacing.sm }]}>
-            {displayedCategories.map((cat) => {
-              const selected = cat.id === activeCategoryId;
-              const pair = resolveCategoryPair(cat.color, isDark);
-              return (
-                <Chip
-                  key={cat.id}
-                  label={cat.name}
-                  selected={selected}
-                  onPress={() => setSelectedCategoryId(cat.id)}
-                  icon={
-                    <CategoryIcon
-                      name={cat.icon}
-                      size={16}
-                      color={selected ? colors.primary : pair.fg}
-                    />
-                  }
-                />
-              );
-            })}
-            {categories.length > 6 && !showAllCategories ? (
+        {showDatePicker ? (
+          <View style={[styles.gridWrap, { gap: spacing.xs }]}>
+            {(
+              [
+                [0, es.quickAdd.dateToday],
+                [1, 'Ayer'],
+                [2, 'Hace 2 días'],
+              ] as const
+            ).map(([offset, label]) => (
               <Chip
-                label="Más"
-                selected={false}
-                onPress={() => setShowAllCategories(true)}
+                key={offset}
+                label={label}
+                selected={dayOffset === offset}
+                onPress={() => {
+                  setDayOffset(offset);
+                  setShowDatePicker(false);
+                }}
               />
-            ) : null}
+            ))}
           </View>
-        </ScrollView>
+        ) : null}
+
+        {/* Categories in grid */}
+        <View style={[styles.gridWrap, { gap: spacing.xs }]}>
+          {displayedCategories.map((cat) => {
+            const selected = cat.id === activeCategoryId;
+            const pair = resolveCategoryPair(cat.color, isDark);
+            return (
+              <Chip
+                key={cat.id}
+                label={cat.name}
+                selected={selected}
+                onPress={() => setSelectedCategoryId(cat.id)}
+                icon={
+                  <CategoryIcon
+                    name={cat.icon}
+                    size={15}
+                    color={selected ? colors.primary : pair.fg}
+                  />
+                }
+              />
+            );
+          })}
+          {categories.length > 6 && !showAllCategories ? (
+            <Chip label="Más" selected={false} onPress={() => setShowAllCategories(true)} />
+          ) : null}
+        </View>
 
         {/* Optional note */}
         {showNoteInput ? (
@@ -264,7 +284,7 @@ export function QuickAddSheet({
               onChangeText={setNote}
               placeholder={es.quickAdd.notePlaceholder}
               placeholderTextColor={colors.inkMuted}
-              style={[typography.body, { color: colors.ink, flex: 1, paddingVertical: 10 }]}
+              style={[typography.body, { color: colors.ink, flex: 1, paddingVertical: 8 }]}
               maxLength={120}
               autoFocus
             />
@@ -277,20 +297,13 @@ export function QuickAddSheet({
             onPress={() => setShowNoteInput(true)}
             style={[styles.noteTrigger, { gap: spacing.xs }]}
           >
-            <PencilSimple size={15} color={colors.inkMuted} />
+            <PencilSimple size={14} color={colors.inkMuted} />
             <Text variant="caption" color="inkMuted">
               {note.trim() ? note : es.quickAdd.notePlaceholder}
             </Text>
           </Pressable>
         )}
 
-        {error ? (
-          <Text variant="caption" color="danger" style={styles.centeredText}>
-            {error}
-          </Text>
-        ) : null}
-
-        {/* Favorites 1-tap row (Fase 4) */}
         {favorites.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={[styles.rowGap, { gap: spacing.xs }]}>
@@ -299,7 +312,7 @@ export function QuickAddSheet({
                   key={fav.id}
                   label={`${fav.label} ${formatCOP(fav.amount)}`}
                   selected={false}
-                  icon={<Star size={14} weight="duotone" color={colors.primary} />}
+                  icon={<Star size={13} weight="duotone" color={colors.primary} />}
                   onPress={() => {
                     const res = registerFavorite(fav.id);
                     if (Platform.OS !== 'web') {
@@ -313,10 +326,16 @@ export function QuickAddSheet({
           </ScrollView>
         ) : null}
 
-        {/* Custom non-animated numeric keypad (CLAUDE.md & docs/10) */}
-        <View style={{ gap: spacing.xs }}>
+        {error ? (
+          <Text variant="caption" color="danger" style={styles.centeredText}>
+            {error}
+          </Text>
+        ) : null}
+
+        {/* Borderless 64px non-animated numeric keypad (SKILL.md § 5) */}
+        <View style={{ gap: 4 }}>
           {KEYPAD_ROWS.map((row, rIdx) => (
-            <View key={rIdx} style={[styles.keypadRow, { gap: spacing.xs }]}>
+            <View key={rIdx} style={[styles.keypadRow, { gap: 4 }]}>
               {row.map((key) => {
                 const isBack = key === 'BACK';
                 return (
@@ -329,8 +348,7 @@ export function QuickAddSheet({
                     style={({ pressed }) => [
                       styles.keyButton,
                       {
-                        backgroundColor: pressed ? colors.surface2 : colors.surface,
-                        borderColor: colors.border,
+                        backgroundColor: pressed ? colors.surface2 : 'transparent',
                         borderRadius: radii.button,
                       },
                     ]}
@@ -352,6 +370,7 @@ export function QuickAddSheet({
         <Button
           label={kind === 'expense' ? es.quickAdd.saveExpense : es.quickAdd.saveIncome}
           variant="primary"
+          size="lg"
           disabled={!ready || amount <= 0}
           onPress={handleSave}
         />
@@ -365,6 +384,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   closeBtn: {
     width: 36,
@@ -372,20 +392,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmented: {
-    flexDirection: 'row',
-    padding: 3,
-  },
-  segmentItem: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
+  segmentWrap: {
+    flex: 1,
+    maxWidth: 220,
   },
   amountBlock: {
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 4,
+    gap: 6,
   },
-  pocketPill: {
+  selectorPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -396,11 +411,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  gridWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
   noteTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   noteBox: {
     flexDirection: 'row',
@@ -414,8 +434,7 @@ const styles = StyleSheet.create({
   },
   keyButton: {
     flex: 1,
-    height: 54,
-    borderWidth: 1,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
   },

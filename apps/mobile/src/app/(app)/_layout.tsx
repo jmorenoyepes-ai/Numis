@@ -12,13 +12,12 @@ import { GlassSurface, Text } from '@/ui';
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 function GlassTabBar({ state }: TabBarProps) {
-  const { colors, spacing } = useTheme();
+  const { colors, radii, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { openQuickAdd } = useQuickAddModal();
 
   const currentRoute = state.routes[state.index]?.name;
-  // Hide tab bar on sub-screens like ajustes/* or movimiento/*
   if (
     currentRoute !== 'index' &&
     currentRoute !== 'movimientos' &&
@@ -38,11 +37,7 @@ function GlassTabBar({ state }: TabBarProps) {
     { name: 'metas', label: es.tabs.goals, Icon: Target },
   ] as const;
 
-  const renderTab = (tab: {
-    name: string;
-    label: string;
-    Icon: typeof House;
-  }) => {
+  const renderTab = (tab: { name: string; label: string; Icon: typeof House }) => {
     const active = currentRoute === tab.name;
     const color = active ? colors.primary : colors.inkMuted;
     const targetPath = tab.name === 'index' ? '/(app)' : `/(app)/${tab.name}`;
@@ -52,7 +47,10 @@ function GlassTabBar({ state }: TabBarProps) {
         onPress={() => router.navigate(targetPath as never)}
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
-        style={styles.tabItem}
+        style={[
+          styles.tabItem,
+          active ? { backgroundColor: colors.primarySoft, borderRadius: radii.chip } : undefined,
+        ]}
       >
         <tab.Icon size={20} weight={active ? 'duotone' : 'regular'} color={color} />
         <Text variant="micro" color={active ? 'primary' : 'inkMuted'}>
@@ -73,7 +71,7 @@ function GlassTabBar({ state }: TabBarProps) {
         },
       ]}
     >
-      <GlassSurface borderRadius={28} style={styles.barInner}>
+      <GlassSurface borderRadius={28} intensityVariant="sheet" style={styles.barInner}>
         {leftTabs.map(renderTab)}
 
         <Pressable
@@ -87,7 +85,7 @@ function GlassTabBar({ state }: TabBarProps) {
             },
           ]}
         >
-          <Plus size={24} weight="bold" color={colors.onPrimary} />
+          <Plus size={26} weight="bold" color={colors.onPrimary} />
         </Pressable>
 
         {rightTabs.map(renderTab)}
@@ -125,23 +123,24 @@ const styles = StyleSheet.create({
   barInner: {
     width: '100%',
     maxWidth: 420,
-    height: 66,
+    height: 70,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     paddingHorizontal: 8,
+    gap: 4,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    height: '100%',
+    height: 52,
   },
   plusButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
     marginHorizontal: 4,

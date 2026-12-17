@@ -1,4 +1,3 @@
-import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
@@ -9,7 +8,7 @@ import { useOnboarding } from '@/features/transactions/hooks';
 import { es } from '@/i18n/es';
 import { SUGGESTED_CATEGORIES } from '@/repos/setup';
 import { useTheme } from '@/theme';
-import { Button, Card, TerracotaBackdrop, Text, TextField } from '@/ui';
+import { AmountField, Button, Card, ProgressBar, TerracotaBackdrop, Text } from '@/ui';
 
 export default function OnboardingInitialBalanceStep() {
   const { colors, spacing } = useTheme();
@@ -18,10 +17,8 @@ export default function OnboardingInitialBalanceStep() {
   const resetDraft = useOnboardingDraft((s) => s.reset);
   const { finish } = useOnboarding();
 
-  const [rawAmount, setRawAmount] = useState('');
+  const [amount, setAmount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-
-  const parsedAmount = Number(rawAmount.replaceAll(/\D/g, '')) || 0;
 
   const complete = (cash?: number) => {
     if (submitting) return;
@@ -56,24 +53,23 @@ export default function OnboardingInitialBalanceStep() {
           ]}
         >
           <View style={{ gap: spacing.md }}>
-            <Text variant="label" color="primary">
-              {es.onboarding.stepOf(3, 3)}
-            </Text>
+            <View style={{ gap: spacing.xs }}>
+              <ProgressBar progress={1} height={6} />
+              <Text variant="caption" color="inkMuted">
+                {es.onboarding.stepOf(3, 3)}
+              </Text>
+            </View>
             <Text variant="title">{es.onboarding.initialBalance.title}</Text>
             <Text variant="body" color="inkMuted">
               {es.onboarding.initialBalance.subtitle}
             </Text>
 
-            <Card style={{ gap: spacing.md, marginTop: spacing.sm }}>
-              <Text variant="amountXl" tabularNums color="ink">
-                {formatCOP(parsedAmount)}
-              </Text>
-              <TextField
+            <Card style={{ marginTop: spacing.sm }}>
+              <AmountField
                 label={es.onboarding.initialBalance.label}
                 placeholder={es.onboarding.initialBalance.placeholder}
-                keyboardType="number-pad"
-                value={rawAmount}
-                onChangeText={(text) => setRawAmount(text.replaceAll(/\D/g, '').slice(0, 12))}
+                value={amount}
+                onChangeValue={setAmount}
               />
             </Card>
           </View>
@@ -82,12 +78,14 @@ export default function OnboardingInitialBalanceStep() {
             <Button
               label={es.onboarding.initialBalance.finishBtn}
               variant="primary"
-              disabled={submitting}
-              onPress={() => complete(parsedAmount > 0 ? parsedAmount : 0)}
+              size="lg"
+              loading={submitting}
+              onPress={() => complete(amount > 0 ? amount : 0)}
             />
             <Button
               label={es.onboarding.initialBalance.laterBtn}
               variant="ghost"
+              size="md"
               disabled={submitting}
               onPress={() => complete(undefined)}
             />

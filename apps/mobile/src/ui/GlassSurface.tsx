@@ -1,48 +1,99 @@
-import { GlassView, isGlassEffectAPIAvailable } from 'expo-glass-effect';
-import React from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
+import React, { useEffect, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native';
 
 import { useTheme } from '@/theme';
+
+export type GlassIntensityVariant = 'control' | 'sheet';
 
 export interface GlassSurfaceProps extends ViewProps {
   children: React.ReactNode;
   tintColor?: string;
   interactive?: boolean;
   borderRadius?: number;
+  intensityVariant?: GlassIntensityVariant;
   style?: StyleProp<ViewStyle>;
 }
 
-const canUseNativeGlass = isGlassEffectAPIAvailable();
+const canUseLiquidGlass = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
 
 /**
- * Renders native iOS Liquid Glass when available, real CSS frosted backdrop-filter on Web,
- * and translucent Terracota surface + specular highlight border on Android/older iOS.
+ * Single gateway to glass across the app (SKILL.md § 2):
+ * - iOS 26+: native GlassView (never with opacity < 1 on it or parents; key guards isInteractive)
+ * - Older iOS & Android: BlurView (intensity 40 controls, 60 sheets/bar; dimezisBlurViewSdk31Plus on Android)
+ * - Reduce Transparency enabled: solid colors.surface with 1px glassBorder
  */
 export function GlassSurface({
   children,
   tintColor,
   interactive = false,
   borderRadius = 20,
+  intensityVariant = 'control',
   style,
   ...rest
 }: GlassSurfaceProps) {
   const { colors, isDark } = useTheme();
+  const [reduceTransparency, setReduceTransparency] = useState(false);
 
-  if (canUseNativeGlass) {
+  useEffect(() => {
+    if (
+      Platform.OS === 'web' ||
+      typeof AccessibilityInfo.isReduceTransparencyEnabled !== 'function'
+    ) {
+      return;
+    }
+    let mounted = true;
+    void AccessibilityInfo.isReduceTransparencyEnabled().then((enabled) => {
+      if (mounted) setReduceTransparency(enabled);
+    });
+    const sub = AccessibilityInfo.addEventListener?.('reduceTransparencyChanged', (enabled) => {
+      setReduceTransparency(enabled);
+    });
+    return () => {
+      mounted = false;
+      sub?.remove?.();
+    };
+  }, []);
+
+  const borderStyle = {
+    borderRadius,
+    borderColor: colors.glassBorder,
+  };
+
+  if (reduceTransparency) {
+    return (
+      <View
+        style={[
+          styles.base,
+          borderStyle,
+          { backgroundColor: tintColor ?? colors.surface },
+          style,
+        ]}
+        {...rest}
+      >
+        {children}
+      </View>
+    );
+  }
+
+  if (canUseLiquidGlass) {
     return (
       <GlassView
+        key={interactive ? 'glass-interactive' : 'glass-static'}
         glassEffectStyle="regular"
         tintColor={tintColor ?? colors.glassSurface}
         isInteractive={interactive}
         colorScheme={isDark ? 'dark' : 'light'}
-        style={[
-          styles.base,
-          {
-            borderRadius,
-            borderColor: colors.glassBorder,
-          },
-          style,
-        ]}
+        style={[styles.base, borderStyle, style]}
         {...rest}
       >
         {children}
@@ -50,30 +101,23 @@ export function GlassSurface({
     );
   }
 
-  const webBlur =
-    Platform.OS === 'web'
-      ? ({
-          backdropFilter: 'blur(18px) saturate(165%)',
-          WebkitBackdropFilter: 'blur(18px) saturate(165%)',
-        } as unknown as ViewStyle)
-      : undefined;
+  const intensity = intensityVariant === 'sheet' ? 60 : 40;
 
   return (
-    <View
+    <BlurView
+      intensity={intensity}
+      tint={isDark ? 'dark' : 'light'}
+      experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurViewSdk31Plus' : 'none'}
       style={[
         styles.base,
-        {
-          borderRadius,
-          backgroundColor: tintColor ?? colors.glassSurface,
-          borderColor: colors.glassBorder,
-        },
-        webBlur,
+        borderStyle,
+        { backgroundColor: tintColor ?? colors.glassSurface },
         style,
       ]}
       {...rest}
     >
       {children}
-    </View>
+    </BlurView>
   );
 }
 

@@ -1,6 +1,6 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { ArrowLeft, Plus, Star, Trash } from 'phosphor-react-native';
+import { ArrowDown, ArrowUp, Plus, Star, Trash } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,26 +8,40 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFavorites } from '@/features/favorites/hooks';
 import { useCategories, usePockets } from '@/features/transactions/hooks';
 import { useTheme } from '@/theme';
-import { Button, Card, Chip, Sheet, Skeleton, TerracotaBackdrop, Text, TextField } from '@/ui';
+import {
+  AmountField,
+  Button,
+  Card,
+  Chip,
+  ConfirmSheet,
+  EmptyState,
+  ListRow,
+  ScreenHeader,
+  Sheet,
+  Skeleton,
+  TerracotaBackdrop,
+  Text,
+  TextField,
+} from '@/ui';
 
 export default function FavoritesSettingsScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { favorites, create, remove } = useFavorites();
+  const { favorites, create, reorder, remove } = useFavorites();
   const { categories = [] } = useCategories('expense');
   const { pockets = [] } = usePockets();
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
-  const [amountStr, setAmountStr] = useState('');
+  const [amount, setAmount] = useState(0);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [pocketId, setPocketId] = useState<string | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const activeCategoryId = categoryId ?? categories[0]?.id ?? null;
   const activePocketId = pocketId ?? pockets[0]?.id ?? null;
 
   const handleCreate = () => {
-    const amount = Number(amountStr.replaceAll(/\D/g, '')) || 0;
     if (!name.trim() || amount <= 0 || !activeCategoryId || !activePocketId) return;
     create({
       label: name.trim(),
@@ -37,8 +51,18 @@ export default function FavoritesSettingsScreen() {
       pocket_id: activePocketId,
     });
     setName('');
-    setAmountStr('');
+    setAmount(0);
     setOpen(false);
+  };
+
+  const moveFavorite = (index: number, delta: -1 | 1) => {
+    if (!favorites) return;
+    const target = index + delta;
+    if (target < 0 || target >= favorites.length) return;
+    const next = [...favorites];
+    const [item] = next.splice(index, 1);
+    next.splice(target, 0, item);
+    reorder(next.map((f) => f.id));
   };
 
   return (
@@ -53,20 +77,18 @@ export default function FavoritesSettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={10}
-          style={[styles.backBtn, { gap: spacing.xs }]}
-        >
-          <ArrowLeft size={20} color={colors.ink} />
-          <Text variant="title">Favoritos</Text>
-        </Pressable>
-
-        <Button
-          label="Nuevo favorito"
-          variant="primary"
-          onPress={() => setOpen(true)}
-          icon={<Plus size={18} color={colors.onPrimary} />}
+        <ScreenHeader
+          title="Favoritos"
+          onBack={() => router.back()}
+          action={
+            <Button
+              label="Nuevo"
+              size="sm"
+              variant="primary"
+              onPress={() => setOpen(true)}
+              icon={<Plus size={16} color={colors.onPrimary} />}
+            />
+          }
         />
 
         {favorites === undefined ? (
@@ -75,87 +97,117 @@ export default function FavoritesSettingsScreen() {
             <Skeleton height={44} />
           </Card>
         ) : favorites.length === 0 ? (
-          <Card style={{ gap: spacing.xs }}>
-            <Text variant="body" color="inkMuted">
-              Guarda tus gastos repetidos (como el pasaje o el tinto) para anotarlos en un toque.
-            </Text>
-          </Card>
+          <EmptyState
+            icon={<Star size={28} weight="duotone" color={colors.primary} />}
+            title="Sin favoritos guardados"
+            description="Guarda tus gastos repetidos (como el pasaje o el tinto) para anotarlos en un toque."
+            actionLabel="Crear favorito"
+            onAction={() => setOpen(true)}
+          />
         ) : (
-          <Card style={{ gap: spacing.sm }}>
-            {favorites.map((fav) => (
-              <View key={fav.id} style={styles.row}>
-                <View style={[styles.rowLeft, { gap: spacing.sm }]}>
-                  <Star size={18} weight="duotone" color={colors.primary} />
-                  <View>
-                    <Text variant="label">{fav.label}</Text>
-                    <Text variant="caption" color="inkMuted" tabularNums>
-                      {formatCOP(fav.amount)}
-                    </Text>
+          <Card style={{ gap: spacing.xs, paddingVertical: spacing.xs }}>
+            <Text variant="caption" color="inkMuted" style={{ paddingHorizontal: spacing.xs }}>
+              Los 2 primeros aparecen en las acciones rápidas del ícono de la app.
+            </Text>
+            {favorites.map((fav, idx) => (
+              <ListRow
+                key={fav.id}
+                left={<Star size={18} weight="duotone" color={colors.primary} />}
+                title={fav.label}
+                subtitle={formatCOP(fav.amount)}
+                right={
+                  <View style={[styles.rowLeft, { gap: spacing.sm }]}>
+                    <Pressable
+                      onPress={() => moveFavorite(idx, -1)}
+                      disabled={idx === 0}
+                      hitSlop={8}
+                      style={{ opacity: idx === 0 ? 0.3 : 1 }}
+                    >
+                      <ArrowUp size={16} color={colors.inkMuted} />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => moveFavorite(idx, 1)}
+                      disabled={idx === favorites.length - 1}
+                      hitSlop={8}
+                      style={{ opacity: idx === favorites.length - 1 ? 0.3 : 1 }}
+                    >
+                      <ArrowDown size={16} color={colors.inkMuted} />
+                    </Pressable>
+                    <Pressable onPress={() => setDeleteTargetId(fav.id)} hitSlop={8}>
+                      <Trash size={16} color={colors.danger} />
+                    </Pressable>
                   </View>
-                </View>
-
-                <Pressable onPress={() => remove(fav.id)} hitSlop={8}>
-                  <Trash size={16} color={colors.inkMuted} />
-                </Pressable>
-              </View>
+                }
+              />
             ))}
           </Card>
         )}
       </ScrollView>
 
       <Sheet visible={open} onClose={() => setOpen(false)}>
-        <View style={{ gap: spacing.md }}>
-          <Text variant="heading">Nuevo favorito</Text>
-          <TextField
-            label="Nombre"
-            placeholder="Ej: Pasaje, Tinto"
-            value={name}
-            onChangeText={setName}
-          />
-          <TextField
-            label="Monto"
-            placeholder="3200"
-            keyboardType="number-pad"
-            value={amountStr}
-            onChangeText={(t) => setAmountStr(t.replaceAll(/\D/g, '').slice(0, 12))}
-          />
-
-          <Text variant="label" color="inkMuted">
-            Categoría
-          </Text>
-          <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
-            {categories.slice(0, 8).map((c) => (
-              <Chip
-                key={c.id}
-                label={c.name}
-                selected={c.id === activeCategoryId}
-                onPress={() => setCategoryId(c.id)}
-              />
-            ))}
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <View style={{ gap: spacing.md }}>
+            <Text variant="heading">Nuevo favorito</Text>
+            <TextField
+              label="Nombre"
+              placeholder="Ej: Pasaje bus, Tinto"
+              value={name}
+              onChangeText={setName}
+            />
+            <AmountField
+              label="Monto"
+              value={amount}
+              onChangeValue={setAmount}
+            />
+            <Text variant="label" color="inkMuted">
+              Categoría
+            </Text>
+            <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
+              {categories.map((c) => (
+                <Chip
+                  key={c.id}
+                  label={c.name}
+                  selected={c.id === activeCategoryId}
+                  onPress={() => setCategoryId(c.id)}
+                />
+              ))}
+            </View>
+            <Text variant="label" color="inkMuted">
+              Bolsillo
+            </Text>
+            <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
+              {pockets.map((p) => (
+                <Chip
+                  key={p.id}
+                  label={p.name}
+                  selected={p.id === activePocketId}
+                  onPress={() => setPocketId(p.id)}
+                />
+              ))}
+            </View>
+            <Button
+              label="Guardar favorito"
+              size="lg"
+              variant="primary"
+              disabled={!name.trim() || amount <= 0}
+              onPress={handleCreate}
+            />
           </View>
-
-          <Text variant="label" color="inkMuted">
-            Bolsillo
-          </Text>
-          <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
-            {pockets.map((p) => (
-              <Chip
-                key={p.id}
-                label={p.name}
-                selected={p.id === activePocketId}
-                onPress={() => setPocketId(p.id)}
-              />
-            ))}
-          </View>
-
-          <Button
-            label="Guardar favorito"
-            variant="primary"
-            disabled={!name.trim() || (Number(amountStr) || 0) <= 0}
-            onPress={handleCreate}
-          />
-        </View>
+        </ScrollView>
       </Sheet>
+
+      <ConfirmSheet
+        visible={deleteTargetId !== null}
+        title="¿Eliminar favorito?"
+        description="Dejará de aparecer en tus accesos rápidos, pero tus movimientos ya anotados no cambian."
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={() => {
+          if (deleteTargetId) remove(deleteTargetId);
+          setDeleteTargetId(null);
+        }}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </View>
   );
 }
@@ -163,16 +215,6 @@ export default function FavoritesSettingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
   },
   rowLeft: {
     flexDirection: 'row',

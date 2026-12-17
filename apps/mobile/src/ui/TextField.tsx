@@ -35,7 +35,7 @@ export function TextField({
   containerStyle,
   ...rest
 }: TextFieldProps) {
-  const { colors, radii, spacing, typography } = useTheme();
+  const { colors, spacing, typography } = useTheme();
   const [focused, setFocused] = useState(false);
   const [obscured, setObscured] = useState(isPassword);
 
@@ -45,16 +45,7 @@ export function TextField({
       ? colors.primary
       : colors.border;
 
-  const webDepth =
-    Platform.OS === 'web'
-      ? ({
-          boxShadow: error
-            ? '0 0 0 3px rgba(166, 51, 39, 0.14)'
-            : focused
-              ? '0 0 0 3px rgba(168, 75, 37, 0.16)'
-              : 'inset 0 1px 2px rgba(36, 24, 17, 0.05)',
-        } as unknown as ViewStyle)
-      : undefined;
+  const webDepth = undefined;
 
   return (
     <View style={[styles.wrapper, { gap: spacing.xs }, containerStyle]}>

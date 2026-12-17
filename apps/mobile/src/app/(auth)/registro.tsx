@@ -1,15 +1,23 @@
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Camera, Check, CheckSquare, Square } from 'phosphor-react-native';
-import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Check, CheckSquare, Square } from 'phosphor-react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthShell } from '@/features/auth/AuthShell';
 import { useAuthActions } from '@/features/auth/useAuthActions';
 import { es } from '@/i18n/es';
 import { getCategoryColor, useTheme } from '@/theme';
-import { Button, Card, Text, TextField, Toast, friendlyErrorMessage } from '@/ui';
+import {
+  Button,
+  Card,
+  ProgressBar,
+  ScreenHeader,
+  Text,
+  TextField,
+  Toast,
+  friendlyErrorMessage,
+} from '@/ui';
 
 type UsernameStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid';
 
@@ -22,21 +30,27 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
+/**
+ * 2-step signup with ProgressBar, field-level errors, and password rules on focus (SKILL.md § 5).
+ */
 export default function SignupScreen() {
   const { colors, isDark, spacing } = useTheme();
   const { checkUsernameAvailable, signup } = useAuthActions();
 
+  const [step, setStep] = useState<1 | 2>(1);
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordFocused, setPasswordFocused] = useState(false);
   const [avatarColorId, setAvatarColorId] = useState<string>('arcilla');
-  const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [usernameStatus, setUsernameStatus] = useState<UsernameStatus>('idle');
   const [usernameError, setUsernameError] = useState<string | undefined>();
+  const [nameError, setNameError] = useState<string | undefined>();
+  const [emailError, setEmailError] = useState<string | undefined>();
+  const [passwordError, setPasswordError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | undefined>();
   const [submitting, setSubmitting] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -80,14 +94,38 @@ export default function SignupScreen() {
     };
   }, [username, checkUsernameAvailable]);
 
+  const handleNextStep = () => {
+    let valid = true;
+    if (!displayName.trim()) {
+      setNameError('Escribe tu nombre o apodo');
+      valid = false;
+    } else {
+      setNameError(undefined);
+    }
+    if (!username.trim()) {
+      setUsernameError('Elige un @usuario');
+      valid = false;
+    } else if (usernameStatus === 'taken' || usernameStatus === 'invalid') {
+      valid = false;
+    }
+    if (valid) setStep(2);
+  };
+
   const handleSubmit = async () => {
     setFormError(undefined);
-    if (!acceptedPrivacy) {
-      setFormError(es.auth.signup.privacyError);
+    setEmailError(undefined);
+    setPasswordError(undefined);
+
+    if (!email.trim().includes('@')) {
+      setEmailError('Ingresa un correo válido');
       return;
     }
-    if (usernameStatus === 'taken') {
-      setFormError(es.auth.signup.usernameTaken);
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setPasswordError('Usa mínimo 8 caracteres con letra y número');
+      return;
+    }
+    if (!acceptedPrivacy) {
+      setFormError(es.auth.signup.privacyError);
       return;
     }
 
@@ -120,236 +158,224 @@ export default function SignupScreen() {
         : undefined;
 
   return (
-    <AuthShell title={es.auth.signup.title} subtitle={es.auth.signup.subtitle}>
-      {/* Live Apple-Wallet Style Numis Pass Card */}
-      <View
-        style={[
-          styles.walletPass,
-          {
-            backgroundColor: isDark ? '#2A1E17' : '#241811',
-            borderColor: 'rgba(255, 253, 249, 0.16)',
-            borderRadius: 24,
-            padding: spacing.lg,
-            gap: spacing.md,
-          },
-          Platform.OS === 'web'
-            ? ({
-                backgroundImage:
-                  'radial-gradient(circle at 88% 15%, rgba(224, 122, 79, 0.34), transparent 52%), linear-gradient(145deg, #2E1F16 0%, #1B120C 100%)',
-                boxShadow: '0 14px 30px rgba(36, 24, 17, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
-              } as unknown as ViewStyle)
-            : undefined,
-        ]}
-      >
-        <View style={styles.carnetRow}>
-          <Pressable
-            onPress={() => {
-              if (Platform.OS === 'web') {
-                fileInputRef.current?.click();
-              }
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="Elegir foto de perfil"
-            style={[
-              styles.coinAvatar,
-              {
-                backgroundColor: activeCoin.soft,
-                borderColor: activeCoin.fg,
-              },
-            ]}
-          >
-            {avatarUri ? (
-              <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" />
-            ) : (
-              <Text variant="heading" style={{ color: activeCoin.fg }}>
-                {getInitials(displayName)}
-              </Text>
-            )}
-            <View
-              style={[
-                styles.cameraBadge,
-                {
-                  backgroundColor: '#FFFDF9',
-                  borderColor: 'rgba(36, 24, 17, 0.16)',
-                },
-              ]}
-            >
-              <Camera size={12} weight="bold" color="#A84B25" />
-            </View>
-          </Pressable>
+    <AuthShell showBack={false}>
+      <ScreenHeader
+        title={es.auth.signup.title}
+        onBack={() => {
+          if (step === 2) {
+            setStep(1);
+          } else if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace('/(auth)' as never);
+          }
+        }}
+      />
 
-          {Platform.OS === 'web' ? (
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  setAvatarUri(URL.createObjectURL(file));
-                }
+      <View style={{ gap: spacing.xs }}>
+        <ProgressBar progress={step === 1 ? 0.5 : 1} height={6} />
+        <Text variant="caption" color="inkMuted">
+          Paso {step} de 2
+        </Text>
+      </View>
+
+      {step === 1 ? (
+        <>
+          <Card style={{ gap: spacing.md }}>
+            <View style={styles.carnetRow}>
+              <View
+                style={[
+                  styles.coinAvatar,
+                  { backgroundColor: activeCoin.soft, borderColor: activeCoin.fg },
+                ]}
+              >
+                <Text variant="heading" style={{ color: activeCoin.fg }}>
+                  {getInitials(displayName)}
+                </Text>
+              </View>
+
+              <View style={styles.carnetInfo}>
+                <Text variant="heading" numberOfLines={1}>
+                  {displayName.trim() || es.auth.signup.cardEmptyName}
+                </Text>
+                <Text
+                  variant="caption"
+                  color={usernameStatus === 'available' ? 'income' : 'inkMuted'}
+                >
+                  {username.trim()
+                    ? `@${username.trim().toLowerCase()}`
+                    : es.auth.signup.cardEmptyUser}
+                  {usernameStatus === 'available' ? ` · ${es.auth.signup.usernameAvailable}` : ''}
+                </Text>
+              </View>
+            </View>
+
+            <View style={[styles.colorRow, { borderTopColor: colors.border }]}>
+              <Text variant="caption" color="inkMuted">
+                {es.auth.signup.avatarColorLabel}
+              </Text>
+              <View style={styles.dotsRow}>
+                {AVATAR_COLOR_IDS.map((cid) => {
+                  const pair = getCategoryColor(cid, isDark);
+                  const selected = avatarColorId === cid;
+                  return (
+                    <Pressable
+                      key={cid}
+                      onPress={() => {
+                        if (Platform.OS !== 'web') void Haptics.selectionAsync();
+                        setAvatarColorId(cid);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={cid}
+                      accessibilityState={{ selected }}
+                        style={[
+                          styles.colorDot,
+                          {
+                            backgroundColor: pair.fg,
+                            borderColor: selected ? colors.primary : 'transparent',
+                          },
+                        ]}
+                    />
+                  );
+                })}
+              </View>
+            </View>
+          </Card>
+
+          <Card style={{ gap: spacing.md }}>
+            <TextField
+              label={es.auth.signup.displayNameLabel}
+              placeholder={es.auth.signup.displayNamePlaceholder}
+              value={displayName}
+              onChangeText={(t) => {
+                setDisplayName(t);
+                setNameError(undefined);
               }}
+              error={nameError}
+              autoCapitalize="words"
+              textContentType="name"
             />
-          ) : null}
 
-          <View style={styles.carnetInfo}>
-            <Text variant="micro" style={{ color: '#E07A4F', letterSpacing: 1.2 }}>
-              {es.auth.signup.cardBadge}
-            </Text>
-            <Text variant="heading" numberOfLines={1} style={{ color: '#FFFDF9' }}>
-              {displayName.trim() || es.auth.signup.cardEmptyName}
-            </Text>
-            <Text
-              variant="caption"
-              style={{ color: usernameStatus === 'available' ? '#A3B56B' : '#B5A496' }}
-            >
-              {username.trim() ? `@${username.trim().toLowerCase()}` : es.auth.signup.cardEmptyUser}
-              {usernameStatus === 'available' ? ` · ${es.auth.signup.usernameAvailable}` : ''}
-            </Text>
+            <TextField
+              label={es.auth.signup.usernameLabel}
+              placeholder={es.auth.signup.usernamePlaceholder}
+              value={username}
+              onChangeText={handleUsernameChange}
+              autoCapitalize="none"
+              autoCorrect={false}
+              error={usernameError}
+              helperText={usernameHelper}
+              helperColor={usernameStatus === 'available' ? 'income' : 'inkMuted'}
+            />
+          </Card>
+
+          <View style={{ gap: spacing.sm }}>
+            <Button
+              label="Continuar"
+              variant="primary"
+              size="lg"
+              disabled={usernameStatus === 'taken'}
+              onPress={handleNextStep}
+            />
+            <Button
+              label={es.auth.signup.haveAccountLink}
+              variant="ghost"
+              size="md"
+              onPress={() => router.replace('/(auth)/login' as never)}
+            />
           </View>
-        </View>
+        </>
+      ) : (
+        <>
+          <Card style={{ gap: spacing.md }}>
+            <TextField
+              label={es.auth.signup.emailLabel}
+              placeholder={es.auth.signup.emailPlaceholder}
+              value={email}
+              onChangeText={(t) => {
+                setEmail(t);
+                setEmailError(undefined);
+              }}
+              error={emailError}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              textContentType="emailAddress"
+            />
 
-        <View style={[styles.colorRow, { borderTopWidth: 1, borderTopColor: 'rgba(255,253,249,0.1)', paddingTop: 12 }]}>
-          <Text variant="caption" style={{ color: '#B5A496' }}>
-            {es.auth.signup.avatarColorLabel}
-          </Text>
-          <View style={styles.dotsRow}>
-            {AVATAR_COLOR_IDS.map((cid) => {
-              const pair = getCategoryColor(cid, isDark);
-              const selected = avatarColorId === cid;
-              return (
-                <Pressable
-                  key={cid}
-                  onPress={() => {
-                    if (Platform.OS !== 'web') {
-                      void Haptics.selectionAsync();
-                    }
-                    setAvatarColorId(cid);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={cid}
-                  accessibilityState={{ selected }}
-                  style={[
-                    styles.colorDot,
-                    {
-                      backgroundColor: pair.fg,
-                      borderColor: selected ? '#FFFDF9' : 'transparent',
-                    },
-                  ]}
-                />
-              );
-            })}
-          </View>
-        </View>
-      </View>
+            <TextField
+              label={es.auth.signup.passwordLabel}
+              placeholder={es.auth.signup.passwordPlaceholder}
+              value={password}
+              onChangeText={(t) => {
+                setPassword(t);
+                setPasswordError(undefined);
+              }}
+              onFocus={() => setPasswordFocused(true)}
+              onBlur={() => setPasswordFocused(false)}
+              error={passwordError}
+              isPassword
+              textContentType="newPassword"
+            />
 
-      {/* Step 1: Identity */}
-      <Card style={{ gap: spacing.md }}>
-        <TextField
-          label={es.auth.signup.displayNameLabel}
-          placeholder={es.auth.signup.displayNamePlaceholder}
-          value={displayName}
-          onChangeText={setDisplayName}
-          autoCapitalize="words"
-          textContentType="name"
-        />
+            {passwordFocused || password.length > 0 ? (
+              <View style={styles.rulesRow}>
+                {[
+                  { ok: hasLength, label: es.auth.signup.ruleLength },
+                  { ok: hasLetter, label: es.auth.signup.ruleLetter },
+                  { ok: hasNumber, label: es.auth.signup.ruleNumber },
+                ].map((rule) => (
+                  <View
+                    key={rule.label}
+                    style={[
+                      styles.ruleChip,
+                      {
+                        backgroundColor: rule.ok ? colors.incomeSoft : colors.surface2,
+                        borderColor: rule.ok ? colors.income : colors.border,
+                      },
+                    ]}
+                  >
+                    {rule.ok ? <Check size={12} weight="bold" color={colors.income} /> : null}
+                    <Text variant="caption" color={rule.ok ? 'income' : 'inkMuted'}>
+                      {rule.label}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
 
-        <TextField
-          label={es.auth.signup.usernameLabel}
-          placeholder={es.auth.signup.usernamePlaceholder}
-          value={username}
-          onChangeText={handleUsernameChange}
-          autoCapitalize="none"
-          autoCorrect={false}
-          error={usernameError}
-          helperText={usernameHelper}
-          helperColor={usernameStatus === 'available' ? 'income' : 'inkMuted'}
-        />
-      </Card>
-
-      {/* Step 2: Credentials & live password rules */}
-      <Card style={{ gap: spacing.md }}>
-        <TextField
-          label={es.auth.signup.emailLabel}
-          placeholder={es.auth.signup.emailPlaceholder}
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          textContentType="emailAddress"
-        />
-
-        <TextField
-          label={es.auth.signup.passwordLabel}
-          placeholder={es.auth.signup.passwordPlaceholder}
-          value={password}
-          onChangeText={setPassword}
-          isPassword
-          textContentType="newPassword"
-        />
-
-        <View style={styles.rulesRow}>
-          {[
-            { ok: hasLength, label: es.auth.signup.ruleLength },
-            { ok: hasLetter, label: es.auth.signup.ruleLetter },
-            { ok: hasNumber, label: es.auth.signup.ruleNumber },
-          ].map((rule) => (
-            <View
-              key={rule.label}
-              style={[
-                styles.ruleChip,
-                {
-                  backgroundColor: rule.ok ? colors.incomeSoft : colors.surface2,
-                  borderColor: rule.ok ? colors.income : colors.border,
-                },
-              ]}
+            <Pressable
+              onPress={() => setAcceptedPrivacy((v) => !v)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: acceptedPrivacy }}
+              style={styles.privacyRow}
             >
-              {rule.ok ? <Check size={12} weight="bold" color={colors.income} /> : null}
-              <Text variant="caption" color={rule.ok ? 'income' : 'inkMuted'}>
-                {rule.label}
+              {acceptedPrivacy ? (
+                <CheckSquare size={22} weight="fill" color={colors.primary} />
+              ) : (
+                <Square size={22} weight="regular" color={colors.inkMuted} />
+              )}
+              <Text variant="caption" color="inkMuted" style={styles.privacyText}>
+                {es.auth.signup.privacyLabel}
               </Text>
-            </View>
-          ))}
-        </View>
+            </Pressable>
 
-        <Pressable
-          onPress={() => setAcceptedPrivacy((v) => !v)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: acceptedPrivacy }}
-          style={styles.privacyRow}
-        >
-          {acceptedPrivacy ? (
-            <CheckSquare size={22} weight="fill" color={colors.primary} />
-          ) : (
-            <Square size={22} weight="regular" color={colors.inkMuted} />
-          )}
-          <Text variant="caption" color="inkMuted" style={styles.privacyText}>
-            {es.auth.signup.privacyLabel}
-          </Text>
-        </Pressable>
+            {formError ? (
+              <Text variant="caption" color="danger">
+                {formError}
+              </Text>
+            ) : null}
+          </Card>
 
-        {formError ? (
-          <Text variant="caption" color="danger">
-            {formError}
-          </Text>
-        ) : null}
-      </Card>
-
-      <View style={{ gap: spacing.sm }}>
-        <Button
-          label={submitting ? es.common.loading : es.auth.signup.submit}
-          variant="primary"
-          disabled={submitting || usernameStatus === 'taken'}
-          onPress={() => void handleSubmit()}
-        />
-        <Button
-          label={es.auth.signup.haveAccountLink}
-          variant="ghost"
-          onPress={() => router.replace('/(auth)/login' as never)}
-        />
-      </View>
+          <Button
+            label={es.auth.signup.submit}
+            variant="primary"
+            size="lg"
+            loading={submitting}
+            onPress={() => void handleSubmit()}
+          />
+        </>
+      )}
 
       <Toast
         visible={toastMsg !== null}
@@ -361,36 +387,16 @@ export default function SignupScreen() {
 }
 
 const styles = StyleSheet.create({
-  walletPass: {
-    borderWidth: 1,
-  },
   carnetRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
   },
   coinAvatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  avatarImage: {
     width: 56,
     height: 56,
     borderRadius: 28,
-  },
-  cameraBadge: {
-    position: 'absolute',
-    bottom: -2,
-    right: -2,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -399,14 +405,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   colorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
     gap: 8,
+    borderTopWidth: 1,
+    paddingTop: 12,
   },
   dotsRow: {
     flexDirection: 'row',
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: 10,
   },
   colorDot: {
     width: 24,

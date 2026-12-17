@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePocketMode } from '@/features/pocketMode/hooks';
 import { type MovementKind } from '@/features/transactions/service';
 import { useTheme } from '@/theme';
-import { Button, Card, Chip, TerracotaBackdrop, Text } from '@/ui';
+import { Button, Card, Chip, SegmentedControl, TerracotaBackdrop, Text } from '@/ui';
 
 const KEYPAD_ROWS = [
   ['1', '2', '3'],
@@ -18,6 +18,14 @@ const KEYPAD_ROWS = [
   ['000', '0', 'BACK'],
 ] as const;
 
+const TYPE_OPTIONS = [
+  { value: 'expense' as const, label: 'Gasto' },
+  { value: 'income' as const, label: 'Ingreso' },
+];
+
+/**
+ * Isolated pocket mode registration: NEVER shows account or pocket balances (SKILL.md § 5).
+ */
 export default function PocketModeRegisterScreen() {
   const { type: rawType } = useLocalSearchParams<{ type?: string }>();
   const initialKind: MovementKind = rawType === 'income' ? 'income' : 'expense';
@@ -84,33 +92,23 @@ export default function PocketModeRegisterScreen() {
         style={[
           styles.content,
           {
-            paddingTop: insets.top + spacing.md,
-            paddingBottom: insets.bottom + spacing.lg,
+            paddingTop: insets.top + spacing.sm,
+            paddingBottom: Math.max(insets.bottom, spacing.md),
             paddingHorizontal: spacing.screen,
-            gap: spacing.md,
+            gap: spacing.xs,
           },
         ]}
       >
-        <Card style={{ paddingVertical: spacing.sm, paddingHorizontal: spacing.md }}>
-          <Text variant="caption" color="inkMuted" style={styles.centered}>
-            Modo bolsillo · no se muestran tus saldos
-          </Text>
-        </Card>
+        <Text variant="caption" color="inkMuted" style={styles.centered}>
+          Modo bolsillo · no se muestran tus saldos
+        </Text>
 
-        <View style={styles.typeRow}>
-          <Chip
-            label="Gasto"
-            selected={kind === 'expense'}
-            onPress={() => {
-              setKind('expense');
-              setSelectedCategoryId(null);
-            }}
-          />
-          <Chip
-            label="Ingreso"
-            selected={kind === 'income'}
-            onPress={() => {
-              setKind('income');
+        <View style={styles.segmentWrap}>
+          <SegmentedControl
+            options={TYPE_OPTIONS}
+            value={kind}
+            onChange={(next) => {
+              setKind(next);
               setSelectedCategoryId(null);
             }}
           />
@@ -156,18 +154,16 @@ export default function PocketModeRegisterScreen() {
           </ScrollView>
         ) : null}
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.noGrow}>
-          <View style={[styles.row, { gap: spacing.xs }]}>
-            {categories.map((cat) => (
-              <Chip
-                key={cat.id}
-                label={cat.name}
-                selected={cat.id === activeCategoryId}
-                onPress={() => setSelectedCategoryId(cat.id)}
-              />
-            ))}
-          </View>
-        </ScrollView>
+        <View style={[styles.gridWrap, { gap: spacing.xs }]}>
+          {categories.slice(0, 6).map((cat) => (
+            <Chip
+              key={cat.id}
+              label={cat.name}
+              selected={cat.id === activeCategoryId}
+              onPress={() => setSelectedCategoryId(cat.id)}
+            />
+          ))}
+        </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.noGrow}>
           <View style={[styles.row, { gap: spacing.xs }]}>
@@ -182,9 +178,10 @@ export default function PocketModeRegisterScreen() {
           </View>
         </ScrollView>
 
-        <View style={{ gap: spacing.xs }}>
+        {/* Borderless 64px non-animated keypad */}
+        <View style={{ gap: 4 }}>
           {KEYPAD_ROWS.map((row, rIdx) => (
-            <View key={rIdx} style={[styles.keypadRow, { gap: spacing.xs }]}>
+            <View key={rIdx} style={[styles.keypadRow, { gap: 4 }]}>
               {row.map((key) => {
                 const isBack = key === 'BACK';
                 return (
@@ -195,8 +192,7 @@ export default function PocketModeRegisterScreen() {
                     style={({ pressed }) => [
                       styles.keyButton,
                       {
-                        backgroundColor: pressed ? colors.surface2 : colors.surface,
-                        borderColor: colors.border,
+                        backgroundColor: pressed ? colors.surface2 : 'transparent',
                         borderRadius: radii.button,
                       },
                     ]}
@@ -218,6 +214,7 @@ export default function PocketModeRegisterScreen() {
         <Button
           label={kind === 'expense' ? 'Guardar gasto' : 'Guardar ingreso'}
           variant="primary"
+          size="lg"
           disabled={amount <= 0 || !activeCategoryId || !activePocketId}
           onPress={handleSave}
         />
@@ -237,10 +234,10 @@ const styles = StyleSheet.create({
   centered: {
     textAlign: 'center',
   },
-  typeRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
+  segmentWrap: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 240,
   },
   amountWrap: {
     alignItems: 'center',
@@ -252,13 +249,17 @@ const styles = StyleSheet.create({
   noGrow: {
     flexGrow: 0,
   },
+  gridWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
   keypadRow: {
     flexDirection: 'row',
   },
   keyButton: {
     flex: 1,
-    height: 52,
-    borderWidth: 1,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
   },

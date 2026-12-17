@@ -1,5 +1,5 @@
 import { Fingerprint } from 'phosphor-react-native';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,12 +14,29 @@ export default function LockScreen() {
   const insets = useSafeAreaInsets();
   const profile = useSession((s) => s.profile);
   const unlock = useLock((s) => s.unlock);
+  const lockStatus = useLock((s) => s.status);
 
-  const firstName = profile?.display_name?.split(' ')[0] ?? 'de nuevo';
+  const [unlocking, setUnlocking] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const firstName = profile?.display_name?.trim().split(' ')[0];
+  const greeting = firstName ? es.lock.greeting(firstName) : 'Hola de nuevo';
+
+  const attemptUnlock = async () => {
+    setFailed(false);
+    setUnlocking(true);
+    await unlock();
+    setUnlocking(false);
+    if (useLock.getState().status === 'locked') {
+      setFailed(true);
+    }
+  };
 
   useEffect(() => {
-    void unlock();
-  }, [unlock]);
+    if (lockStatus === 'locked') {
+      void unlock();
+    }
+  }, [lockStatus, unlock]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
@@ -39,18 +56,25 @@ export default function LockScreen() {
 
         <View style={[styles.textBlock, { gap: spacing.xs }]}>
           <Text variant="title" style={styles.centered}>
-            {es.lock.greeting(firstName)}
+            {greeting}
           </Text>
           <Text variant="body" color="inkMuted" style={styles.centered}>
             {es.lock.subtitle}
           </Text>
+          {failed ? (
+            <Text variant="caption" color="danger" style={styles.centered}>
+              No pudimos verificar tu huella o PIN. Intenta de nuevo.
+            </Text>
+          ) : null}
         </View>
 
         <View style={styles.buttonWrap}>
           <Button
             label={es.lock.unlockButton}
             variant="primary"
-            onPress={() => void unlock()}
+            size="lg"
+            loading={unlocking}
+            onPress={() => void attemptUnlock()}
             icon={<Fingerprint size={20} weight="regular" color={colors.onPrimary} />}
           />
         </View>

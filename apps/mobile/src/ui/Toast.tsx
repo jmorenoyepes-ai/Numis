@@ -22,6 +22,7 @@ export interface ToastProps {
   onAction?: () => void;
   onDismiss: () => void;
   durationMs?: number;
+  bottomOffset?: number;
 }
 
 const TOAST_OFFSET = 120;
@@ -34,6 +35,7 @@ export function Toast({
   onAction,
   onDismiss,
   durationMs = 5000,
+  bottomOffset = 0,
 }: ToastProps) {
   const { colors, radii, spacing } = useTheme();
   const insets = useSafeAreaInsets();
@@ -121,7 +123,7 @@ export function Toast({
       style={[
         styles.wrapper,
         {
-          bottom: Math.max(insets.bottom, spacing.lg),
+          bottom: Math.max(insets.bottom, spacing.lg) + bottomOffset,
           paddingHorizontal: spacing.screen,
         },
       ]}
