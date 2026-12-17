@@ -33,7 +33,7 @@ export function SpotlightCard({
       onMouseMove={handleMouseMove}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`card ${className}`}
+      className={`n-card ${className}`}
       style={{ position: 'relative', overflow: 'hidden', ...style }}
       {...rest}
     >
@@ -49,7 +49,9 @@ export function SpotlightCard({
           background: `radial-gradient(520px circle at ${pos.x}px ${pos.y}px, ${glowColor}, transparent 48%)`,
         }}
       />
-      <div style={{ position: 'relative', zIndex: 1 }}>{children}</div>
+      <div className="n-card-inner" style={{ position: 'relative', zIndex: 1 }}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -108,7 +110,7 @@ export function NumberTicker({
     : String(display);
 
   return (
-    <span className="tabular-nums">
+    <span className="n-num">
       {prefix}
       {formatted}
       {suffix}
@@ -119,14 +121,21 @@ export function NumberTicker({
 export interface RevealProps {
   children: React.ReactNode;
   delayMs?: number;
+  staggerIndex?: number;
   className?: string;
   style?: React.CSSProperties;
 }
 
 /**
- * Apple-style scroll-scale reveal via IntersectionObserver.
+ * Scroll reveal via IntersectionObserver toggling `is-in` on `n-reveal`.
  */
-export function Reveal({ children, delayMs = 0, className = '', style }: RevealProps) {
+export function Reveal({
+  children,
+  delayMs = 0,
+  staggerIndex,
+  className = '',
+  style,
+}: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -140,17 +149,24 @@ export function Reveal({ children, delayMs = 0, className = '', style }: RevealP
           observer.disconnect();
         }
       },
-      { threshold: 0.12 },
+      { threshold: 0.15 },
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
+  const staggerClass = staggerIndex !== undefined ? 'n-stagger' : '';
+  const mergedStyle: React.CSSProperties = {
+    ...(staggerIndex !== undefined ? { ['--i' as string]: staggerIndex } : {}),
+    ...(delayMs > 0 ? { transitionDelay: `${delayMs}ms` } : {}),
+    ...style,
+  };
+
   return (
     <div
       ref={ref}
-      className={`blur-reveal ${visible ? 'is-visible' : ''} ${className}`}
-      style={{ transitionDelay: `${delayMs}ms`, ...style }}
+      className={`n-reveal ${visible ? 'is-in' : ''} ${staggerClass} ${className}`.trim()}
+      style={mergedStyle}
     >
       {children}
     </div>
@@ -169,7 +185,7 @@ export function TiltGlareCard({
   children,
   className = '',
   style,
-  accentGradient = 'linear-gradient(135deg, rgba(240, 147, 105, 0.16), rgba(255, 253, 249, 0.04))',
+  accentGradient = 'linear-gradient(135deg, rgba(224, 122, 79, 0.10), rgba(255, 255, 255, 0.02))',
   ...rest
 }: TiltGlareCardProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -181,8 +197,8 @@ export function TiltGlareCard({
     const px = (e.clientX - rect.left) / rect.width;
     const py = (e.clientY - rect.top) / rect.height;
     setTilt({
-      rx: (0.5 - py) * 8,
-      ry: (px - 0.5) * 10,
+      rx: (0.5 - py) * 4,
+      ry: (px - 0.5) * 4,
       gx: px * 100,
       gy: py * 100,
       active: true,
@@ -202,10 +218,10 @@ export function TiltGlareCard({
       style={{
         position: 'relative',
         overflow: 'hidden',
-        transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(${tilt.active ? 1.015 : 1})`,
+        transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
         transition: tilt.active
           ? 'transform 100ms ease-out, border-color 200ms ease'
-          : 'transform 460ms cubic-bezier(0.32, 0.72, 0, 1), border-color 200ms ease',
+          : 'transform 350ms cubic-bezier(0.32, 0.72, 0, 1), border-color 200ms ease',
         transformStyle: 'preserve-3d',
         ...style,
       }}
@@ -218,11 +234,13 @@ export function TiltGlareCard({
           position: 'absolute',
           inset: 0,
           opacity: tilt.active ? 1 : 0,
-          transition: 'opacity 260ms ease',
-          background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.24), transparent 55%), ${accentGradient}`,
+          transition: 'opacity 240ms ease',
+          background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.12), transparent 55%), ${accentGradient}`,
         }}
       />
-      <div style={{ position: 'relative', zIndex: 1 }}>{children}</div>
+      <div className="n-card-inner" style={{ position: 'relative', zIndex: 1 }}>
+        {children}
+      </div>
     </div>
   );
 }
