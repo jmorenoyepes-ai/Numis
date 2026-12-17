@@ -76,24 +76,12 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-/* Rich Apple-style layered color backdrop so Liquid Glass refracts depth */
+/* Fondo plano con tokens reales de Numis (sin blobs llamativos) */
 .terracota-backdrop {
   position: relative;
   min-height: 100vh;
   overflow-x: hidden;
-  background:
-    radial-gradient(920px 620px at 84% 6%, rgba(181, 86, 47, 0.26) 0%, transparent 60%),
-    radial-gradient(760px 540px at 10% 24%, rgba(91, 107, 58, 0.22) 0%, transparent 58%),
-    radial-gradient(680px 520px at 65% 84%, rgba(183, 121, 31, 0.16) 0%, transparent 60%),
-    var(--bg);
-}
-
-[data-theme='dark'] .terracota-backdrop {
-  background:
-    radial-gradient(920px 620px at 84% 6%, rgba(224, 122, 79, 0.22) 0%, transparent 60%),
-    radial-gradient(760px 540px at 10% 24%, rgba(163, 181, 107, 0.16) 0%, transparent 58%),
-    radial-gradient(680px 520px at 65% 84%, rgba(224, 165, 74, 0.12) 0%, transparent 60%),
-    var(--bg);
+  background: var(--bg);
 }
 
 .container {
@@ -123,10 +111,8 @@ a {
   box-shadow: var(--glass-shadow);
 }
 
-/* Apple Liquid Glass Buttons (using real Numis colors + real Apple clear frosted glass) */
+/* Botones limpios estilo Apple (primario sólido con realce fino, secundario sutil) */
 .btn {
-  position: relative;
-  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -136,46 +122,30 @@ a {
   font-size: 14px;
   line-height: 1;
   padding: 11px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.38);
+  border: 1px solid var(--border);
   cursor: pointer;
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
   transition:
-    transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
-    background-color 200ms ease,
-    box-shadow 220ms ease,
-    border-color 200ms ease;
-}
-
-.btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.36) 0%,
-    rgba(255, 255, 255, 0.06) 45%,
-    transparent 55%
-  );
+    transform 200ms cubic-bezier(0.32, 0.72, 0, 1),
+    background-color 180ms ease,
+    box-shadow 200ms ease,
+    border-color 180ms ease;
 }
 
 .btn:hover {
-  transform: translateY(-1px) scale(1.015);
+  transform: translateY(-1px);
 }
 
 .btn:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .btn-primary {
   background-color: var(--primary);
   color: var(--on-primary);
-  border-color: rgba(255, 255, 255, 0.28);
+  border-color: transparent;
   box-shadow:
-    0 8px 24px -8px rgba(181, 86, 47, 0.45),
-    inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    0 4px 12px -4px rgba(43, 29, 20, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .btn-primary:hover {
@@ -183,65 +153,36 @@ a {
 }
 
 .btn-secondary {
-  background-color: rgba(255, 255, 255, 0.22);
+  background-color: var(--surface);
   color: var(--ink);
-  border-color: rgba(255, 255, 255, 0.45);
-  box-shadow:
-    0 8px 32px 0 rgba(0, 0, 0, 0.08),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.65);
+  border-color: var(--border);
+  box-shadow: 0 2px 8px -4px rgba(43, 29, 20, 0.12);
 }
 
 .btn-secondary:hover {
-  background-color: rgba(255, 255, 255, 0.34);
-}
-
-[data-theme='dark'] .btn-secondary {
-  background-color: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow:
-    0 8px 32px 0 rgba(0, 0, 0, 0.28),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-[data-theme='dark'] .btn-secondary:hover {
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: var(--surface-solid);
 }
 
 .btn-ghost {
   background: transparent;
   color: var(--ink-muted);
   border-color: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-.btn-ghost::before {
-  opacity: 0;
 }
 
 .btn-ghost:hover {
   color: var(--ink);
-  background-color: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.35);
-  backdrop-filter: blur(12px) saturate(180%);
-  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  background-color: var(--surface-2);
+  border-color: var(--border);
 }
 
-[data-theme='dark'] .btn-ghost:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.18);
-}
-
-/* Liquid Glass Cards */
+/* Tarjetas limpias sobre superficie plana */
 .card {
-  background: var(--surface);
-  backdrop-filter: blur(26px) saturate(180%);
-  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  background: var(--surface-solid);
   border: 1px solid var(--border);
-  border-radius: 26px;
+  border-radius: 24px;
   padding: 24px;
-  box-shadow: var(--glass-shadow);
-  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1), border-color 220ms ease;
+  box-shadow: var(--shadow-card);
+  transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1), border-color 180ms ease;
 }
 
 .pill {
@@ -374,59 +315,24 @@ a {
 }
 
 .keypad-btn {
-  position: relative;
-  overflow: hidden;
   height: 44px;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.56);
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.48) 0%,
-    rgba(255, 255, 255, 0.18) 100%
-  );
-  backdrop-filter: blur(18px) saturate(200%);
-  -webkit-backdrop-filter: blur(18px) saturate(200%);
-  box-shadow:
-    0 6px 14px -6px rgba(43, 29, 20, 0.16),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.85),
-    inset 0 -1px 1px rgba(145, 118, 94, 0.12);
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  box-shadow: 0 2px 6px -3px rgba(43, 29, 20, 0.12);
   color: var(--ink);
   font-weight: 700;
   font-size: 16px;
   cursor: pointer;
-  transition: transform 140ms cubic-bezier(0.32, 0.72, 0, 1), background 140ms ease;
-}
-
-[data-theme='dark'] .keypad-btn {
-  border-color: rgba(255, 255, 255, 0.2);
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
-  box-shadow:
-    0 6px 14px -6px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition: transform 140ms cubic-bezier(0.32, 0.72, 0, 1), background-color 140ms ease;
 }
 
 .keypad-btn:hover {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(255, 255, 255, 0.28) 100%
-  );
-}
-
-[data-theme='dark'] .keypad-btn:hover {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.09) 100%
-  );
+  background: var(--surface-2);
 }
 
 .keypad-btn:active {
-  transform: scale(0.93);
+  transform: scale(0.95);
   background: var(--primary-soft);
 }
 
