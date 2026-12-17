@@ -44,6 +44,9 @@ Los esquemas de entrada y salida están en `packages/shared/src/schemas/` (Zod);
 | `PATCH /me` | `{ displayName?, avatarColor?, prefs? }` | `{ profile }` |
 | `POST /me/password` | `{ currentPassword, newPassword }` | `204`. `401 INVALID_CREDENTIALS` si la actual no es correcta; la nueva debe ser distinta |
 | `DELETE /me` | `{ confirmUsername }` | `204` — borra el usuario de Auth y, en cascada, todos sus datos. `400` si el usuario no coincide. El celular luego borra sus datos locales, como al cerrar sesión |
+| `POST /me/avatar` | | `{ path, uploadUrl }`: ruta nueva en la carpeta del usuario y URL firmada para subir la foto (PUT binario, `image/jpeg`, máx. 2 MB). Borra las fotos viejas que no sean la actual |
+| `GET /me/avatar?path=` | | `{ url }` firmada por 1 h. `403` si la ruta no está en la carpeta del usuario |
+| `DELETE /me/avatar` | | `204`: borra todas las fotos del usuario (`DELETE /me` también las borra) |
 
 > Las preferencias también viajan por el sync como parte de `profiles`; `PATCH /me` existe para la web.
 

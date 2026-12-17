@@ -62,3 +62,19 @@ export function deleteProfilePhoto(uri: string | null): void {
     // Already gone: nothing to do.
   }
 }
+
+/** Uploads the photo to a signed Storage URL (sync step, RF-SET-02). Throws if it can't. */
+export async function uploadProfilePhoto(uri: string, url: string): Promise<void> {
+  const m = modules();
+  if (!m) throw new Error('Este celular no puede subir la foto');
+  const result = await new m.fs.File(uri).upload(url, { httpMethod: 'PUT', headers: { 'content-type': 'image/jpeg' } });
+  if (result.status < 200 || result.status >= 300) throw new Error(`Subida de la foto: HTTP ${result.status}`);
+}
+
+/** Downloads the photo another phone set and returns its local uri (sync step, RF-SET-02). */
+export async function downloadProfilePhoto(url: string, userId: string): Promise<string> {
+  const m = modules();
+  if (!m) throw new Error('Este celular no puede guardar la foto');
+  const file = await m.fs.File.downloadFileAsync(url, new m.fs.File(m.fs.Paths.document, `perfil-${userId}-${Date.now()}.jpg`));
+  return file.uri;
+}

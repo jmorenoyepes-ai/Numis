@@ -7,7 +7,11 @@ import { accessToken, supabase } from '@/lib/supabase';
 import { deviceSettingsRepo } from '@/repos/deviceSettings';
 import { createSyncEngine, syncSummary, type SyncEngine } from './engine';
 import { attempt, createSyncScheduler } from './scheduler';
-import { apiTransport } from './transport';
+import { downloadProfilePhoto, deleteProfilePhoto, uploadProfilePhoto } from '@/lib/profilePhoto';
+import { receiveAvatar, sendAvatar, type AvatarFiles } from './avatar';
+import { apiTransport, avatarTransport } from './transport';
+
+const avatarFiles: AvatarFiles = { upload: uploadProfilePhoto, download: downloadProfilePhoto, remove: deleteProfilePhoto };
 
 type Summary = ReturnType<typeof syncSummary>;
 
@@ -52,13 +56,21 @@ export function startSync(database: Db, onDataChanged: () => void = () => undefi
     deviceId: deviceSettingsRepo.deviceId(database),
   });
 
+  const avatars = avatarTransport(appEnv().apiUrl, accessToken);
+
   const scheduler = createSyncScheduler(async () => {
     useSync.setState({ status: 'syncing' });
     let changed = false;
     const outcome = await attempt(
       async () => {
+        const userId = deviceSettingsRepo.currentUserId(database);
+        // The photo never blocks the data: its errors are logged and retried next cycle.
+        const photo = async (step: typeof sendAvatar) =>
+          userId ? step(database, userId, avatars, avatarFiles).catch((error: unknown) => (console.warn('[sync] foto', error), false)) : false;
+        const sent = await photo(sendAvatar);
         const report = await engine.sync();
-        changed = report.pulled > 0 || report.pushed > 0 || report.rejected > 0;
+        const received = await photo(receiveAvatar);
+        changed = report.pulled > 0 || report.pushed > 0 || report.rejected > 0 || sent || received;
       },
       async () => !(await supabase().auth.refreshSession()).error,
       (error) => console.warn('[sync] se reintentará', error),

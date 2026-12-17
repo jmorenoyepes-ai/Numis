@@ -23,6 +23,8 @@ const KEYS = {
   pocketMode: 'pocket_mode',
   hideAmounts: 'hide_amounts',
   profilePhoto: 'profile_photo',
+  profilePhotoRemote: 'profile_photo_remote',
+  profilePhotoPending: 'profile_photo_pending',
 } as const;
 
 function read(db: Db, key: string): string | undefined {
@@ -77,6 +79,16 @@ export const deviceSettingsRepo = {
   /** Profile photo of that user on this phone (a file in the app's documents), or null (RF-SET-02). */
   profilePhoto: (db: Db, userId: string): string | null => read(db, `${KEYS.profilePhoto}:${userId}`) ?? null,
   setProfilePhoto: (db: Db, userId: string, uri: string | null) => write(db, `${KEYS.profilePhoto}:${userId}`, uri),
+  /** Storage path the local photo is a copy of (so the sync knows when another phone changed it). */
+  profilePhotoRemote: (db: Db, userId: string): string | null => read(db, `${KEYS.profilePhotoRemote}:${userId}`) ?? null,
+  setProfilePhotoRemote: (db: Db, userId: string, path: string | null) => write(db, `${KEYS.profilePhotoRemote}:${userId}`, path),
+  /** A change made on this phone that the sync still has to send: upload the new photo or remove it. */
+  profilePhotoPending: (db: Db, userId: string): 'upload' | 'remove' | null => {
+    const value = read(db, `${KEYS.profilePhotoPending}:${userId}`);
+    return value === 'upload' || value === 'remove' ? value : null;
+  },
+  setProfilePhotoPending: (db: Db, userId: string, value: 'upload' | 'remove' | null) =>
+    write(db, `${KEYS.profilePhotoPending}:${userId}`, value),
 
   /** Random id of this install, sent with each push (docs/07). Created the first time it is asked for. */
   deviceId: (db: Db): string => {

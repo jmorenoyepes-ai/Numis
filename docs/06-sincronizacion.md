@@ -81,6 +81,13 @@ UPDATE t SET sync_status='synced', server_version=:sv
 WHERE id=:id AND local_version=:versionEnviada
 ```
 
+### Foto de perfil (RF-SET-02)
+La foto es un archivo en Supabase Storage (bucket **privado** `avatars`, carpeta `<user_id>/`). Lo que viaja por el sync es `profiles.prefs.avatar = { path }`. El paso de la foto va dentro del mismo ciclo (`src/sync/avatar.ts`):
+1. **Antes del push** (`sendAvatar`): si en este celular se eligió o quitó una foto (`device_settings` › `profile_photo_pending`), se pide `POST /me/avatar`, se sube el archivo en binario a la URL firmada y se cambia `prefs.avatar`. Si se quitó, `DELETE /me/avatar` y se borra `prefs.avatar`. El push lleva el perfil.
+2. **Después del pull** (`receiveAvatar`): si `prefs.avatar.path` no es la foto que este celular ya tiene (`profile_photo_remote`), se descarga con `GET /me/avatar?path=`, o se borra la local.
+- Un cambio local sin enviar le gana a lo que llega del servidor. Un error de la foto nunca frena la sincronización de los datos: se reintenta en el siguiente ciclo.
+- Sin internet, la foto nueva se ve de una vez en este celular y llega a los otros cuando haya conexión.
+
 ## Primer inicio de sesión en un dispositivo
 1. Cursor = 0. Pull completo (paginado), mostrando "Trayendo tus datos…" con progreso.
 2. Los datos por defecto (bolsillo Efectivo, categorías sugeridas) **solo** se crean en el registro de una cuenta nueva, nunca al iniciar sesión, para no duplicarlos.
