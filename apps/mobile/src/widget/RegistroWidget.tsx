@@ -7,7 +7,7 @@ import { deepLink, type ShortcutItem, type WidgetState } from '@/features/shortc
 import { darkColors, lightColors } from '@/theme/tokens';
 
 /*
- * Android Home Screen widget (HU-43, RF-FAST-03): "− Gasto", "+ Ingreso" and up to four
+ * Android Home Screen widget (HU-43, RF-FAST-03): "− Gasto", "+ Ingreso", "🎤 Voz" (HU-80) and up to four
  * favorites. It never shows an amount or a balance: whoever sees the phone only sees names.
  * Each button opens the pocket mode route, which decides between quick add, pocket mode and
  * the lock (`entryTarget`), so the widget never skips the lock.
@@ -88,6 +88,8 @@ function Layout({ state, p }: { state: WidgetState; p: Palette }) {
       <FlexWidget style={{ flex: 1, width: 'match_parent', flexDirection: 'row', flexGap: 8 }}>
         {expense ? <Button item={{ ...expense, title: '− Gasto' }} filled p={p} /> : null}
         {income ? <Button item={{ ...income, title: '+ Ingreso' }} filled={false} p={p} /> : null}
+        {/* Older saved states have no voice button. */}
+        {state.voice ? <Button item={{ ...state.voice, title: '🎤 Voz' }} filled={false} p={p} /> : null}
       </FlexWidget>
       {favorites.length > 0 ? (
         <FlexWidget style={{ flex: 1, width: 'match_parent', flexDirection: 'row', flexGap: 8 }}>

@@ -79,15 +79,15 @@ describe('favoritos (HU-40, RF-FAST-01)', () => {
 });
 
 describe('acciones rápidas y widget (HU-41, HU-43)', () => {
-  it('the icon shows "Nuevo gasto", "Nuevo ingreso" and the first 2 usable favorites', () => {
+  it('the icon shows "Nuevo gasto", "Nuevo ingreso" and "Registrar por voz" and the first usable favorite', () => {
     const a = pasaje();
     quickTemplatesRepo.create(ctx, { label: 'Tinto', type: 'expense', amount: 2_000, category_id: transporte.id, pocket_id: efectivo.id });
     quickTemplatesRepo.create(ctx, { label: 'Quincena', type: 'income', amount: 900_000, category_id: salario.id, pocket_id: efectivo.id });
     expect(quickActionItems(favoritesList(ctx))).toEqual([
       { id: 'new-expense', title: 'Nuevo gasto', href: '/bolsillo/registro?type=expense' },
       { id: 'new-income', title: 'Nuevo ingreso', href: '/bolsillo/registro?type=income' },
+      { id: 'voice', title: 'Registrar por voz', href: '/bolsillo/voz?from=shortcut' },
       { id: `favorite:${a.id}`, title: 'Pasaje', href: `/bolsillo/registro?favorite=${a.id}` },
-      expect.objectContaining({ title: 'Tinto' }),
     ]);
   });
 
@@ -109,6 +109,7 @@ describe('acciones rápidas y widget (HU-41, HU-43)', () => {
       'numis://bolsillo/registro?type=income',
     ]);
     expect(deepLink(state.favorites[0]!.href)).toBe(`numis://bolsillo/registro?favorite=${fav.id}`);
+    expect(deepLink(state.voice.href)).toBe('numis://bolsillo/voz?from=widget');
     // before the app opened once: only Gasto and Ingreso
     expect(widgetState([]).favorites).toEqual([]);
   });

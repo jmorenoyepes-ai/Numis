@@ -105,11 +105,11 @@ Cada requisito tiene un ID estable. Los commits, PRs e historias lo citan (`RF-T
 | ID | Requisito | Prio | Fase |
 |---|---|---|---|
 | RF-FAST-01 | **Atajos favoritos**: plantillas (nombre, tipo, monto, categoría, bolsillo) que registran el movimiento con **un toque**. En el registro rápido solo se muestran los del tipo elegido (en Ingreso no salen los de gasto). Un favorito de gasto hace lo mismo que cualquier gasto: aviso de presupuesto y redondeo. | S | 4 |
-| RF-FAST-02 | **Acciones rápidas** al mantener presionado el ícono: "Nuevo gasto", "Nuevo ingreso" y los 2 primeros favoritos. | S | 4 |
-| RF-FAST-03 | **Widget de Android** con botones de gasto/ingreso y favoritos (sin mostrar saldos si el modo bolsillo está activo). | C | 4 |
+| RF-FAST-02 | **Acciones rápidas** al mantener presionado el ícono: "Nuevo gasto", "Nuevo ingreso", "Registrar por voz" y el primer favorito (los launchers muestran unas 4). | S | 4 |
+| RF-FAST-03 | **Widget de Android** con botones de gasto/ingreso, micrófono 🎤 y favoritos (sin mostrar saldos si el modo bolsillo está activo). | C | 4 |
 | RF-FAST-04 | Botón central **+** siempre visible en la barra de pestañas que abre el registro rápido. | M | 1 |
 | RF-FAST-05 | Vibración (háptica) al guardar y opción de **deshacer** en el aviso de confirmación. | S | 1 |
-| RF-FAST-06 | **Registro por voz**: "gasté 5 mil en empanadas" → monto, categoría y descripción propuestos para confirmar. Entiende expresiones colombianas ("5 mil", "una luca", "20 lucas"). | C | 8 |
+| RF-FAST-06 | **Registro por voz** desde el botón 🎤 del widget, la acción rápida "Registrar por voz" o un enlace `numis://bolsillo/voz?texto=…` (atajo de Siri): "gasté 5 mil en empanadas" → monto, categoría y descripción. Entiende expresiones colombianas ("5 mil", "una luca", "20 lucas", "un palo"). Si entendió monto y categoría **guarda de una** y muestra "Listo" con **Deshacer**; si falta algo, pide solo eso. | C | 8 |
 
 ### 1.10 Inteligencia financiera (`SMART`)
 | ID | Requisito | Prio | Fase |

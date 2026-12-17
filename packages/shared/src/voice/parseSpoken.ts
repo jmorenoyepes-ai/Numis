@@ -159,6 +159,8 @@ const FILLER = new Set([
   'ingreso', 'ingresaron', 'di', 'invite', 'tanquee', 'hoy', 'ayer', 'pesos', 'peso', 'plata',
   'en', 'de', 'del', 'para', 'por', 'un', 'una', 'el', 'la', 'los', 'las', 'unos', 'unas', 'y',
   'que', 'lo', 'le', 'al', 'a', 'con', 'mi', 'mis', 'yo', 'acabo', 'acabe', 'registra', 'anota',
+  // The way people call it: "Numis, gasté 20 mil…" (HU-80).
+  'numis', 'oye', 'ok', 'hey',
 ]);
 
 /** Common words → default category names (setup.ts › SUGGESTED_CATEGORIES). Accent-free. */

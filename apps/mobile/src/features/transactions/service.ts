@@ -152,6 +152,11 @@ export interface VoiceDraft {
   /** null if no amount was understood: the sheet asks for it. */
   amount: number | null;
   categoryId: string | null;
+  /** True when the category came from what was said, not from the last one used. */
+  categoryHeard: boolean;
+  pocketId: string | null;
+  note: string | null;
+  /** What was heard| null;
   pocketId: string | null;
   note: string | null;
   /** What was heard, to show it ("Entendí: …"). */
@@ -174,6 +179,7 @@ export function voiceDraft(ctx: RepoContext, text: string): VoiceDraft {
     type: parsed.type,
     amount: parsed.amount,
     categoryId: parsed.categoryId ?? defaults.last.categoryId,
+    categoryHeard: parsed.categoryId !== null,
     pocketId: defaults.last.pocketId,
     note: parsed.note,
     heard: text.trim(),

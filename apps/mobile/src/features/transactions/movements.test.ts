@@ -214,6 +214,7 @@ describe('registro por voz (HU-80, RF-FAST-06)', () => {
       type: 'expense',
       amount: 5_000,
       categoryId: cat('Comida').id,
+      categoryHeard: true,
       pocketId: efectivo.id,
       note: 'Empanadas',
       heard: 'Gasté 5 mil en empanadas',

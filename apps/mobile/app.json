@@ -51,8 +51,14 @@
         "expo-image-picker",
         {
           "photosPermission": "Numis usa tus fotos solo para tu foto de perfil.",
-          "cameraPermission": false,
-          "microphonePermission": false
+          "cameraPermission": false
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Numis usa el micrófono solo cuando tocas registrar por voz.",
+          "speechRecognitionPermission": "Numis convierte lo que dices en un gasto o ingreso para que lo confirmes."
         }
       ],
       [
