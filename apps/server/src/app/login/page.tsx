@@ -12,18 +12,43 @@ export default function WebLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false);
+
+  // HU-70: same account as the phone; the session stays in httpOnly cookies.
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!identifier.trim() || !password.trim()) {
       setError('Ingresa tu usuario o correo y tu contraseña.');
       return;
     }
     setError(null);
-    router.push('/panel');
+    setSending(true);
+    try {
+      const response = await fetch('/api/v1/web/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ identifier: identifier.trim().replace(/^@/, ''), password }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        setError(body?.error?.message ?? 'No pudimos iniciar sesión. Intenta de nuevo.');
+        return;
+      }
+      router.push('/panel');
+    } catch {
+      setError('Sin conexión. Revisa tu internet e intenta de nuevo.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
-    <div className="terracota-backdrop" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div
+      className="terracota-backdrop"
+      style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
+    >
       <div style={{ padding: '16px 24px 0' }}>
         <header className="nav-sticky anim-fade-up">
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -71,7 +96,10 @@ export default function WebLoginPage() {
             >
               Acceso Web · Fase 7
             </span>
-            <h1 className="font-display" style={{ margin: 0, fontSize: 30, letterSpacing: '-0.02em' }}>
+            <h1
+              className="font-display"
+              style={{ margin: 0, fontSize: 30, letterSpacing: '-0.02em' }}
+            >
               Bienvenido de vuelta
             </h1>
             <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.5 }}>
@@ -113,8 +141,13 @@ export default function WebLoginPage() {
               <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
             ) : null}
 
-            <button type="submit" className="btn btn-primary" style={{ padding: '14px 18px', marginTop: 4 }}>
-              Entrar al panel
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ padding: '14px 18px', marginTop: 4 }}
+              disabled={sending}
+            >
+              {sending ? 'Entrando…' : 'Entrar al panel'}
             </button>
           </form>
 
@@ -128,11 +161,11 @@ export default function WebLoginPage() {
               lineHeight: 1.5,
             }}
           >
-            Vista previa de diseño (D): entra con cualquier dato o abre el{' '}
+            ¿Solo quieres mirar? Abre el{' '}
             <Link href="/panel" style={{ color: 'var(--primary)', fontWeight: 600 }}>
               panel demo
-            </Link>
-            . El login web real se conecta con los endpoints de L en la Fase 7.
+            </Link>{' '}
+            con datos de ejemplo.
           </div>
         </div>
       </main>

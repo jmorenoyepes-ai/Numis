@@ -24,6 +24,8 @@ export interface AuthBackend {
   /** Returns null for wrong email/password. */
   signIn(email: string, password: string): Promise<{ userId: string; session: Session } | null>;
   sendPasswordRecovery(email: string): Promise<void>;
+  /** New session from a refresh token (web cookies); null if it is no longer valid. */
+  refreshSession(refreshToken: string): Promise<{ userId: string; session: Session } | null>;
 }
 
 export interface NewProfile {
