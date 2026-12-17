@@ -100,4 +100,11 @@ export const supabaseAuthBackend: AuthBackend = {
     const { error } = await publicClient().auth.resetPasswordForEmail(email);
     if (error) throw error;
   },
+
+  async refreshSession(refreshToken) {
+    const { data, error } = await publicClient().auth.refreshSession({ refresh_token: refreshToken });
+    if (error || !data.session || !data.user) return null;
+    const { access_token, refresh_token, expires_at } = data.session;
+    return { userId: data.user.id, session: { access_token, refresh_token, expires_at: expires_at ?? 0 } };
+  },
 };

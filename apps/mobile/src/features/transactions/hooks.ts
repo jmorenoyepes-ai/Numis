@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useLocalData, useLocalQuery, useLocalWrite, useRepoContext } from '@/features/data/useLocalData';
 import {
   categoriesRepo,
@@ -25,8 +25,10 @@ import {
   removeMovement,
   saveQuickAdd,
   saveTransfer,
+  voiceDraft,
   type MovementKind,
   type QuickAddInput,
+  type VoiceDraft,
 } from './service';
 
 /*
@@ -172,4 +174,14 @@ export function useOnboarding() {
     }),
     [needsSetup, write],
   );
+}
+
+/**
+ * "Registro por voz" (HU-80): turns what was heard into a draft for the quick-add sheet.
+ * The text can come from the keyboard's dictation (works in Expo Go) or, in the APK, from a
+ * speech-recognition module. Returns null while the database opens. Saves nothing.
+ */
+export function useVoiceDraft(): (text: string) => VoiceDraft | null {
+  const ctx = useRepoContext();
+  return useCallback((text: string) => (ctx && text.trim() ? voiceDraft(ctx, text) : null), [ctx]);
 }

@@ -74,7 +74,10 @@ export default function HomeScreen() {
   const availableAmount = available?.available ?? 0;
   const spentTodayAmount = available?.spentToday ?? 0;
   const overspentAmount = available?.overspent ?? 0;
-  const dailyBudget = availableAmount + spentTodayAmount;
+  // Goals and recurring payments need more than there is this month (RF-SMART-03).
+  const shortfallAmount = available?.shortfall ?? 0;
+  // The ring is what is left of today's allowance.
+  const dailyBudget = available?.dailyAllowance ?? 0;
   const availableRatio = dailyBudget > 0 ? Math.max(0, availableAmount) / dailyBudget : 0;
 
   return (
@@ -176,6 +179,18 @@ export default function HomeScreen() {
             <View style={styles.flexOne}>
               {available === undefined ? (
                 <Skeleton width={140} height={28} />
+              ) : shortfallAmount > 0 ? (
+                <>
+                  <Text variant="caption" color="warning">
+                    Tus metas y pagos del mes piden
+                  </Text>
+                  <Text variant="title" tabularNums color="warning">
+                    {hidden ? '$ ••••••' : formatCOP(shortfallAmount)}
+                  </Text>
+                  <Text variant="caption" color="inkMuted">
+                    más de lo que tienes
+                  </Text>
+                </>
               ) : overspentAmount > 0 ? (
                 <>
                   <Text variant="caption" color="danger">
@@ -362,8 +377,8 @@ export default function HomeScreen() {
               <Text variant="label">Gastos hormiga esta semana</Text>
             </View>
             <Text variant="caption" color="inkMuted" tabularNums>
-              {hidden ? '••••' : formatCOP(ant.total)} ({ant.count} gastos). Al año
-              serían ~{hidden ? '••••' : formatCOP(ant.yearly)}.
+              {hidden ? '••••' : formatCOP(ant.total)} ({ant.count} gastos). Al año serían ~
+              {hidden ? '••••' : formatCOP(ant.yearly)}.
             </Text>
           </Card>
         ) : null}
@@ -409,7 +424,7 @@ export default function HomeScreen() {
                     title={
                       tx.type === 'transfer'
                         ? es.movements.transferLabel
-                        : cat?.name ?? 'Movimiento'
+                        : (cat?.name ?? 'Movimiento')
                     }
                     subtitle={tx.note}
                     amount={tx.amount}

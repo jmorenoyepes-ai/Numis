@@ -36,6 +36,7 @@ Equilibrio entre rapidez y privacidad: **se puede escribir, no se puede leer**.
 - Muestra nombres de categorías, bolsillos y favoritos, y el **precio fijo de cada favorito** (lo puso el usuario en el atajo; no es un saldo). **Ningún otro monto existente**: ni saldos, ni historial, ni metas.
 - Al guardar: confirmación + "Desbloquear para ver más". Cualquier intento de navegar pide el desbloqueo.
 - Se puede desactivar en Ajustes › Seguridad; desactivado, los accesos directos piden desbloqueo primero.
+- **Registro por voz** (`bolsillo/voz`, HU-80) sigue las mismas reglas: con la app bloqueada solo escribe, y lo único que muestra es lo que acabas de decir. El micrófono se usa solo mientras esa pantalla escucha; el reconocimiento lo hace el servicio de voz del sistema (Google o Apple), y Numis no guarda el audio.
 
 ## Datos en el dispositivo
 | Dato | Dónde | Protección |

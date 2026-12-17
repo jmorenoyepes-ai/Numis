@@ -1,5 +1,5 @@
 import type { FavoriteView } from '@/features/favorites/service';
-import { entryHref, type EntryIntent } from '@/features/pocketMode/service';
+import { entryHref, voiceHref, type EntryIntent } from '@/features/pocketMode/service';
 
 /*
  * Ways in without opening the app first: the icon's quick actions (RF-FAST-02, HU-41) and
@@ -21,12 +21,13 @@ const NEW_INCOME: EntryIntent = { kind: 'new', type: 'income' };
 const firstFavorites = (favorites: readonly FavoriteView[], max: number) =>
   favorites.filter((f) => f.usable).slice(0, max);
 
-/** "Nuevo gasto", "Nuevo ingreso" and the first 2 favorites (RF-FAST-02). */
+/** "Nuevo gasto", "Nuevo ingreso", "Registrar por voz" (HU-80) and the first favorite (RF-FAST-02): launchers show about 4. */
 export function quickActionItems(favorites: readonly FavoriteView[]): ShortcutItem[] {
   return [
     { id: 'new-expense', title: 'Nuevo gasto', href: entryHref(NEW_EXPENSE) },
     { id: 'new-income', title: 'Nuevo ingreso', href: entryHref(NEW_INCOME) },
-    ...firstFavorites(favorites, 2).map((f) => ({
+    { id: 'voice', title: 'Registrar por voz', href: voiceHref('shortcut') },
+    ...firstFavorites(favorites, 1).map((f) => ({
       id: `favorite:${f.id}`,
       title: f.label,
       href: entryHref({ kind: 'favorite', id: f.id }),
@@ -37,6 +38,8 @@ export function quickActionItems(favorites: readonly FavoriteView[]): ShortcutIt
 /** What the Android widget draws: the two buttons and up to 4 favorites. Never balances. */
 export interface WidgetState {
   buttons: ShortcutItem[];
+  /** The microphone button (HU-80): listens, saves and goes back to the home screen. */
+  voice: ShortcutItem;
   favorites: ShortcutItem[];
 }
 
@@ -46,6 +49,7 @@ export function widgetState(favorites: readonly FavoriteView[]): WidgetState {
       { id: 'new-expense', title: 'Gasto', href: entryHref(NEW_EXPENSE) },
       { id: 'new-income', title: 'Ingreso', href: entryHref(NEW_INCOME) },
     ],
+    voice: { id: 'voice', title: 'Voz', href: voiceHref('widget') },
     favorites: firstFavorites(favorites, 4).map((f) => ({
       id: `favorite:${f.id}`,
       title: f.label,

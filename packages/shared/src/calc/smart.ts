@@ -1,4 +1,10 @@
-import { type DateRange, daysLeftInMonth, periodRange } from '../dates';
+import {
+  type DateRange,
+  daysBetween,
+  daysLeftInMonth,
+  parseCalendarDate,
+  periodRange,
+} from '../dates';
 import { roundUpDifference } from '../money';
 
 /*
@@ -48,7 +54,11 @@ export function budgetStatus(limit: number, spent: number): BudgetStatus {
  * Highest threshold a new expense crossed (spent went from `before` to `after`), or null.
  * Crossing happens once per period, so the notice isn't repeated with every expense.
  */
-export function crossedBudgetThreshold(limit: number, before: number, after: number): BudgetThreshold | null {
+export function crossedBudgetThreshold(
+  limit: number,
+  before: number,
+  after: number,
+): BudgetThreshold | null {
   const was = budgetStatus(limit, before).percent;
   const now = budgetStatus(limit, after).percent;
   for (const threshold of [...BUDGET_THRESHOLDS].reverse()) {
@@ -64,7 +74,9 @@ export const WEEKS_PER_YEAR = 52;
 
 /** `prefs.ant_threshold`, or the default when it is missing or invalid. */
 export function antThreshold(value: unknown): number {
-  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : DEFAULT_ANT_THRESHOLD;
+  return typeof value === 'number' && Number.isInteger(value) && value > 0
+    ? value
+    : DEFAULT_ANT_THRESHOLD;
 }
 
 export interface AntSummary {
@@ -90,10 +102,18 @@ export const ANT_NOTICE_HOUR = 19;
 export function antNoticeTimes(now: Date, count = 2): Date[] {
   const times: Date[] = [];
   const daysToSunday = (7 - now.getDay() + ANT_NOTICE_WEEKDAY) % 7;
-  let next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysToSunday, ANT_NOTICE_HOUR);
-  if (next.getTime() <= now.getTime()) next = new Date(next.getFullYear(), next.getMonth(), next.getDate() + 7, ANT_NOTICE_HOUR);
+  let next = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + daysToSunday,
+    ANT_NOTICE_HOUR,
+  );
+  if (next.getTime() <= now.getTime())
+    next = new Date(next.getFullYear(), next.getMonth(), next.getDate() + 7, ANT_NOTICE_HOUR);
   for (let i = 0; i < count; i++) {
-    times.push(new Date(next.getFullYear(), next.getMonth(), next.getDate() + 7 * i, ANT_NOTICE_HOUR));
+    times.push(
+      new Date(next.getFullYear(), next.getMonth(), next.getDate() + 7 * i, ANT_NOTICE_HOUR),
+    );
   }
   return times;
 }
@@ -101,15 +121,28 @@ export function antNoticeTimes(now: Date, count = 2): Date[] {
 // ── Disponible hoy (RF-SMART-03) ────────────────────────────────────────────
 
 export interface GoalCommitment {
-  /** `savingsPlan(...).monthly`, for active goals with a deadline. */
-  monthlyPlan: number;
-  /** Net amount put in this month (deposits − withdrawals). */
-  contributedThisMonth: number;
+  /** What the goal still needs (target − saved). Contributions already lower it. */
+  remaining: number;
+  /** Local deadline "YYYY-MM-DD". */
+  deadline: string;
 }
 
-/** Σ max(0, plan_mensual − aportado_este_mes). */
-export function goalsCommitted(goals: readonly GoalCommitment[]): number {
-  return goals.reduce((sum, g) => sum + Math.max(0, g.monthlyPlan - g.contributedThisMonth), 0);
+/**
+ * Part of each active goal with a deadline that falls in what is left of this month, saving the
+ * same every day until the deadline: falta × días_del_mes_que_quedan / días_hasta_la_meta
+ * (all of it when the deadline is this month). Expired goals and goals without deadline don't
+ * count. Rounded up to the peso, never more than what the goal needs.
+ *
+ * Before it reserved a 30-day plan even on the 17th, so a big goal swallowed everything.
+ */
+export function goalsCommitted(goals: readonly GoalCommitment[], today: Date): number {
+  const monthDays = daysLeftInMonth(today);
+  return goals.reduce((sum, g) => {
+    const goalDays = daysBetween(today, parseCalendarDate(g.deadline)) + 1;
+    if (goalDays <= 0 || g.remaining <= 0) return sum;
+    const share = Math.ceil((g.remaining * Math.min(monthDays, goalDays)) / goalDays);
+    return sum + Math.min(g.remaining, share);
+  }, 0);
 }
 
 export interface AvailableTodayInput {
@@ -130,13 +163,19 @@ export interface AvailableToday {
   dailyAllowance: number;
   /** What is left for today, never negative. */
   available: number;
-  /** "Hoy ya te pasaste $ X"; 0 if not. */
+  /** "Hoy ya te pasaste $ X"; 0 if not, and always 0 when `shortfall` > 0. */
   overspent: number;
+  /**
+   * The month's commitments (recurring + goals) need more than the day started with. Then there
+   * is no daily allowance, but spending a little is not "te pasaste": the plan is what doesn't fit.
+   */
+  shortfall: number;
 }
 
 export function availableToday(input: AvailableTodayInput): AvailableToday {
   const base = input.totalBalance + input.spentToday;
   const daysLeft = daysLeftInMonth(input.today);
+  const shortfall = Math.max(0, input.committed - base);
   const dailyAllowance = Math.max(0, Math.floor((base - input.committed) / daysLeft));
   const left = dailyAllowance - input.spentToday;
   return {
@@ -145,7 +184,8 @@ export function availableToday(input: AvailableTodayInput): AvailableToday {
     daysLeft,
     dailyAllowance,
     available: Math.max(left, 0),
-    overspent: Math.max(-left, 0),
+    overspent: shortfall > 0 ? 0 : Math.max(-left, 0),
+    shortfall,
   };
 }
 

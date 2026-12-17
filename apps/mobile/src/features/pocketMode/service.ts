@@ -23,6 +23,15 @@ export function entryHref(intent: EntryIntent): string {
     : `${POCKET_MODE_ROUTE}?favorite=${encodeURIComponent(intent.id)}`;
 }
 
+/** "Registro por voz" (HU-80): same lock rules as pocket mode, so it lives next to it. */
+export const VOICE_ROUTE = '/bolsillo/voz';
+
+/** `/bolsillo/voz?from=widget`; with `text` it saves what was said without listening (Siri, a link). */
+export function voiceHref(from: 'widget' | 'shortcut', text?: string): string {
+  const query = `from=${from}` + (text ? `&texto=${encodeURIComponent(text)}` : '');
+  return `${VOICE_ROUTE}?${query}`;
+}
+
 /** Reads the params of that route (what expo-router gives the screen). Null if they make no sense. */
 export function parseEntry(params: { type?: string | string[]; favorite?: string | string[] }): EntryIntent | null {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

@@ -1,4 +1,12 @@
-import { formatCOP, groupByDay, periodRange, periodTotals, type DayGroup, type PeriodTotals } from '@numis/shared';
+import {
+  formatCOP,
+  groupByDay,
+  parseSpokenMovement,
+  periodRange,
+  periodTotals,
+  type DayGroup,
+  type PeriodTotals,
+} from '@numis/shared';
 import {
   categoriesRepo,
   pocketsRepo,
@@ -136,4 +144,44 @@ export function removeMovement(ctx: RepoContext, id: string): { undo: () => Tran
   if (!transactionsRepo.get(ctx, id)) throw new RepoError('NOT_FOUND', 'Ese movimiento no existe');
   transactionsRepo.remove(ctx, id);
   return { undo: () => transactionsRepo.restore(ctx, id) };
+}
+
+/** What the quick-add sheet opens with after "registro por voz" (HU-80). Nothing is saved yet. */
+export interface VoiceDraft {
+  type: MovementKind;
+  /** null if no amount was understood: the sheet asks for it. */
+  amount: number | null;
+  categoryId: string | null;
+  /** True when the category came from what was said, not from the last one used. */
+  categoryHeard: boolean;
+  pocketId: string | null;
+  note: string | null;
+  /** What was heard| null;
+  pocketId: string | null;
+  note: string | null;
+  /** What was heard, to show it ("Entendí: …"). */
+  heard: string;
+}
+
+/**
+ * Text from the voice (the phone's speech recognition or the keyboard's dictation) → a draft
+ * for the quick-add sheet. The user always confirms (RF-FAST-06). Category: the one heard,
+ * else the last used of that type; pocket: the last used.
+ */
+export function voiceDraft(ctx: RepoContext, text: string): VoiceDraft {
+  const categories = [...categoriesRepo.list(ctx, { kind: 'expense' }), ...categoriesRepo.list(ctx, { kind: 'income' })];
+  const parsed = parseSpokenMovement(
+    text,
+    categories.map((c) => ({ id: c.id, name: c.name, kind: c.kind })),
+  );
+  const defaults = quickAddDefaults(ctx, parsed.type);
+  return {
+    type: parsed.type,
+    amount: parsed.amount,
+    categoryId: parsed.categoryId ?? defaults.last.categoryId,
+    categoryHeard: parsed.categoryId !== null,
+    pocketId: defaults.last.pocketId,
+    note: parsed.note,
+    heard: text.trim(),
+  };
 }

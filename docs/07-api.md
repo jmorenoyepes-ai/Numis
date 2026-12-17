@@ -84,7 +84,7 @@ Máx. 200 cambios por petición. Respuesta `200`:
 Ordenado por `server_version` ascendente, incluye filas con `deleted_at`.
 
 ### Exportación
-`GET /export.csv?from=2026-01-01&to=2026-12-31` → `text/csv` (lo usa la web; la app exporta localmente).
+La app y la web arman el archivo en el dispositivo (sin endpoint): la app con sus datos locales y la web con `GET /web/data`.
 
 Formato del archivo (RF-AUTH-10), el mismo en la app y la web: `movementsToCsv()` de `packages/shared/src/calc/csv.ts`.
 - Columnas: `Fecha` (AAAA-MM-DD), `Hora` (HH:mm, hora local), `Tipo` (Gasto, Ingreso, Traslado, Aporte a meta, Retiro de meta), `Monto` (pesos enteros, sin signo ni puntos), `Categoría`, `Bolsillo`, `Bolsillo destino`, `Meta`, `Nota`.
@@ -92,8 +92,17 @@ Formato del archivo (RF-AUTH-10), el mismo en la app y la web: `movementsToCsv()
 - Un texto que empieza con `=`, `+`, `-` o `@` lleva un `'` adelante, para que la hoja de cálculo nunca lo ejecute como fórmula.
 - Nombre: `numis-movimientos-AAAA-MM-DD.csv`. En el celular se comparte con la hoja del sistema (`expo-sharing`); si ese módulo falta en la APK, se comparte como texto.
 
-### Para la web (Fase 7, se detallan al empezar esa fase)
-`GET/POST/PATCH/DELETE` sobre `/pockets`, `/categories`, `/goals`, `/transactions` y `GET /reports/summary?period=month&date=2026-12-01`. Escriben con las **mismas reglas** que el push (pasan `updated_at` del servidor), así lo que se edita en la web llega a la app por el pull.
+### Para la web (Fase 7, HU-70..HU-73)
+La web no usa el token `Bearer`: la sesión vive en **cookies `httpOnly`** (`numis_at` y `numis_rt`, `SameSite=Lax`, `Secure` en https), así ningún script de la página puede leer los tokens. Las escrituras además exigen que el `Origin` sea el mismo sitio (protección CSRF).
+
+| Método y ruta | Qué hace |
+|---|---|
+| `POST /web/session` | Mismo cuerpo y reglas que `/auth/login` (incluido el límite por IP). Pone las cookies y responde `{ profile }`. |
+| `DELETE /web/session` | Borra las cookies → `204`. |
+| `GET /web/data` | `{ profile, pockets, categories, goals, transactions }` del usuario, sin borrados. Lee con el mismo `sync_pull` de la app. Si el token venció, lo renueva con `numis_rt` y manda cookies nuevas; sin sesión válida → `401` (la web muestra la demo). |
+| `POST /web/changes` | `{ changes: [{ table, row }] }` (máx. 50) para `pockets`, `categories`, `goals` y `transactions`. Crear, editar o borrar (con `deleted_at`). El servidor pone `user_id` de la sesión y `updated_at` con su reloj, y guarda con el mismo `sync_push`: lo que se edita en la web llega a los celulares por el pull. Un cambio inválido solo → `400` con el motivo. |
+
+Los reportes se calculan **en el navegador** con `buildReport` de `shared/calc` (los mismos números que la app), y el CSV también se arma en el navegador con `movementsToCsv()`. Por eso no hacen falta `/reports/summary` ni `/export.csv`, que se habían previsto antes: el servidor corre en UTC y la hora del CSV debe ser la local de quien descarga.
 
 ## Límites
 - `signup`, `login`, `recover`: además de los límites de Supabase, máx. 10 intentos por IP cada 10 min (en memoria o con Upstash gratis).

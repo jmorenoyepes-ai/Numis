@@ -61,14 +61,20 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
   - **Hecho (L):** exportar CSV (HU-60), eliminar cuenta (HU-61) y cambiar contraseña (HU-62), con API, hooks y pruebas; conectados a las pantallas de D.
   - **Hecho (L):** SQLCipher (RNF-10) con migración de la base sin cifrar; entra en la APK de desarrollo nueva.
   - **Hecho (L):** política de privacidad (RNF-18): texto y versión en `shared/legal`, el registro exige la versión vigente y el servidor guarda el consentimiento. **Falta (D):** pantalla para leerla (enlace desde la casilla del registro y desde Ajustes › Privacidad).
+  - **Hecho (L):** aviso "¡Cumpliste tu meta!" (RF-NOTIF-03, faltaba) y "Disponible hoy" corregido: las metas apartan solo la parte de este mes y, si el plan no cabe en el saldo, se dice así en vez de "te pasaste" (docs/05).
 - Pasada de `break-ui` en todas las pantallas, pruebas E2E con Maestro, revisión de accesibilidad.
 - **APK firmada v1.0** publicada como *Release* en GitHub.
 
 ## Fase 7 · Web (S13–S15)
 - Endpoints REST para la web, login, panel de reportes (reutiliza `shared/calc`), gestión y exportar. Diseño web con la skill `design-taste-frontend`.
+  - **Hecho (D):** landing, login y panel con datos de ejemplo (#47).
+  - **Hecho (L):** sesión web con cookies httpOnly, `GET /web/data` y `POST /web/changes` (docs/07); el login y el panel usan los datos reales; sin sesión se ve la demo.
+  - **Falta:** gestionar categorías, bolsillos y metas desde la web (HU-72; la API ya lo permite, falta la pantalla de D).
 
 ## Fase 8 · Extras e IA (S16+)
 - Registro por voz con parser de expresiones colombianas.
+  - **Hecho (L):** parser de voz `parseSpokenMovement` en `shared` y `voiceDraft`/`useVoiceDraft` en el celular (docs/15 › B3). **Falta (D):** botón de micrófono y pantalla de confirmación.
+  - **Hecho (L):** voz sin abrir la app: botón 🎤 en el widget, acción rápida "Registrar por voz", enlace `numis://bolsillo/voz?texto=…` y pantalla funcional `bolsillo/voz` (guarda de una con Deshacer). Necesita una APK nueva (módulo nativo de voz).
 - Servidor **MCP de Numis** y asistente con **RAG** (ver [15-ia-y-aprendizaje](15-ia-y-aprendizaje.md)).
 
 ## Ritual semanal
