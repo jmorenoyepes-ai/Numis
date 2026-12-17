@@ -1,9 +1,9 @@
-import type { LoginRequest, SignupRequest } from '@numis/shared';
+import type { ChangePasswordRequest, LoginRequest, SignupRequest } from '@numis/shared';
 import { create } from 'zustand';
 import { getDb } from '@/db/client';
 import { apiRequest } from '@/lib/api';
 import { appEnv } from '@/lib/env';
-import { supabase } from '@/lib/supabase';
+import { accessToken, supabase } from '@/lib/supabase';
 import { useSync } from '@/sync/useSync';
 import type { ProfileRow } from '@/repos/profiles';
 import * as auth from './auth';
@@ -23,6 +23,8 @@ interface SessionState {
    * subir. Si cierras sesión se pierden." and call again with `{ force: true }`.
    */
   signOut(options?: { force?: boolean }): Promise<{ ok: true } | { ok: false; pending: number }>;
+  /** HU-61. Needs internet; on success the status becomes 'signed-out'. */
+  deleteAccount(confirmUsername: string): Promise<void>;
 }
 
 async function deps(): Promise<auth.AuthDeps> {
@@ -36,6 +38,7 @@ async function deps(): Promise<auth.AuthDeps> {
     clearSession: async () => {
       await supabase().auth.signOut({ scope: 'local' });
     },
+    accessToken,
   };
 }
 
@@ -67,10 +70,15 @@ export const useSession = create<SessionState>()((set) => ({
     set({ status: 'signed-out', profile: null });
     return { ok: true };
   },
+  async deleteAccount(confirmUsername) {
+    await auth.deleteAccount(await deps(), confirmUsername);
+    set({ status: 'signed-out', profile: null });
+  },
 }));
 
 /** Helpers that don't change the session state (no need for the store). */
 export const accountApi = {
   isUsernameAvailable: async (username: string) => auth.isUsernameAvailable(await deps(), username),
   requestPasswordRecovery: async (email: string) => auth.requestPasswordRecovery(await deps(), email),
+  changePassword: async (input: ChangePasswordRequest) => auth.changePassword(await deps(), input),
 };

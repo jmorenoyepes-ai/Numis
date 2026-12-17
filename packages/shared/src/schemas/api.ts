@@ -57,6 +57,21 @@ export type LoginRequest = z.infer<typeof loginRequestSchema>;
 
 export const recoverRequestSchema = z.object({ email: z.email() });
 
+// ── Cuenta (RF-SET-03, RF-AUTH-09) ───────────────────────────────────────
+
+/** POST /me/password: the current one is checked again before changing it. */
+export const changePasswordRequestSchema = z
+  .object({ currentPassword: z.string().min(1), newPassword: passwordSchema })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    path: ['newPassword'],
+    message: 'La nueva contraseña debe ser distinta de la actual',
+  });
+export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
+
+/** DELETE /me: the user types their username to confirm. */
+export const deleteAccountRequestSchema = z.object({ confirmUsername: z.string().trim().toLowerCase().min(1) });
+export type DeleteAccountRequest = z.infer<typeof deleteAccountRequestSchema>;
+
 export const sessionSchema = z.object({
   access_token: z.string(),
   refresh_token: z.string(),

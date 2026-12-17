@@ -3,11 +3,13 @@ import {
   usernameAvailableResponseSchema,
   type AuthResponse,
   type LoginRequest,
+  changePasswordRequestSchema,
+  type ChangePasswordRequest,
   type Session,
   type SignupRequest,
 } from '@numis/shared';
 import type { Db } from '@/db/database';
-import type { ApiRequest } from '@/lib/api';
+import { ApiError, type ApiRequest } from '@/lib/api';
 import { deviceSettingsRepo } from '@/repos/deviceSettings';
 import { profilesRepo, type ProfileRow } from '@/repos/profiles';
 import { syncSummary, wipeLocalData } from '@/sync/engine';
@@ -19,6 +21,8 @@ export interface AuthDeps {
   /** Hands the tokens to supabase-js, which keeps them in SecureStore and refreshes them. */
   storeSession(session: Session): Promise<void>;
   clearSession(): Promise<void>;
+  /** Current access token, or null without session. Needed by the account endpoints. */
+  accessToken(): Promise<string | null>;
 }
 
 /** Signed-in user known on this phone, or null. Works without internet (RF-AUTH-06). */
@@ -79,4 +83,26 @@ export async function signOut(deps: AuthDeps): Promise<void> {
 export function pendingChanges(db: Db): number {
   const { pending, errors } = syncSummary(db);
   return pending + errors.length; // rejected rows are lost too
+}
+
+async function requireToken(deps: AuthDeps): Promise<string> {
+  const token = await deps.accessToken();
+  if (!token) throw new ApiError('UNAUTHORIZED', 'Tu sesión venció. Cierra sesión y vuelve a entrar.', 401);
+  return token;
+}
+
+/** HU-62 · Cambiar contraseña (RF-SET-03). Needs internet; the session stays open. */
+export async function changePassword(deps: AuthDeps, input: ChangePasswordRequest): Promise<void> {
+  const body = changePasswordRequestSchema.parse(input);
+  await deps.api('/me/password', { method: 'POST', body, token: await requireToken(deps) });
+}
+
+/**
+ * HU-61 · Eliminar cuenta (RF-AUTH-09). Needs internet. The server deletes every row; then the
+ * phone forgets the session and its data, like signing out. Nothing pending is uploaded first:
+ * it would be deleted anyway.
+ */
+export async function deleteAccount(deps: AuthDeps, confirmUsername: string): Promise<void> {
+  await deps.api('/me', { method: 'DELETE', body: { confirmUsername }, token: await requireToken(deps) });
+  await signOut(deps);
 }

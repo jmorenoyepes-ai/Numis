@@ -14,7 +14,7 @@ export class ApiError extends Error {
 }
 
 export interface ApiRequest<T> {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'DELETE';
   body?: unknown;
   token?: string;
   /** Validates the answer with the shared schema; omit for empty answers (202/204). */

@@ -4,7 +4,8 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useMovements } from '@/features/transactions/hooks';
+import { addDays, parseCalendarDate, toCalendarDate } from '@numis/shared';
+import { useExportCsv } from '@/features/export/useExportCsv';
 import { useTheme } from '@/theme';
 import {
   Button,
@@ -41,9 +42,10 @@ function computeRange(
     return { from: start.toISOString(), to: end.toISOString() };
   }
   if (range === 'custom' && fromCustom && toCustom) {
+    // Local days (Colombia), the whole "Hasta" day included.
     return {
-      from: `${fromCustom}T00:00:00.000Z`,
-      to: `${toCustom}T23:59:59.999Z`,
+      from: parseCalendarDate(fromCustom).toISOString(),
+      to: addDays(parseCalendarDate(toCustom), 1).toISOString(),
     };
   }
   return {};
@@ -54,10 +56,10 @@ export default function ExportDataScreen() {
   const insets = useSafeAreaInsets();
   const [range, setRange] = useState<ExportRange>('month');
   const [fromDate, setFromDate] = useState<string | null>(() =>
-    new Date().toISOString().slice(0, 10),
+    toCalendarDate(new Date()),
   );
   const [toDate, setToDate] = useState<string | null>(() =>
-    new Date().toISOString().slice(0, 10),
+    toCalendarDate(new Date()),
   );
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -65,16 +67,11 @@ export default function ExportDataScreen() {
     () => computeRange(range, fromDate, toDate),
     [range, fromDate, toDate],
   );
-  const groups = useMovements(bounds);
-  const movementCount = useMemo(
-    () => (groups ? groups.reduce((acc, g) => acc + g.items.length, 0) : 0),
-    [groups],
-  );
+  const { count, exportCsv } = useExportCsv(bounds);
+  const movementCount = count ?? 0;
 
-  const handleExport = () => {
-    setNotice(
-      `Listos ${movementCount} movimientos para exportar. Falta conectar el generador CSV sin internet del equipo de datos [L].`,
-    );
+  const handleExport = async () => {
+    setNotice((await exportCsv()).message);
   };
 
   return (
@@ -144,7 +141,7 @@ export default function ExportDataScreen() {
           label="Exportar CSV"
           size="lg"
           variant="primary"
-          onPress={handleExport}
+          onPress={() => void handleExport()}
           icon={<DownloadSimple size={18} color={colors.onPrimary} />}
         />
       </ScrollView>

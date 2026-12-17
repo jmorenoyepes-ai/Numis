@@ -170,6 +170,29 @@ describe('transactions (HU-07, HU-08)', () => {
     expect(transactionsRepo.update(ctx, t.id, { amount: 1_500 }).amount).toBe(1_500);
     expect(() => transactionsRepo.update(ctx, t.id, { type: 'transfer' })).toThrow(ZodError);
   });
+
+  it('exports every movement of the range with names, oldest first and without deleted ones (RF-AUTH-10)', () => {
+    const p = nequi();
+    const efectivo = pocketsRepo.create(ctx, { name: 'Efectivo', kind: 'cash', icon: 'money', color: '#B5562F' });
+    const c = transporte();
+    const bus = transactionsRepo.create(ctx, { type: 'expense', amount: 3_200, pocket_id: p.id, category_id: c.id, note: 'Bus' });
+    tick();
+    transactionsRepo.transfer(ctx, { fromPocketId: p.id, toPocketId: efectivo.id, amount: 50_000 });
+    tick();
+    const borrado = transactionsRepo.create(ctx, { type: 'expense', amount: 1, pocket_id: p.id, category_id: c.id });
+    transactionsRepo.remove(ctx, borrado.id);
+    for (let i = 0; i < 60; i++) {
+      transactionsRepo.create(ctx, { type: 'expense', amount: 100, pocket_id: p.id, category_id: c.id, occurred_at: '2026-11-01T12:00:00.000Z' });
+    }
+
+    const rows = transactionsRepo.forExport(ctx, { from: '2026-12-01T05:00:00.000Z', to: '2027-01-01T05:00:00.000Z' });
+    expect(rows).toEqual([
+      { type: 'expense', amount: 3_200, occurred_at: bus.occurred_at, note: 'Bus', category: 'Transporte', pocket: 'Nequi', to_pocket: null, goal: null },
+      expect.objectContaining({ type: 'transfer', amount: 50_000, pocket: 'Nequi', to_pocket: 'Efectivo', category: null }),
+    ]);
+    // Not paged like the list: all 62 without a range.
+    expect(transactionsRepo.forExport(ctx)).toHaveLength(62);
+  });
 });
 
 describe('balances (docs/05, computed and never stored)', () => {

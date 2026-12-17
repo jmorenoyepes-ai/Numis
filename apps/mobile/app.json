@@ -45,6 +45,7 @@
         }
       ],
       "expo-quick-actions",
+      "expo-sharing",
       [
         "expo-image-picker",
         {

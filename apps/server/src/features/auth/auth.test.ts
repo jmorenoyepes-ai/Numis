@@ -1,7 +1,9 @@
 import { authResponseSchema, newId, type Profile } from '@numis/shared';
+import { ZodError } from 'zod';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiHttpError } from '@/lib/http';
 import { createRateLimiter } from '@/lib/rate-limit';
+import { changePassword, deleteAccount } from './account';
 import { login, recover, signup, usernameAvailable } from './auth';
 import type { AuthBackend } from './backend';
 
@@ -35,6 +37,14 @@ function fakeBackend() {
       return { userId: entry[0], session: { access_token: 'a', refresh_token: 'r', expires_at: 1 } };
     },
     sendPasswordRecovery: vi.fn(async () => undefined),
+    deleteAccount: vi.fn(async (id: string) => {
+      users.delete(id);
+      profiles.delete(id);
+    }),
+    updatePassword: async (id, password) => {
+      const user = users.get(id);
+      if (user) user.password = password;
+    },
   };
   return { backend, users, profiles };
 }
@@ -150,5 +160,41 @@ describe('rate limit (docs/07 › Límites)', () => {
     expect(() => hit('5.6.7.8')).not.toThrow();
     t = 600_000;
     expect(() => hit('1.2.3.4')).not.toThrow();
+  });
+});
+
+describe('account (RF-SET-03, RF-AUTH-09)', () => {
+  async function caroUser() {
+    const res = await signup(caro, fake.backend);
+    return { id: res.profile.id, email: caro.email };
+  }
+
+  it('changes the password only with the current one', async () => {
+    const user = await caroUser();
+    await expectApiError(
+      changePassword(user, { currentPassword: 'mala1234', newPassword: 'nueva5678' }, fake.backend),
+      401,
+      'INVALID_CREDENTIALS',
+    );
+    await changePassword(user, { currentPassword: caro.password, newPassword: 'nueva5678' }, fake.backend);
+    await expectApiError(login({ identifier: 'caro.92', password: caro.password }, fake.backend), 401, 'INVALID_CREDENTIALS');
+    expect((await login({ identifier: 'caro.92', password: 'nueva5678' }, fake.backend)).profile.id).toBe(user.id);
+  });
+
+  it('rejects a weak or repeated new password', async () => {
+    const user = await caroUser();
+    await expect(changePassword(user, { currentPassword: caro.password, newPassword: 'corta' }, fake.backend)).rejects.toThrow(ZodError);
+    await expect(
+      changePassword(user, { currentPassword: caro.password, newPassword: caro.password }, fake.backend),
+    ).rejects.toThrow(/distinta de la actual/);
+  });
+
+  it('deletes the account only when the username matches', async () => {
+    const user = await caroUser();
+    await expectApiError(deleteAccount(user, { confirmUsername: 'otra' }, fake.backend), 400, 'VALIDATION_ERROR');
+    expect(fake.backend.deleteAccount).not.toHaveBeenCalled();
+    await deleteAccount(user, { confirmUsername: ' @Caro.92 ' }, fake.backend);
+    expect(fake.users.size).toBe(0);
+    expect(fake.profiles.size).toBe(0);
   });
 });
