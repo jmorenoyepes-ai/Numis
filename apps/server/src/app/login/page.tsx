@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 
 import { SpotlightCard } from '@/components/web/MotionPrimitives';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
+import { saveWebSession, sessionFromLoginIdentifier } from '@/components/web/webSession';
 
 export default function WebLoginPage() {
   const router = useRouter();
@@ -20,6 +21,7 @@ export default function WebLoginPage() {
       return;
     }
     setError(null);
+    saveWebSession(sessionFromLoginIdentifier(identifier));
     router.push('/panel');
   };
 

@@ -123,8 +123,10 @@ a {
   box-shadow: var(--glass-shadow);
 }
 
-/* Apple Liquid Glass Buttons (iOS 26 / macOS Tahoe style) */
+/* Apple Frosted / Glazed Liquid Glass Buttons (iOS 26 / macOS Tahoe) */
 .btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -134,15 +136,43 @@ a {
   font-size: 14px;
   line-height: 1;
   padding: 11px 18px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.56);
   cursor: pointer;
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(210%);
+  -webkit-backdrop-filter: blur(24px) saturate(210%);
   transition:
     transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
-    background-color 200ms ease,
+    background 220ms ease,
     box-shadow 240ms ease,
-    border-color 200ms ease;
+    border-color 220ms ease;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(255, 255, 255, 0.1) 46%,
+    rgba(255, 255, 255, 0) 56%
+  );
+  opacity: 0.9;
+}
+
+[data-theme='dark'] .btn {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+[data-theme='dark'] .btn::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.05) 46%,
+    rgba(255, 255, 255, 0) 56%
+  );
 }
 
 .btn:hover {
@@ -153,31 +183,103 @@ a {
   transform: scale(0.96);
 }
 
+/* Tinted Frosted Glass (Apple Liquid Glass Tinted) */
 .btn-primary {
-  background: linear-gradient(180deg, rgba(224, 122, 79, 0.92) 0%, rgba(181, 86, 47, 0.94) 100%);
-  color: var(--on-primary);
-  border-color: rgba(255, 255, 255, 0.34);
+  background: linear-gradient(
+    145deg,
+    rgba(218, 114, 72, 0.34) 0%,
+    rgba(181, 86, 47, 0.22) 100%
+  );
+  color: #4f1d09;
+  border-color: rgba(255, 255, 255, 0.68);
   box-shadow:
-    0 12px 26px -10px rgba(181, 86, 47, 0.55),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.42);
+    0 12px 28px -10px rgba(154, 70, 38, 0.28),
+    0 0 0 0.5px rgba(181, 86, 47, 0.25),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -1.5px 2px rgba(181, 86, 47, 0.2);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(180deg, rgba(230, 131, 86, 0.96) 0%, rgba(164, 74, 38, 0.96) 100%);
+  background: linear-gradient(
+    145deg,
+    rgba(224, 122, 79, 0.44) 0%,
+    rgba(181, 86, 47, 0.3) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.82);
   box-shadow:
-    0 16px 32px -10px rgba(181, 86, 47, 0.65),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.5);
+    0 16px 34px -10px rgba(154, 70, 38, 0.36),
+    0 0 0 0.5px rgba(181, 86, 47, 0.32),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+    inset 0 -1.5px 2px rgba(181, 86, 47, 0.24);
 }
 
+[data-theme='dark'] .btn-primary {
+  background: linear-gradient(
+    145deg,
+    rgba(224, 122, 79, 0.34) 0%,
+    rgba(181, 86, 47, 0.2) 100%
+  );
+  color: #fff6ef;
+  border-color: rgba(255, 214, 194, 0.32);
+  box-shadow:
+    0 14px 32px -10px rgba(0, 0, 0, 0.52),
+    inset 0 1.5px 1px rgba(255, 240, 230, 0.36),
+    inset 0 -1.5px 2px rgba(224, 122, 79, 0.18);
+}
+
+[data-theme='dark'] .btn-primary:hover {
+  background: linear-gradient(
+    145deg,
+    rgba(232, 134, 92, 0.44) 0%,
+    rgba(194, 96, 56, 0.28) 100%
+  );
+}
+
+/* Clear Frosted Glass (Apple Liquid Glass Clear) */
 .btn-secondary {
-  background: var(--glass-strong);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
   color: var(--ink);
-  border-color: var(--border);
-  box-shadow: var(--glass-shadow);
+  border-color: rgba(255, 255, 255, 0.68);
+  box-shadow:
+    0 10px 26px -10px rgba(43, 29, 20, 0.18),
+    0 0 0 0.5px rgba(145, 118, 94, 0.16),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -1.5px 2px rgba(145, 118, 94, 0.14);
 }
 
 .btn-secondary:hover {
-  background: var(--surface-solid);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+[data-theme='dark'] .btn-secondary {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 12px 28px -10px rgba(0, 0, 0, 0.48),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.26),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.22);
+}
+
+[data-theme='dark'] .btn-secondary:hover {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.09) 100%
+  );
 }
 
 .btn-ghost {
@@ -188,10 +290,23 @@ a {
   -webkit-backdrop-filter: none;
 }
 
+.btn-ghost::before {
+  opacity: 0;
+}
+
 .btn-ghost:hover {
   color: var(--ink);
-  background: var(--glass);
-  border-color: var(--border);
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.48);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+[data-theme='dark'] .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 /* Liquid Glass Cards */
@@ -336,22 +451,55 @@ a {
 }
 
 .keypad-btn {
+  position: relative;
+  overflow: hidden;
   height: 44px;
   border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--glass-strong);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: inset 0 1px 0 var(--glass-rim);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
+  backdrop-filter: blur(18px) saturate(200%);
+  -webkit-backdrop-filter: blur(18px) saturate(200%);
+  box-shadow:
+    0 6px 14px -6px rgba(43, 29, 20, 0.16),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -1px 1px rgba(145, 118, 94, 0.12);
   color: var(--ink);
   font-weight: 700;
   font-size: 16px;
   cursor: pointer;
-  transition: transform 140ms cubic-bezier(0.32, 0.72, 0, 1), background-color 140ms ease;
+  transition: transform 140ms cubic-bezier(0.32, 0.72, 0, 1), background 140ms ease;
+}
+
+[data-theme='dark'] .keypad-btn {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  box-shadow:
+    0 6px 14px -6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .keypad-btn:hover {
-  background: var(--surface-solid);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
+}
+
+[data-theme='dark'] .keypad-btn:hover {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.09) 100%
+  );
 }
 
 .keypad-btn:active {

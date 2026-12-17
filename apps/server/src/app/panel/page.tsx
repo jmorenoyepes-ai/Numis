@@ -13,7 +13,7 @@ import {
   type Transaction,
 } from '@numis/shared';
 import Link from 'next/link';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 
 import {
   DEMO_CATEGORIES,
@@ -28,6 +28,12 @@ import {
   TiltGlareCard,
 } from '@/components/web/MotionPrimitives';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
+import {
+  clearWebSession,
+  readWebSession,
+  subscribeWebSession,
+  userInitials,
+} from '@/components/web/webSession';
 
 type TabKey = 'home' | 'movements' | 'reports' | 'goals' | 'settings';
 
@@ -36,6 +42,7 @@ const KEYPAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '�
 const DAILY_BUDGET = 90000;
 
 export default function WebPanelPage() {
+  const session = useSyncExternalStore(subscribeWebSession, readWebSession, () => null);
   const [tab, setTab] = useState<TabKey>('home');
   const [period, setPeriod] = useState<Period>('week');
   const [pocketFilter, setPocketFilter] = useState<string | undefined>(undefined);
@@ -205,8 +212,12 @@ export default function WebPanelPage() {
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <NumisLogoMark size={34} />
             <div>
-              <div style={{ fontWeight: 700, fontSize: 15 }}>Hola, Marlon</div>
-              <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>@marlon777</div>
+              <div style={{ fontWeight: 700, fontSize: 15 }}>
+                {session ? `Hola, ${session.displayName}` : 'Numis'}
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                {session ? `@${session.username}` : 'Vista demo'}
+              </div>
             </div>
           </Link>
 
@@ -247,21 +258,31 @@ export default function WebPanelPage() {
               + Anotar
             </button>
             <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => setTab(tab === 'settings' ? 'home' : 'settings')}
-              aria-label="Abrir ajustes"
-              className={tab === 'settings' ? 'btn btn-primary' : 'btn btn-secondary'}
-              style={{
-                width: 38,
-                height: 38,
-                padding: 0,
-                borderRadius: 19,
-                fontWeight: 700,
-              }}
-            >
-              MA
-            </button>
+            {session ? (
+              <button
+                type="button"
+                onClick={() => setTab(tab === 'settings' ? 'home' : 'settings')}
+                aria-label="Abrir ajustes"
+                className={tab === 'settings' ? 'btn btn-primary' : 'btn btn-secondary'}
+                style={{
+                  width: 38,
+                  height: 38,
+                  padding: 0,
+                  borderRadius: 19,
+                  fontWeight: 700,
+                }}
+              >
+                {userInitials(session.displayName)}
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="btn btn-primary"
+                style={{ padding: '9px 14px', fontSize: 13 }}
+              >
+                Iniciar sesión
+              </Link>
+            )}
           </div>
         </header>
       </div>
@@ -760,8 +781,8 @@ export default function WebPanelPage() {
           </div>
         ) : null}
 
-        {/* 5. AJUSTES (via top-right Avatar, matching mobile) */}
-        {tab === 'settings' ? (
+        {/* 5. AJUSTES (solo visible si el usuario inició sesión, con su información real) */}
+        {tab === 'settings' && session ? (
           <div className="card anim-fade-up" style={{ display: 'grid', gap: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h1 className="font-display" style={{ margin: 0, fontSize: 26 }}>
@@ -770,6 +791,41 @@ export default function WebPanelPage() {
               <button type="button" onClick={() => setTab('home')} className="btn btn-ghost">
                 Volver a Inicio
               </button>
+            </div>
+
+            <div
+              style={{
+                background: 'var(--surface-2)',
+                borderRadius: 16,
+                padding: 16,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 14,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 23,
+                  background: 'var(--primary-soft)',
+                  color: 'var(--primary)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontWeight: 800,
+                  fontSize: 16,
+                }}
+              >
+                {userInitials(session.displayName)}
+              </div>
+              <div style={{ display: 'grid', gap: 2 }}>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>{session.displayName}</div>
+                <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>
+                  @{session.username}
+                  {session.email ? ` · ${session.email}` : ''}
+                </div>
+              </div>
             </div>
 
             <div style={{ display: 'grid', gap: 10 }}>
@@ -854,9 +910,17 @@ export default function WebPanelPage() {
                 </button>
               </div>
 
-              <Link href="/login" className="btn btn-secondary" style={{ justifySelf: 'start' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  clearWebSession();
+                  setTab('home');
+                }}
+                className="btn btn-secondary"
+                style={{ justifySelf: 'start' }}
+              >
                 Cerrar sesión
-              </Link>
+              </button>
             </div>
           </div>
         ) : null}

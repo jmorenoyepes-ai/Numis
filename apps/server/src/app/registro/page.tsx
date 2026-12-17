@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
+import { saveWebSession } from '@/components/web/webSession';
 
 export default function WebRegisterPage() {
   const router = useRouter();
@@ -32,6 +33,11 @@ export default function WebRegisterPage() {
       return;
     }
     setError(null);
+    saveWebSession({
+      displayName: displayName.trim(),
+      username: username.trim().replace(/^@/, '').toLowerCase(),
+      email: email.trim(),
+    });
     router.push('/panel');
   };
 
