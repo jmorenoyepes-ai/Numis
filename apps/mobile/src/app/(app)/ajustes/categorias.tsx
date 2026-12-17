@@ -8,6 +8,7 @@ import { useCategories } from '@/features/transactions/hooks';
 import { es } from '@/i18n/es';
 import { categoryColors, useTheme } from '@/theme';
 import {
+  AVAILABLE_CATEGORY_ICONS,
   Button,
   Card,
   CategoryIcon,
@@ -36,6 +37,7 @@ export default function CategoriesScreen() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
+  const [selectedIcon, setSelectedIcon] = useState<string>('Tag');
   const [selectedColor, setSelectedColor] = useState<string>(categoryColors[0].light.fg);
   const [error, setError] = useState<string | null>(null);
   const [archiveTargetId, setArchiveTargetId] = useState<string | null>(null);
@@ -44,11 +46,11 @@ export default function CategoriesScreen() {
     if (!name.trim()) return;
     try {
       if (editingId) {
-        update(editingId, { name: name.trim(), color: selectedColor });
+        update(editingId, { name: name.trim(), icon: selectedIcon, color: selectedColor });
       } else {
         create({
           name: name.trim(),
-          icon: kind === 'income' ? 'Briefcase' : 'Tag',
+          icon: selectedIcon,
           color: selectedColor,
         });
       }
@@ -85,6 +87,7 @@ export default function CategoriesScreen() {
               onPress={() => {
                 setEditingId(null);
                 setName('');
+                setSelectedIcon(kind === 'income' ? 'Briefcase' : 'ShoppingCart');
                 setSelectedColor(categoryColors[0].light.fg);
                 setError(null);
                 setCreateOpen(true);
@@ -136,6 +139,7 @@ export default function CategoriesScreen() {
                           onPress={() => {
                             setEditingId(cat.id);
                             setName(cat.name);
+                            setSelectedIcon(cat.icon);
                             setSelectedColor(cat.color);
                             setError(null);
                             setCreateOpen(true);
@@ -177,6 +181,38 @@ export default function CategoriesScreen() {
             onChangeText={setName}
             error={error ?? undefined}
           />
+          <Text variant="label" color="inkMuted">
+            Ícono
+          </Text>
+          <View style={[styles.colorsWrap, { gap: spacing.xs }]}>
+            {AVAILABLE_CATEGORY_ICONS.map((iconName) => {
+              const active = selectedIcon === iconName;
+              const pair = resolveCategoryPair(selectedColor, isDark);
+              return (
+                <Pressable
+                  key={iconName}
+                  onPress={() => setSelectedIcon(iconName)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ícono ${iconName}`}
+                  style={[
+                    styles.iconOption,
+                    {
+                      backgroundColor: active ? pair.soft : colors.surface2,
+                      borderColor: active ? pair.fg : 'transparent',
+                      borderWidth: active ? 1.5 : 1,
+                    },
+                  ]}
+                >
+                  <CategoryIcon
+                    name={iconName}
+                    size={18}
+                    color={active ? pair.fg : colors.inkMuted}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+
           <Text variant="label" color="inkMuted">
             {es.settings.categories.colorLabel}
           </Text>
@@ -249,5 +285,12 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
+  },
+  iconOption: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

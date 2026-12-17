@@ -24,6 +24,7 @@ import {
   TextField,
   friendlyErrorMessage,
   resolveCategoryPair,
+  usePrivacy,
 } from '@/ui';
 
 const GOAL_ICONS = ['Target', 'Airplane', 'House', 'GraduationCap', 'Car', 'PiggyBank'] as const;
@@ -42,6 +43,7 @@ export default function GoalsScreen() {
   const { colors, isDark, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const overview = useGoals();
+  const hidden = usePrivacy((s) => s.hidden);
   const { create } = useGoalActions();
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -102,7 +104,7 @@ export default function GoalsScreen() {
 
         {overview ? (
           <Text variant="caption" color="inkMuted" tabularNums>
-            Total ahorrado: {formatCOP(overview.totalSaved)}
+            Total ahorrado: {hidden ? '••••••' : formatCOP(overview.totalSaved)}
           </Text>
         ) : null}
 
@@ -156,10 +158,12 @@ export default function GoalsScreen() {
 
                   <View style={styles.rowBetween}>
                     <Text variant="label" tabularNums>
-                      {formatCOP(goal.saved)} de {formatCOP(goal.target_amount)}
+                      {hidden
+                        ? '•••• de ••••'
+                        : `${formatCOP(goal.saved)} de ${formatCOP(goal.target_amount)}`}
                     </Text>
                     <Text variant="caption" color="inkMuted" tabularNums>
-                      {pct}%
+                      {hidden ? '••%' : `${pct}%`}
                     </Text>
                   </View>
 

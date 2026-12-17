@@ -1,7 +1,7 @@
 import { newId } from '@numis/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createTestDb } from '@/db/testing/node-sqlite';
-import { quickActionItems, widgetState } from '@/features/shortcuts/service';
+import { deepLink, quickActionItems, widgetState } from '@/features/shortcuts/service';
 import {
   categoriesRepo,
   pocketsRepo,
@@ -99,5 +99,17 @@ describe('acciones rápidas y widget (HU-41, HU-43)', () => {
     expect(state.buttons.map((b) => b.title)).toEqual(['Gasto', 'Ingreso']);
     expect(state.favorites.map((f) => f.title)).toEqual(['A', 'B', 'C', 'D']);
     expect(JSON.stringify(state)).not.toMatch(/\$|1000|1\.000/);
+  });
+
+  it('each widget button opens the pocket mode route through the numis:// link', () => {
+    const fav = quickTemplatesRepo.create(ctx, { label: 'Bus', type: 'expense', amount: 3_200, category_id: transporte.id, pocket_id: efectivo.id });
+    const state = widgetState(favoritesList(ctx));
+    expect(state.buttons.map((b) => deepLink(b.href))).toEqual([
+      'numis://bolsillo/registro?type=expense',
+      'numis://bolsillo/registro?type=income',
+    ]);
+    expect(deepLink(state.favorites[0]!.href)).toBe(`numis://bolsillo/registro?favorite=${fav.id}`);
+    // before the app opened once: only Gasto and Ingreso
+    expect(widgetState([]).favorites).toEqual([]);
   });
 });

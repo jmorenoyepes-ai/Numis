@@ -5,6 +5,7 @@ import { Linking, Platform, ScrollView, Switch, View, StyleSheet } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useNotificationPrefs } from '@/features/notifications/hooks';
+import { requestNotificationPermission } from '@/lib/notifications';
 import { useTheme } from '@/theme';
 import {
   Button,
@@ -28,11 +29,8 @@ const REMINDER_TIMES = [
 export default function NotificationsSettingsScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { ready, goals, reminderTime, setEnabled, setReminderTime } = useNotificationPrefs();
-
-  // Preview toggles for Fase 5 [L] notification kinds (RF-NOTIF-02, RF-NOTIF-04)
-  const [budgetsEnabled, setBudgetsEnabled] = useState(true);
-  const [hormigaEnabled, setHormigaEnabled] = useState(true);
+  const { ready, goals, budgets, antWeekly, reminderTime, setEnabled, setReminderTime } =
+    useNotificationPrefs();
 
   const [permStatus, setPermStatus] = useState<'granted' | 'denied' | 'undetermined'>('undetermined');
   const [preSheetVisible, setPreSheetVisible] = useState(false);
@@ -59,9 +57,13 @@ export default function NotificationsSettingsScreen() {
   const handleConfirmPermission = async () => {
     setPreSheetVisible(false);
     if (Platform.OS !== 'web') {
-      const res = await Notifications.requestPermissionsAsync();
-      if (res.granted) setPermStatus('granted');
-      else if (!res.canAskAgain) setPermStatus('denied');
+      const granted = await requestNotificationPermission();
+      if (granted) {
+        setPermStatus('granted');
+      } else {
+        const res = await Notifications.getPermissionsAsync();
+        if (!res.canAskAgain) setPermStatus('denied');
+      }
     }
     pendingAction?.();
     setPendingAction(null);
@@ -153,11 +155,11 @@ export default function NotificationsSettingsScreen() {
                 left={<ChartPieSlice size={20} weight="duotone" color={colors.primary} />}
                 right={
                   <Switch
-                    value={budgetsEnabled}
+                    value={budgets}
                     trackColor={{ false: colors.surface2, true: colors.primary }}
                     onValueChange={(next) => {
-                      if (next) runWithPermission(() => setBudgetsEnabled(true));
-                      else setBudgetsEnabled(false);
+                      if (next) runWithPermission(() => setEnabled('budgets', true));
+                      else setEnabled('budgets', false);
                     }}
                   />
                 }
@@ -169,11 +171,11 @@ export default function NotificationsSettingsScreen() {
                 left={<BugBeetle size={20} weight="duotone" color={colors.warning} />}
                 right={
                   <Switch
-                    value={hormigaEnabled}
+                    value={antWeekly}
                     trackColor={{ false: colors.surface2, true: colors.primary }}
                     onValueChange={(next) => {
-                      if (next) runWithPermission(() => setHormigaEnabled(true));
-                      else setHormigaEnabled(false);
+                      if (next) runWithPermission(() => setEnabled('ant_weekly', true));
+                      else setEnabled('ant_weekly', false);
                     }}
                   />
                 }

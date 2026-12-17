@@ -142,7 +142,9 @@ marlon777-design (diseño) usa **iPhone** y no puede instalar el APK; los builds
 Las funciones que requieren módulos nativos se envuelven con un chequeo (`isExpoGo` o `Platform.OS`) para que la app **nunca falle** en Expo Go; simplemente se ocultan.
 
 ### APK de desarrollo (Android)
-Es una "Expo Go propia": trae los módulos nativos de Numis (acciones rápidas y, más adelante, widget y SQLCipher) y carga el código desde el computador, con recarga en vivo. Se compila en la nube con **EAS**, así que no hace falta Android Studio.
+Es una "Expo Go propia": trae los módulos nativos de Numis (acciones rápidas, widget, selector de fotos y, más adelante, SQLCipher) y carga el código desde el computador, con recarga en vivo. Se compila en la nube con **EAS**, así que no hace falta Android Studio.
+- **Regla:** cuando se agrega un módulo nativo, la APK hay que compilarla de nuevo. Mientras tanto el código lo protege con un chequeo (`requireOptionalNativeModule` o `TurboModuleRegistry.get`) para que una APK vieja no se rompa. Ejemplos: `src/widget/bridge.ts` y `src/lib/profilePhoto.ts`.
+- **Entrada:** `apps/mobile/index.ts` registra la tarea del widget de Android antes de arrancar Expo Router, porque Android puede pedir dibujar el widget con la app cerrada.
 - **Configuración:** `apps/mobile/eas.json` tiene tres perfiles, todos con Node 26 y pnpm 9.15.9:
   - `development`: APK con cliente de desarrollo.
   - `preview`: APK para probar sin el computador.

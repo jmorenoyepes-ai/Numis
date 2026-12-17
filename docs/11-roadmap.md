@@ -72,3 +72,16 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
 - **Lunes (30 min):** planear el sprint. Mover historias a "Por hacer", dividir en tareas de máximo 1 día.
 - **Diario (10 min, por chat):** qué hice, qué haré, qué me bloquea.
 - **Viernes (45 min):** demo en los dos celulares + retro (qué funcionó, qué cambiar) + actualizar `docs/` si algo cambió.
+
+## Backlog registrado (pendientes de L y etapas futuras)
+- **Fase 3–5 · Lógica / Datos (L):**
+  - Notificaciones al dispositivo: revisar permisos del sistema, canales Android y programación local/push en `src/lib/notifications.ts` (fuera del alcance de Expo Go en push remotas).
+  - Modo automático de redondeo: depurar la lógica de cálculo/disparo automático en `src/features/smart/` y repositorios.
+  - Gastos hormiga configurables: exponer umbral manual en `deviceSettings` / `shared/calc`.
+  - Edición de recurrentes (nombre y monto) en `useRecurringActions` / `src/repos/recurring.ts`.
+  - Categoría "Otros" editable en repositorios/seed si se requiere desbloquear edición desde `src/repos/categories.ts`.
+- **Fase 6 · Entrega v1.0 (L + D):**
+  - Foto de perfil: conectar selector (`expo-image-picker`) y guardado en SQLite/Supabase (`ajustes/perfil.tsx`).
+  - Exportación de datos: CSV en v1.0 (L); formatos Excel/PDF quedan agendados para etapas posteriores.
+- **Fase 6 / Nativo fuera de Expo Go (L):**
+  - Widget de registro rápido en pantalla de inicio (requiere build nativo fuera de Expo Go).

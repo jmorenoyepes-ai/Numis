@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useBudgetActions, useBudgets } from '@/features/smart/hooks';
+import { useBudgetActions, useBudgets, useSmartPrefs } from '@/features/smart/hooks';
 import { useCategories } from '@/features/transactions/hooks';
 import { useTheme } from '@/theme';
 import {
@@ -25,6 +25,7 @@ import {
   Text,
   friendlyErrorMessage,
   resolveCategoryPair,
+  usePrivacy,
 } from '@/ui';
 
 export default function BudgetsScreen() {
@@ -33,6 +34,8 @@ export default function BudgetsScreen() {
   const budgets = useBudgets();
   const { set, remove } = useBudgetActions();
   const { categories = [] } = useCategories('expense');
+  const { antThreshold, setAntThreshold } = useSmartPrefs();
+  const hidden = usePrivacy((s) => s.hidden);
 
   const [open, setOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
@@ -86,6 +89,19 @@ export default function BudgetsScreen() {
             />
           }
         />
+
+        <Card style={{ gap: spacing.xs }}>
+          <AmountField
+            label="Un gasto hormiga es menor a…"
+            value={antThreshold ?? 15000}
+            onChangeValue={(val) => {
+              if (val > 0) setAntThreshold(val);
+            }}
+          />
+          <Text variant="caption" color="inkMuted">
+            Los gastos por debajo de este valor se cuentan en tu resumen hormiga semanal.
+          </Text>
+        </Card>
 
         {budgets === undefined ? (
           <Card style={{ gap: spacing.sm }}>
@@ -147,11 +163,13 @@ export default function BudgetsScreen() {
                   </View>
                 </View>
 
-                <ProgressBar progress={item.percent / 100} color={barColor} />
+                <ProgressBar progress={hidden ? 0 : item.percent / 100} color={barColor} />
 
                 <View style={styles.rowBetween}>
                   <Text variant="caption" color="inkMuted" tabularNums>
-                    Llevas {formatCOP(item.spent)} de {formatCOP(item.budget.amount)}
+                    {hidden
+                      ? 'Llevas •••• de ••••'
+                      : `Llevas ${formatCOP(item.spent)} de ${formatCOP(item.budget.amount)}`}
                   </Text>
                   {exceeded || nearLimit ? (
                     <View style={[styles.row, { gap: 4 }]}>
