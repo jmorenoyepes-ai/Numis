@@ -73,6 +73,7 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
 
 ## Fase 8 · Extras e IA (S16+)
 - Registro por voz con parser de expresiones colombianas.
+  - **Hecho (L):** parser de voz `parseSpokenMovement` en `shared` y `voiceDraft`/`useVoiceDraft` en el celular (docs/15 › B3). **Falta (D):** botón de micrófono y pantalla de confirmación.
 - Servidor **MCP de Numis** y asistente con **RAG** (ver [15-ia-y-aprendizaje](15-ia-y-aprendizaje.md)).
 
 ## Ritual semanal

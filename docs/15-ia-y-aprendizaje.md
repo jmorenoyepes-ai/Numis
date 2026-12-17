@@ -74,6 +74,14 @@ Primero, una aclaración importante:
 ### B3 · Registro por voz (HU-80)
 La voz se convierte a texto en el dispositivo y luego un **parser propio** (sin IA, funciona offline) entiende "gasté 5 mil en empanadas", "20 lucas de mercado" o "una luca de chicle". Es un buen ejercicio de pruebas unitarias. Más adelante se puede comparar contra un modelo de lenguaje para aprender la diferencia.
 
+**Implementado (L):** `parseSpokenMovement()` en `packages/shared/src/voice/parseSpoken.ts`, con 25 pruebas.
+- **Montos:** cifras (`5.000`, `$12.500`, `1.250.000`, `2,5 millones`, `20k`), números en palabras ("treinta y cinco mil", "ciento veinte mil", "un millón doscientos mil") y jerga colombiana: *luca* y *barra* = mil, *palo* = millón, "media luca" = 500, "un palo y medio" = 1.500.000. "Una empanada" no es un monto: si no hay monto, queda vacío para escribirlo.
+- **Tipo:** es ingreso con verbos como "me pagaron", "recibí", "gané", "vendí" o "me consignaron", o si la categoría que coincide es de ingreso ("la quincena, un millón"). Si no, es gasto.
+- **Categoría:** primero por el nombre de las categorías del usuario ("40 mil del gimnasio" → *Gimnasio*) y luego por palabras comunes de las categorías sugeridas (empanada → Comida, bus → Transporte, chicle → Antojos…). Si nada coincide, el celular propone la última que usaste.
+- **Nota:** lo que queda sin verbos ni montos, con sus tildes ("Fotocopias clase cálculo").
+- **En el celular:** `voiceDraft()` y el hook `useVoiceDraft()` (`features/transactions`) devuelven el borrador para abrir la hoja de registro rápido. **Nunca guarda solo**: la persona confirma.
+- **De dónde sale el texto:** en Expo Go, del dictado del teclado (el micrófono de Gboard o del teclado de iPhone) en un campo de texto. En la APK se puede sumar un módulo de reconocimiento de voz nativo (`expo-speech-recognition`), protegido con un chequeo (regla 10). Falta (D): el botón de micrófono y la pantalla "Entendí: …".
+
 ---
 
 ## Ruta de aprendizaje sugerida

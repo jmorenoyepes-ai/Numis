@@ -13,7 +13,7 @@ import {
   type PocketRow,
   type RepoContext,
 } from '@/repos';
-import { homeSummary, movementsByDay, quickAddDefaults, removeMovement, saveQuickAdd, saveTransfer } from './service';
+import { homeSummary, movementsByDay, quickAddDefaults, removeMovement, saveQuickAdd, saveTransfer, voiceDraft } from './service';
 
 let ctx: RepoContext;
 let clock: Date;
@@ -204,5 +204,33 @@ describe('pockets and transfers (HU-14, HU-16)', () => {
     expect(home.recent.map((t) => t.amount)).toEqual([7_000, 6_000, 5_000, 4_000, 3_000]);
     expect(home.total).toBe(50_000 - 28_000);
     expect(home.month).toEqual({ income: 0, expense: 28_000, net: -28_000 });
+  });
+});
+
+describe('registro por voz (HU-80, RF-FAST-06)', () => {
+  it('propone monto, categoría del usuario, bolsillo y nota, sin guardar nada', () => {
+    const draft = voiceDraft(ctx, 'Gasté 5 mil en empanadas');
+    expect(draft).toEqual({
+      type: 'expense',
+      amount: 5_000,
+      categoryId: cat('Comida').id,
+      pocketId: efectivo.id,
+      note: 'Empanadas',
+      heard: 'Gasté 5 mil en empanadas',
+    });
+    expect(transactionsRepo.list(ctx)).toHaveLength(0);
+  });
+
+  it('ingresos con categorías de ingreso del onboarding', () => {
+    expect(voiceDraft(ctx, 'me pagaron un palo de la quincena')).toMatchObject({
+      type: 'income',
+      amount: 1_000_000,
+      categoryId: cat('Salario').id,
+    });
+  });
+
+  it('sin categoría reconocida usa la última que usaste', () => {
+    spend(3_000, 'Transporte');
+    expect(voiceDraft(ctx, 'gasté 4 mil').categoryId).toBe(cat('Transporte').id);
   });
 });
