@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-import { BorderBeamOverlay } from '@/components/web/MotionPrimitives';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 
 export default function WebRegisterPage() {
@@ -38,7 +37,7 @@ export default function WebRegisterPage() {
 
   return (
     <div
-      className="terracota-backdrop dot-grid-bg"
+      className="terracota-backdrop"
       style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
     >
       <div style={{ padding: '16px 24px 0', position: 'relative', zIndex: 20 }}>
@@ -68,19 +67,18 @@ export default function WebRegisterPage() {
           zIndex: 1,
         }}
       >
-        <div
-          className="card anim-scale-in"
-          style={{
-            position: 'relative',
-            width: '100%',
-            maxWidth: 440,
-            padding: 32,
-            boxShadow: 'var(--shadow-hero)',
-            display: 'grid',
-            gap: 18,
-          }}
-        >
-          <BorderBeamOverlay />
+          <div
+            className="card anim-scale-in"
+            style={{
+              position: 'relative',
+              width: '100%',
+              maxWidth: 440,
+              padding: 32,
+              boxShadow: 'var(--shadow-hero)',
+              display: 'grid',
+              gap: 18,
+            }}
+          >
 
           <div style={{ display: 'grid', gap: 6 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

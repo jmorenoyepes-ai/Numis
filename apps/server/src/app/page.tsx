@@ -5,11 +5,8 @@ import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 
 import {
-  BorderBeamOverlay,
-  Magnet,
   NumberTicker,
   Reveal,
-  ScrollProgressBar,
   SpotlightCard,
 } from '@/components/web/MotionPrimitives';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
@@ -43,7 +40,6 @@ export default function LandingPage() {
     { id: 2, category: 'Transporte', amount: 3200, roundup: 800, time: '08:42' },
   ]);
 
-  // Hormiga & Roundup Calculator state
   const [weeklySmallCount, setWeeklySmallCount] = useState(6);
   const [avgSmallCost, setAvgSmallCost] = useState(8500);
 
@@ -103,10 +99,8 @@ export default function LandingPage() {
     yearlyHormiga > 0 ? Math.min(100, Math.round((yearlyRoundupSaved / yearlyHormiga) * 100)) : 0;
 
   return (
-    <div className="terracota-backdrop dot-grid-bg" style={{ paddingBottom: 88 }}>
-      <ScrollProgressBar />
-
-      {/* Clean Top Bar */}
+    <div className="terracota-backdrop" style={{ paddingBottom: 88 }}>
+      {/* Apple Liquid Glass Top Navigation */}
       <div style={{ padding: '16px 24px 0', position: 'relative', zIndex: 20 }}>
         <header className="nav-sticky anim-fade-up">
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -122,20 +116,18 @@ export default function LandingPage() {
               Calculadora
             </a>
             <ThemeToggle />
-            <Link href="/login" className="btn btn-ghost">
+            <Link href="/login" className="btn btn-secondary">
               Entrar
             </Link>
-            <Magnet strength={0.2}>
-              <Link href="/registro" className="btn btn-primary btn-shimmer">
-                Crear cuenta
-              </Link>
-            </Magnet>
+            <Link href="/registro" className="btn btn-primary">
+              Crear cuenta
+            </Link>
           </nav>
         </header>
       </div>
 
-      <main className="container" style={{ paddingTop: 38, position: 'relative', zIndex: 1 }}>
-        {/* Hero: Live Ledger Tape + Interactive iPhone Keypad */}
+      <main className="container" style={{ paddingTop: 42, position: 'relative', zIndex: 1 }}>
+        {/* Hero: Live Ledger Tape + Tactile iPhone Simulator */}
         <section className="hero-grid" style={{ alignItems: 'start' }}>
           <div style={{ display: 'grid', gap: 20, paddingTop: 8 }}>
             <span
@@ -163,7 +155,7 @@ export default function LandingPage() {
               }}
             >
               No es otro Excel bonito.{' '}
-              <span className="text-gradient-shimmer">Es tu libreta de bolsillo.</span>
+              <span style={{ color: 'var(--primary)' }}>Es tu libreta de bolsillo.</span>
             </h1>
 
             <p
@@ -181,17 +173,17 @@ export default function LandingPage() {
               del día con redondeo automático y modo bolsillo:
             </p>
 
-            {/* Live Perforated Ledger Tape */}
+            {/* Live Liquid Glass Ledger Tape */}
             <div
               className="ledger-tape anim-fade-up"
-              style={{ ['--delay' as string]: '220ms', padding: '18px 20px 24px', display: 'grid', gap: 12 }}
+              style={{ ['--delay' as string]: '220ms', padding: '18px 20px 22px', display: 'grid', gap: 12 }}
             >
               <div
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  borderBottom: '1px dashed var(--border)',
+                  borderBottom: '1px solid var(--border)',
                   paddingBottom: 10,
                   flexWrap: 'wrap',
                   gap: 10,
@@ -269,15 +261,13 @@ export default function LandingPage() {
               className="anim-fade-up"
               style={{ ['--delay' as string]: '280ms', display: 'flex', gap: 12, flexWrap: 'wrap' }}
             >
-              <Magnet>
-                <Link
-                  href="/registro"
-                  className="btn btn-primary btn-shimmer"
-                  style={{ padding: '14px 24px', fontSize: 15 }}
-                >
-                  Crear cuenta gratis →
-                </Link>
-              </Magnet>
+              <Link
+                href="/registro"
+                className="btn btn-primary"
+                style={{ padding: '14px 24px', fontSize: 15 }}
+              >
+                Crear cuenta gratis →
+              </Link>
               <Link
                 href="/login"
                 className="btn btn-secondary"
@@ -288,7 +278,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Interactive Tactile iPhone Simulator */}
+          {/* Interactive Tactile iPhone Simulator with Liquid Glass buttons */}
           <div
             className="anim-scale-in"
             style={{ ['--delay' as string]: '140ms', maxWidth: 365, width: '100%', justifySelf: 'center' }}
@@ -311,12 +301,9 @@ export default function LandingPage() {
                   <button
                     type="button"
                     onClick={() => setPocketMode((v) => !v)}
-                    className="pill"
+                    className={pocketMode ? 'btn btn-primary' : 'btn btn-secondary'}
                     style={{
-                      border: '1px solid var(--border)',
-                      background: pocketMode ? 'var(--primary)' : 'var(--surface-2)',
-                      color: pocketMode ? 'var(--on-primary)' : 'var(--ink)',
-                      cursor: 'pointer',
+                      padding: '6px 12px',
                       fontSize: 11,
                     }}
                   >
@@ -326,7 +313,8 @@ export default function LandingPage() {
 
                 <div
                   style={{
-                    background: 'var(--surface)',
+                    background: 'var(--glass-strong)',
+                    backdropFilter: 'blur(18px)',
                     border: '1px solid var(--border)',
                     borderRadius: 18,
                     padding: '12px 14px',
@@ -370,13 +358,8 @@ export default function LandingPage() {
                           setSelectedCat(cat.label);
                           setDigits(String(cat.defaultAmount));
                         }}
-                        className="pill"
-                        style={{
-                          cursor: 'pointer',
-                          border: '1px solid var(--border)',
-                          background: active ? 'var(--primary-soft)' : 'var(--surface)',
-                          color: active ? 'var(--primary)' : 'var(--ink-muted)',
-                        }}
+                        className={active ? 'btn btn-primary' : 'btn btn-secondary'}
+                        style={{ padding: '6px 12px', fontSize: 12 }}
                       >
                         {cat.label}
                       </button>
@@ -401,8 +384,8 @@ export default function LandingPage() {
                   type="button"
                   onClick={handleRecordOnPhone}
                   disabled={typedAmount <= 0}
-                  className="btn btn-primary btn-shimmer"
-                  style={{ width: '100%', padding: '12px 16px' }}
+                  className="btn btn-primary"
+                  style={{ width: '100%', padding: '13px 16px' }}
                 >
                   Anotar en la cinta →
                 </button>
@@ -411,11 +394,10 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Interactive Hormiga & Roundup Calculator */}
+        {/* Interactive Hormiga & Roundup Calculator (Apple Scroll-Scale Reveal) */}
         <section id="calculadora" style={{ marginTop: 68 }}>
           <Reveal>
-            <SpotlightCard style={{ padding: 28, position: 'relative' }}>
-              <BorderBeamOverlay />
+            <SpotlightCard style={{ padding: 28 }}>
               <div className="charts-2" style={{ alignItems: 'center' }}>
                 <div style={{ display: 'grid', gap: 16 }}>
                   <div>
@@ -475,7 +457,7 @@ export default function LandingPage() {
                         type="button"
                         onClick={() => setRoundupStep(step)}
                         className={roundupStep === step ? 'btn btn-primary' : 'btn btn-secondary'}
-                        style={{ padding: '7px 12px', fontSize: 13 }}
+                        style={{ padding: '7px 14px', fontSize: 13 }}
                       >
                         {formatCOP(step)}
                       </button>
@@ -483,12 +465,12 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                {/* Live Impact Results + Animated Comparison Bar */}
+                {/* Live Impact Results */}
                 <div style={{ display: 'grid', gap: 14 }}>
                   <div
                     style={{
                       background: 'var(--surface-2)',
-                      borderRadius: 18,
+                      borderRadius: 20,
                       padding: 18,
                       border: '1px solid var(--border)',
                     }}
@@ -507,7 +489,7 @@ export default function LandingPage() {
                   <div
                     style={{
                       background: 'var(--income-soft)',
-                      borderRadius: 18,
+                      borderRadius: 20,
                       padding: 18,
                       border: '1px solid var(--border)',
                       display: 'grid',
@@ -530,7 +512,7 @@ export default function LandingPage() {
                           height: '100%',
                           borderRadius: 999,
                           background: 'var(--income)',
-                          transition: 'width 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+                          transition: 'width 320ms cubic-bezier(0.32, 0.72, 0, 1)',
                         }}
                       />
                     </div>

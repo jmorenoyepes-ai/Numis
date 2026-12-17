@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-import { BorderBeamOverlay, SpotlightCard } from '@/components/web/MotionPrimitives';
+import { SpotlightCard } from '@/components/web/MotionPrimitives';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 
 export default function WebLoginPage() {
@@ -25,7 +25,7 @@ export default function WebLoginPage() {
 
   return (
     <div
-      className="terracota-backdrop dot-grid-bg"
+      className="terracota-backdrop"
       style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
     >
       <div style={{ padding: '16px 24px 0', position: 'relative', zIndex: 20 }}>
@@ -118,7 +118,6 @@ export default function WebLoginPage() {
               gap: 20,
             }}
           >
-            <BorderBeamOverlay />
 
             <div style={{ display: 'grid', gap: 6 }}>
               <h2 className="font-display" style={{ margin: 0, fontSize: 28, letterSpacing: '-0.02em' }}>

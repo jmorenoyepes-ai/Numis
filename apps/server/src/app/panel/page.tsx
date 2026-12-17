@@ -195,12 +195,12 @@ export default function WebPanelPage() {
     hoveredSliceIdx !== null ? report.byCategory[hoveredSliceIdx] : undefined;
 
   return (
-    <div className="terracota-backdrop dot-grid-bg" style={{ paddingBottom: 112 }}>
-      {/* Clean minimal header matching mobile (Logo + Greeting on left, Theme + Avatar on right) */}
+    <div className="terracota-backdrop" style={{ paddingBottom: 64 }}>
+      {/* Apple macOS / iPadOS Liquid Glass Top Navigation (Web-native, no bottom phone bar) */}
       <div style={{ padding: '16px 24px 0', position: 'relative', zIndex: 20 }}>
         <header
           className="nav-sticky anim-fade-up"
-          style={{ maxWidth: 860, padding: '10px 16px' }}
+          style={{ maxWidth: 980, padding: '8px 12px 8px 16px', flexWrap: 'wrap' }}
         >
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <NumisLogoMark size={34} />
@@ -210,20 +210,53 @@ export default function WebPanelPage() {
             </div>
           </Link>
 
+          <nav
+            aria-label="Navegación principal"
+            style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}
+          >
+            {(
+              [
+                ['home', 'Inicio'],
+                ['movements', 'Movimientos'],
+                ['reports', 'Reportes'],
+                ['goals', 'Metas'],
+              ] as const
+            ).map(([key, label]) => {
+              const active = tab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  className={active ? 'btn btn-primary' : 'btn btn-ghost'}
+                  style={{ padding: '9px 14px', fontSize: 13 }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => setQuickOpen(true)}
+              className="btn btn-secondary"
+              style={{ padding: '9px 14px', fontSize: 13 }}
+            >
+              + Anotar
+            </button>
             <ThemeToggle />
             <button
               type="button"
               onClick={() => setTab(tab === 'settings' ? 'home' : 'settings')}
               aria-label="Abrir ajustes"
-              className="btn btn-secondary"
+              className={tab === 'settings' ? 'btn btn-primary' : 'btn btn-secondary'}
               style={{
-                width: 40,
-                height: 40,
+                width: 38,
+                height: 38,
                 padding: 0,
-                borderRadius: 20,
-                background: tab === 'settings' ? 'var(--primary)' : 'var(--primary-soft)',
-                color: tab === 'settings' ? 'var(--on-primary)' : 'var(--primary)',
+                borderRadius: 19,
                 fontWeight: 700,
               }}
             >
@@ -828,107 +861,6 @@ export default function WebPanelPage() {
           </div>
         ) : null}
       </main>
-
-      {/* Bottom Floating Glass Tab Bar — exact 5-slot layout as Mobile GlassTabBar */}
-      <div
-        style={{
-          position: 'fixed',
-          bottom: 16,
-          left: 0,
-          right: 0,
-          zIndex: 40,
-          display: 'flex',
-          justifyContent: 'center',
-          padding: '0 16px',
-          pointerEvents: 'none',
-        }}
-      >
-        <nav
-          aria-label="Navegación principal"
-          style={{
-            pointerEvents: 'auto',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '8px 10px',
-            borderRadius: 28,
-            background: 'var(--glass)',
-            backdropFilter: 'blur(18px)',
-            WebkitBackdropFilter: 'blur(18px)',
-            border: '1px solid var(--border)',
-            boxShadow: 'var(--shadow-hero)',
-          }}
-        >
-          {(
-            [
-              ['home', 'Inicio'],
-              ['movements', 'Movimientos'],
-            ] as const
-          ).map(([key, label]) => {
-            const active = tab === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTab(key)}
-                className="btn"
-                style={{
-                  padding: '9px 14px',
-                  borderRadius: 20,
-                  background: active ? 'var(--primary-soft)' : 'transparent',
-                  color: active ? 'var(--primary)' : 'var(--ink-muted)',
-                  fontSize: 13,
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={() => setQuickOpen(true)}
-            aria-label="Anotar movimiento"
-            className="btn btn-primary"
-            style={{
-              width: 46,
-              height: 46,
-              padding: 0,
-              borderRadius: 23,
-              fontSize: 22,
-              lineHeight: 1,
-            }}
-          >
-            +
-          </button>
-
-          {(
-            [
-              ['reports', 'Reportes'],
-              ['goals', 'Metas'],
-            ] as const
-          ).map(([key, label]) => {
-            const active = tab === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTab(key)}
-                className="btn"
-                style={{
-                  padding: '9px 14px',
-                  borderRadius: 20,
-                  background: active ? 'var(--primary-soft)' : 'transparent',
-                  color: active ? 'var(--primary)' : 'var(--ink-muted)',
-                  fontSize: 13,
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
 
       {/* Quick-Add Modal (+) with real Numis Numeric Keypad */}
       {quickOpen ? (

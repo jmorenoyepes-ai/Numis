@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import React, { useState } from 'react';
 
-import { BorderBeamOverlay } from '@/components/web/MotionPrimitives';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 
 export default function WebRecoverPage() {
@@ -23,7 +22,7 @@ export default function WebRecoverPage() {
 
   return (
     <div
-      className="terracota-backdrop dot-grid-bg"
+      className="terracota-backdrop"
       style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
     >
       <div style={{ padding: '16px 24px 0', position: 'relative', zIndex: 20 }}>
@@ -65,7 +64,6 @@ export default function WebRecoverPage() {
             gap: 18,
           }}
         >
-          <BorderBeamOverlay />
           <h1 className="font-display" style={{ margin: 0, fontSize: 26 }}>
             Recuperar contraseña
           </h1>
