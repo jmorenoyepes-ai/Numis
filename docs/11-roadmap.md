@@ -66,6 +66,9 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
 
 ## Fase 7 · Web (S13–S15)
 - Endpoints REST para la web, login, panel de reportes (reutiliza `shared/calc`), gestión y exportar. Diseño web con la skill `design-taste-frontend`.
+  - **Hecho (D):** landing, login y panel con datos de ejemplo (#47).
+  - **Hecho (L):** sesión web con cookies httpOnly, `GET /web/data` y `POST /web/changes` (docs/07); el login y el panel usan los datos reales; sin sesión se ve la demo.
+  - **Falta:** gestionar categorías, bolsillos y metas desde la web (HU-72; la API ya lo permite, falta la pantalla de D).
 
 ## Fase 8 · Extras e IA (S16+)
 - Registro por voz con parser de expresiones colombianas.

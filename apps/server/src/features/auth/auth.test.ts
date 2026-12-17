@@ -56,6 +56,7 @@ function fakeBackend() {
       };
     },
     sendPasswordRecovery: vi.fn(async () => undefined),
+    refreshSession: async () => null,
     deleteAccount: vi.fn(async (id: string) => {
       users.delete(id);
       profiles.delete(id);

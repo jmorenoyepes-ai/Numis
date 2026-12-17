@@ -9,31 +9,24 @@ import {
   pocketBalances,
   savedByGoal,
   type Period,
-  type Transaction,
 } from '@numis/shared';
 import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 
-import {
-  DEMO_CATEGORIES,
-  DEMO_GOALS,
-  DEMO_POCKETS,
-  DEMO_TRANSACTIONS,
-  DEMO_USER_ID,
-} from '@/components/web/demoData';
+import { useNumisData } from '@/components/web/useNumisData';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 
 type SectionTab = 'overview' | 'movements' | 'goals' | 'categories';
 
-const REF_NOW = new Date('2026-12-17T12:00:00.000Z');
-
 export default function WebPanelPage() {
+  // Real data with a web session (HU-70), the demo without one.
+  const data = useNumisData();
+  const { pockets, categories, goals, transactions, now: REF_NOW } = data;
   const [section, setSection] = useState<SectionTab>('overview');
   const [period, setPeriod] = useState<Period>('week');
   const [pocketFilter, setPocketFilter] = useState<string | undefined>(undefined);
   const [hidden, setHidden] = useState(false);
 
-  const [transactions, setTransactions] = useState<Transaction[]>(DEMO_TRANSACTIONS);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income'>('all');
 
@@ -41,29 +34,29 @@ export default function WebPanelPage() {
   const [newAmount, setNewAmount] = useState('');
   const [newNote, setNewNote] = useState('');
   const [newKind, setNewKind] = useState<'expense' | 'income'>('expense');
-  const [newCategoryId, setNewCategoryId] = useState(DEMO_CATEGORIES[0].id);
-  const [newPocketId, setNewPocketId] = useState(DEMO_POCKETS[0].id);
+  const [newCategoryId, setNewCategoryId] = useState('');
+  const [newPocketId, setNewPocketId] = useState('');
 
-  const catById = useMemo(() => new Map(DEMO_CATEGORIES.map((c) => [c.id, c])), []);
-  const pocketById = useMemo(() => new Map(DEMO_POCKETS.map((p) => [p.id, p])), []);
-  const goalById = useMemo(() => new Map(DEMO_GOALS.map((g) => [g.id, g])), []);
+  const catById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const pocketById = useMemo(() => new Map(pockets.map((p) => [p.id, p])), [pockets]);
+  const goalById = useMemo(() => new Map(goals.map((g) => [g.id, g])), [goals]);
 
   const balances = useMemo(
     () =>
       pocketBalances(
-        DEMO_POCKETS.map((p) => ({ ...p, include_in_total: true })),
+        pockets.map((p) => ({ ...p, include_in_total: true })),
         transactions,
       ),
-    [transactions],
+    [pockets, transactions],
   );
 
   const totalBalance = useMemo(() => {
     let sum = 0;
-    for (const p of DEMO_POCKETS) {
+    for (const p of pockets) {
       sum += balances.get(p.id) ?? 0;
     }
     return sum;
-  }, [balances]);
+  }, [pockets, balances]);
 
   const report = useMemo(
     () =>
@@ -73,7 +66,7 @@ export default function WebPanelPage() {
         today: REF_NOW,
         pocketId: pocketFilter,
       }),
-    [transactions, period, pocketFilter],
+    [transactions, period, pocketFilter, REF_NOW],
   );
 
   const savedMap = useMemo(() => savedByGoal(transactions), [transactions]);
@@ -121,30 +114,27 @@ export default function WebPanelPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleAddDemoMovement = (e: React.FormEvent) => {
+  // Categories of the kind chosen in the quick form; first ones selected until the user picks.
+  const formCategories = categories.filter((c) => c.kind === newKind && c.archived_at === null);
+  const formCategoryId = formCategories.some((c) => c.id === newCategoryId)
+    ? newCategoryId
+    : (formCategories[0]?.id ?? '');
+  const formPocketId = pockets.some((p) => p.id === newPocketId)
+    ? newPocketId
+    : (pockets[0]?.id ?? '');
+
+  const handleAddDemoMovement = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = Number(newAmount.replaceAll(/\D/g, ''));
-    if (!parsed || parsed <= 0) return;
-    const nowIso = new Date().toISOString();
-    const created: Transaction = {
-      id: `demo-${Date.now()}`,
-      user_id: DEMO_USER_ID,
+    if (!parsed || parsed <= 0 || !formPocketId) return;
+    const saved = await data.addMovement({
       type: newKind,
       amount: parsed,
-      pocket_id: newPocketId,
-      category_id: newCategoryId,
-      to_pocket_id: null,
-      goal_id: null,
+      pocketId: formPocketId,
+      categoryId: formCategoryId || null,
       note: newNote.trim() || null,
-      source: 'manual',
-      recurring_rule_id: null,
-      occurred_at: REF_NOW.toISOString(),
-      created_at: nowIso,
-      updated_at: nowIso,
-      deleted_at: null,
-      server_version: 1,
-    };
-    setTransactions((prev) => [created, ...prev]);
+    });
+    if (!saved) return;
     setNewAmount('');
     setNewNote('');
   };
@@ -160,7 +150,9 @@ export default function WebPanelPage() {
             <div>
               <div style={{ fontWeight: 700, fontSize: 15 }}>Numis Web</div>
               <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                Panel de control · Fase 7
+                {data.mode === 'live' && data.profile
+                  ? `@${data.profile.username}`
+                  : 'Panel de control'}
               </div>
             </div>
           </Link>
@@ -178,8 +170,53 @@ export default function WebPanelPage() {
             <button type="button" onClick={handleExportCsv} className="btn btn-primary">
               Exportar CSV
             </button>
+            {data.mode === 'live' ? (
+              <button
+                type="button"
+                onClick={() => void data.signOut()}
+                className="btn btn-secondary"
+              >
+                Cerrar sesión
+              </button>
+            ) : null}
           </div>
         </header>
+        {data.mode === 'demo' ? (
+          <div
+            className="card"
+            role="status"
+            style={{
+              marginTop: 12,
+              padding: '12px 16px',
+              fontSize: 13,
+              display: 'flex',
+              gap: 12,
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span>Estás viendo datos de ejemplo. Lo que agregues aquí no se guarda.</span>
+            <Link href="/login" className="btn btn-primary" style={{ padding: '8px 14px' }}>
+              Entrar con mi cuenta
+            </Link>
+          </div>
+        ) : null}
+        {data.error ? (
+          <div
+            className="card"
+            role="alert"
+            style={{
+              marginTop: 12,
+              padding: '12px 16px',
+              fontSize: 13,
+              color: 'var(--danger)',
+              fontWeight: 600,
+            }}
+          >
+            {data.error}
+          </div>
+        ) : null}
       </div>
 
       <main className="container" style={{ paddingTop: 28 }}>
@@ -506,10 +543,10 @@ export default function WebPanelPage() {
                     />
                     <select
                       className="input"
-                      value={newCategoryId}
+                      value={formCategoryId}
                       onChange={(e) => setNewCategoryId(e.target.value)}
                     >
-                      {DEMO_CATEGORIES.map((c) => (
+                      {formCategories.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
                         </option>
@@ -517,10 +554,10 @@ export default function WebPanelPage() {
                     </select>
                     <select
                       className="input"
-                      value={newPocketId}
+                      value={formPocketId}
                       onChange={(e) => setNewPocketId(e.target.value)}
                     >
-                      {DEMO_POCKETS.map((p) => (
+                      {pockets.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
                         </option>
@@ -620,7 +657,7 @@ export default function WebPanelPage() {
                     Metas de ahorro
                   </h2>
                   <div style={{ display: 'grid', gap: 12 }}>
-                    {DEMO_GOALS.map((goal) => {
+                    {goals.map((goal) => {
                       const saved = savedMap.get(goal.id) ?? 0;
                       const status = goalStatus(
                         {
@@ -695,7 +732,7 @@ export default function WebPanelPage() {
                     Bolsillos
                   </h2>
                   <div className="stats-3">
-                    {DEMO_POCKETS.map((p) => {
+                    {pockets.map((p) => {
                       const bal = balances.get(p.id) ?? 0;
                       const active = pocketFilter === p.id;
                       return (
@@ -742,7 +779,7 @@ export default function WebPanelPage() {
                     gap: 12,
                   }}
                 >
-                  {DEMO_CATEGORIES.map((c) => (
+                  {categories.map((c) => (
                     <div
                       key={c.id}
                       style={{
