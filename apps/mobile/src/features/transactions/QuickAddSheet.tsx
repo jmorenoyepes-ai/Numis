@@ -56,7 +56,7 @@ export function QuickAddSheet({
   const { colors, isDark, radii, spacing, typography } = useTheme();
   const [kind, setKind] = useState<MovementKind>(initialType);
   const { ready, pockets = [], categories = [], topCategories = [], last, save } = useQuickAdd(kind);
-  const { favorites = [], register: registerFavorite } = useFavorites();
+  const { favorites = [], register: registerFavorite } = useFavorites(kind);
 
   const [digits, setDigits] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
@@ -319,7 +319,7 @@ export function QuickAddSheet({
                     if (Platform.OS !== 'web') {
                       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                     }
-                    onSaved(res.id, res.message, null);
+                    onSaved(res.id, res.message, res.roundup);
                   }}
                 />
               ))}

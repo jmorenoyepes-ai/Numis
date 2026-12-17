@@ -42,6 +42,9 @@ export const SUGGESTED_CATEGORIES: readonly SuggestedCategory[] = [
   suggest('otros-ingresos', 'income', 'Otros ingresos', 'DotsThreeCircle', 'musgo'),
 ];
 
+/** Created at the end of onboarding even if the user unchecked them (HU-04). */
+export const ALWAYS_CREATED = ['otros-gastos', 'otros-ingresos'] as const;
+
 export const DEFAULT_POCKET = { name: 'Efectivo', kind: 'cash', icon: 'Money', color: color('ocre') } as const;
 
 export interface SetupInput {
@@ -72,6 +75,13 @@ export const setupRepo = {
 
     for (const { kind, name, icon, color: c } of categories) {
       if (!categoriesRepo.nameTaken(ctx, kind, name)) categoriesRepo.create(ctx, { kind, name, icon, color: c });
+    }
+    // "Otros" always exists, chosen or not, for what fits nowhere else. It can be renamed.
+    for (const key of ALWAYS_CREATED) {
+      const other = SUGGESTED_CATEGORIES.find((s) => s.key === key);
+      if (other && !categoriesRepo.nameTaken(ctx, other.kind, other.name)) {
+        categoriesRepo.create(ctx, { kind: other.kind, name: other.name, icon: other.icon, color: other.color });
+      }
     }
     deviceSettingsRepo.setNeedsOnboarding(ctx.db, false);
     return { pocket };

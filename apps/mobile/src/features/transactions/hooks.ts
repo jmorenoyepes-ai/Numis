@@ -58,7 +58,9 @@ export function useQuickAdd(type: MovementKind) {
         });
         if (after.budgetNotice) notifyNow(after.budgetNotice);
         if (after.roundupSent) roundupLinks.link(transaction.id, after.roundupSent.id);
-        return { id: transaction.id, message, roundup: after.roundup };
+        // Mode auto: say it in the same toast ("Listo: −$ 3.200 en Transporte · $ 800 a Viaje").
+        const text = after.roundupSentText ? `${message} · ${after.roundupSentText}` : message;
+        return { id: transaction.id, message: text, roundup: after.roundup };
       },
       /** Also undoes the automatic round-up of that expense. */
       undo: (id: string) => {
@@ -121,6 +123,12 @@ export function usePockets({ includeArchived = false } = {}) {
       create: (input: NewPocket) => write((ctx) => pocketsRepo.create(ctx, input)),
       update: (id: string, patch: Partial<NewPocket>) => write((ctx) => pocketsRepo.update(ctx, id, patch)),
       archive: (id: string, archived = true) => write((ctx) => pocketsRepo.archive(ctx, id, archived)),
+      /**
+       * Deletes a pocket that was never used (RF-POCKET-08). Ask `canDelete` first: when it is
+       * false offer "Archivar" instead (remove would throw POCKET_HAS_MOVEMENTS).
+       */
+      remove: (id: string) => write((ctx) => pocketsRepo.remove(ctx, id)),
+      canDelete: (id: string) => (ctx ? !pocketsRepo.inUse(ctx, id) : false),
       /** Moves money between pockets; it is not income nor expense. Returns the toast text. */
       transfer: (input: { fromPocketId: string; toPocketId: string; amount: number; note?: string | null }) => {
         const { transaction, message } = write((ctx) => saveTransfer(ctx, input));

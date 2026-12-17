@@ -55,8 +55,11 @@ export interface PocketModeOptions {
   /** The 6 chips, most used first. */
   topCategoryIds: string[];
   pockets: Named[];
-  /** Usable favorites, by name only. */
-  favorites: { id: string; label: string; type: MovementKind }[];
+  /**
+   * Usable favorites of this kind, with their fixed price: it is what the user set for the
+   * shortcut, not a balance, so it may show while locked (docs/08).
+   */
+  favorites: { id: string; label: string; type: MovementKind; amount: number }[];
   last: { categoryId: string | null; pocketId: string | null };
 }
 
@@ -69,8 +72,8 @@ export function pocketModeOptions(ctx: RepoContext, type: MovementKind): PocketM
     topCategoryIds: d.topCategories.map((c) => c.id),
     pockets: d.pockets.map(named),
     favorites: favoritesList(ctx)
-      .filter((f) => f.usable)
-      .map((f) => ({ id: f.id, label: f.label, type: f.type })),
+      .filter((f) => f.usable && f.type === type)
+      .map((f) => ({ id: f.id, label: f.label, type: f.type, amount: f.amount })),
     last: d.last,
   };
 }

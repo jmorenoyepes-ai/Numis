@@ -55,7 +55,8 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
 - Recurrentes con ids deterministas (L) · presupuestos y avisos (L + D) · hormiga (L + D) · disponible hoy (L + D) · redondeo (D + L).
 
 ## Fase 6 · Entrega v1.0 (S12)
-- SQLCipher en el APK, exportar CSV, eliminar cuenta, cambiar contraseña, política de privacidad.
+- **Antes de empezar:** cerrar los ajustes de la prueba en el celular ([17-revision-prueba-celular](17-revision-prueba-celular.md)). L: foto de perfil (RF-SET-02) y widget Android (RF-FAST-03) en una APK de desarrollo nueva. D: teclado propio en todos los montos, fondos opacos, desplazamiento, títulos, selector de fechas, ojito global y el resto de su lista.
+- SQLCipher en el APK, exportar CSV (en el celular, sin internet, con la hoja de compartir del sistema), foto de perfil sincronizada entre celulares, eliminar cuenta, cambiar contraseña, política de privacidad.
 - Pasada de `break-ui` en todas las pantallas, pruebas E2E con Maestro, revisión de accesibilidad.
 - **APK firmada v1.0** publicada como *Release* en GitHub.
 

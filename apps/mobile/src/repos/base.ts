@@ -10,7 +10,14 @@ export interface RepoContext {
   now?: () => Date;
 }
 
-export type RepoErrorCode = 'NOT_FOUND' | 'DUPLICATE_NAME' | 'INVALID_REFERENCE' | 'NOT_ENOUGH_MONEY' | 'GOAL_HAS_MONEY';
+export type RepoErrorCode =
+  | 'NOT_FOUND'
+  | 'DUPLICATE_NAME'
+  | 'INVALID_REFERENCE'
+  | 'NOT_ENOUGH_MONEY'
+  | 'GOAL_HAS_MONEY'
+  | 'GOAL_EXCEEDED'
+  | 'POCKET_HAS_MOVEMENTS';
 
 /** Error a screen can turn into a friendly message (the code says which one). */
 export class RepoError extends Error {

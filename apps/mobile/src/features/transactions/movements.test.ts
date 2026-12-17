@@ -49,6 +49,15 @@ describe('onboarding (HU-05, HU-06, RF-POCKET-02)', () => {
     expect(setupRepo.needsSetup(fresh)).toBe(false);
   });
 
+  it('"Otros" and "Otros ingresos" always exist, even unchecked, and can be renamed', async () => {
+    const fresh: RepoContext = { db: await createTestDb(), userId: newId() };
+    setupRepo.finish(fresh, { categories: SUGGESTED_CATEGORIES.filter((c) => c.key === 'comida') });
+    expect(categoriesRepo.list(fresh, { kind: 'expense' }).map((c) => c.name)).toEqual(expect.arrayContaining(['Comida', 'Otros']));
+    expect(categoriesRepo.list(fresh, { kind: 'income' }).map((c) => c.name)).toEqual(['Otros ingresos']);
+    const otros = categoriesRepo.list(fresh, { kind: 'expense' }).find((c) => c.name === 'Otros');
+    expect(categoriesRepo.update(fresh, otros!.id, { name: 'Varios' }).name).toBe('Varios');
+  });
+
   it('running it again (app closed halfway) does not duplicate anything', () => {
     setupRepo.finish(ctx, { categories: SUGGESTED_CATEGORIES, cash: 80_000 });
     expect(pocketsRepo.list(ctx)).toHaveLength(1);

@@ -98,6 +98,8 @@ export default function AppTabsLayout() {
   return (
     <QuickAddProvider>
       <Tabs
+        // "Atrás" from a movement or goal detail returns to the tab it was opened from, not to Inicio.
+        backBehavior="history"
         screenOptions={{ headerShown: false }}
         tabBar={(props) => <GlassTabBar {...props} />}
       >

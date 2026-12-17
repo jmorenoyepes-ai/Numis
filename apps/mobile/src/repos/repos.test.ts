@@ -59,6 +59,20 @@ describe('every write marks the row for sync (docs/06 › Escribir localmente)',
     expect(raw).toEqual([{ deleted_at: '2026-12-15T15:00:00.000Z', sync_status: 'pending' }]);
   });
 
+  it('a pocket with balance, movements or recurring rules is archived, not deleted (RF-POCKET-08)', () => {
+    const p = nequi();
+    const bus = transporte();
+    transactionsRepo.create(ctx, { type: 'expense', amount: 3_200, pocket_id: p.id, category_id: bus.id });
+    expect(pocketsRepo.inUse(ctx, p.id)).toBe(true);
+    expect(() => pocketsRepo.remove(ctx, p.id)).toThrow('Archívalo para guardar tu historia');
+    const conSaldo = pocketsRepo.create(ctx, { name: 'Alcancía', kind: 'cash', icon: 'Money', color: '#B5562F', initial_balance: 5_000 });
+    expect(pocketsRepo.inUse(ctx, conSaldo.id)).toBe(true);
+    const vacio = pocketsRepo.create(ctx, { name: 'Daviplata', kind: 'digital_wallet', icon: 'Wallet', color: '#B5562F' });
+    expect(pocketsRepo.inUse(ctx, vacio.id)).toBe(false);
+    pocketsRepo.remove(ctx, vacio.id);
+    expect(pocketsRepo.get(ctx, vacio.id)).toBeUndefined();
+  });
+
   it('only sees the signed-in user rows', () => {
     nequi();
     const other = { ...ctx, userId: newId() };
