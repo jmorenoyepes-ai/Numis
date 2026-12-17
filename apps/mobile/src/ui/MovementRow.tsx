@@ -6,6 +6,7 @@ import { useTheme } from '@/theme';
 import { AmountText } from './AmountText';
 import { CategoryIcon, resolveCategoryPair } from './CategoryIcon';
 import { Text } from './Text';
+import { usePrivacy } from './usePrivacy';
 
 export interface MovementRowProps {
   title: string;
@@ -28,10 +29,12 @@ export function MovementRow({
   iconName = 'DotsThreeCircle',
   colorValue,
   pendingSync = false,
-  hiddenAmount = false,
+  hiddenAmount,
   onPress,
 }: MovementRowProps) {
   const { colors, isDark, spacing } = useTheme();
+  const globalHidden = usePrivacy((s) => s.hidden);
+  const isHidden = hiddenAmount ?? globalHidden;
   const pair = colorValue ? resolveCategoryPair(colorValue, isDark) : null;
   const amountType = type === 'income' || type === 'expense' ? type : 'neutral';
 
@@ -75,7 +78,7 @@ export function MovementRow({
         </View>
       </View>
 
-      {hiddenAmount ? (
+      {isHidden ? (
         <Text variant="label" tabularNums>
           ••••
         </Text>

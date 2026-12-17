@@ -11,7 +11,7 @@ import {
   Target,
   Wallet,
 } from 'phosphor-react-native';
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -36,6 +36,7 @@ import {
   Skeleton,
   TerracotaBackdrop,
   Text,
+  usePrivacy,
 } from '@/ui';
 
 function initialsOf(name: string | undefined) {
@@ -61,7 +62,8 @@ export default function HomeScreen() {
   const { categories: expenseCats = [] } = useCategories('expense');
   const { categories: incomeCats = [] } = useCategories('income');
   const { openQuickAdd } = useQuickAddModal();
-  const [hidden, setHidden] = useState(false);
+  const hidden = usePrivacy((s) => s.hidden);
+  const toggleHidden = usePrivacy((s) => s.toggle);
 
   const catById = new Map([...expenseCats, ...incomeCats].map((c) => [c.id, c]));
   const firstName = profile?.display_name?.split(' ')[0] ?? 'Numis';
@@ -135,7 +137,7 @@ export default function HomeScreen() {
               Disponible hoy
             </Text>
             <Pressable
-              onPress={() => setHidden((v) => !v)}
+              onPress={toggleHidden}
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel={hidden ? es.home.showAmounts : es.home.hideAmounts}

@@ -1,6 +1,6 @@
 import { formatCOP, type RecurringFrequency } from '@numis/shared';
 import { router } from 'expo-router';
-import { Check, Pause, Play, Plus, Repeat, Trash, X } from 'phosphor-react-native';
+import { Check, Pause, PencilSimple, Play, Plus, Repeat, Trash, X } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,10 +44,11 @@ export default function RecurringScreen() {
   const { colors, isDark, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const rules = useRecurring();
-  const { create, pause, resume, remove } = useRecurringActions();
+  const { create, update, pause, resume, remove } = useRecurringActions();
   const { items: pendingItems, confirm, dismiss } = usePendingConfirmations();
 
   const [open, setOpen] = useState(false);
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
   const [amount, setAmount] = useState(0);
@@ -67,21 +68,33 @@ export default function RecurringScreen() {
   const activeCategoryId = categoryId ?? categories[0]?.id ?? null;
   const activePocketId = pocketId ?? pockets[0]?.id ?? null;
 
-  const handleCreate = () => {
+  const handleCreateOrUpdate = () => {
     if (!title.trim() || amount <= 0 || !activeCategoryId || !activePocketId || !startDate) {
       return;
     }
     try {
-      create({
-        label: title.trim(),
-        type: kind,
-        amount,
-        category_id: activeCategoryId,
-        pocket_id: activePocketId,
-        frequency: cadence,
-        anchor_date: startDate,
-        auto_confirm: autoConfirm,
-      });
+      if (editingRuleId) {
+        update(editingRuleId, {
+          label: title.trim(),
+          amount,
+          category_id: activeCategoryId,
+          pocket_id: activePocketId,
+          frequency: cadence,
+          auto_confirm: autoConfirm,
+        });
+      } else {
+        create({
+          label: title.trim(),
+          type: kind,
+          amount,
+          category_id: activeCategoryId,
+          pocket_id: activePocketId,
+          frequency: cadence,
+          anchor_date: startDate,
+          auto_confirm: autoConfirm,
+        });
+      }
+      setEditingRuleId(null);
       setTitle('');
       setAmount(0);
       setCategoryId(null);
@@ -115,6 +128,11 @@ export default function RecurringScreen() {
               size="sm"
               variant="primary"
               onPress={() => {
+                setEditingRuleId(null);
+                setTitle('');
+                setAmount(0);
+                setCategoryId(null);
+                setPocketId(null);
                 setError(null);
                 setOpen(true);
               }}
@@ -179,9 +197,27 @@ export default function RecurringScreen() {
                 <View style={[styles.row, { gap: spacing.sm, flex: 1 }]}>
                   <Repeat size={18} weight="duotone" color={colors.primary} />
                   <View style={styles.flexOne}>
-                    <Text variant="heading" numberOfLines={1}>
-                      {item.label}
-                    </Text>
+                    <View style={[styles.row, { gap: spacing.xs }]}>
+                      <Text variant="heading" numberOfLines={1} style={styles.flexOne}>
+                        {item.label}
+                      </Text>
+                      <View
+                        style={{
+                          backgroundColor:
+                            item.type === 'income' ? colors.incomeSoft : colors.surface2,
+                          paddingHorizontal: 8,
+                          paddingVertical: 2,
+                          borderRadius: 999,
+                        }}
+                      >
+                        <Text
+                          variant="micro"
+                          color={item.type === 'income' ? 'income' : 'inkMuted'}
+                        >
+                          {item.type === 'income' ? 'Ingreso' : 'Gasto'}
+                        </Text>
+                      </View>
+                    </View>
                     <Text variant="caption" color="inkMuted">
                       {CADENCE_LABELS[item.frequency]} ·{' '}
                       {item.paused ? 'Pausado' : item.next ? `Próximo: ${item.next}` : 'Finalizado'}
@@ -196,6 +232,25 @@ export default function RecurringScreen() {
                   {item.auto_confirm ? 'Se anota automáticamente' : 'Te preguntamos antes'}
                 </Text>
                 <View style={[styles.row, { gap: spacing.sm }]}>
+                  <Pressable
+                    onPress={() => {
+                      setEditingRuleId(item.id);
+                      setKind(item.type);
+                      setTitle(item.label);
+                      setAmount(item.amount);
+                      setCadence(item.frequency);
+                      setAutoConfirm(item.auto_confirm);
+                      setCategoryId(item.category_id);
+                      setPocketId(item.pocket_id);
+                      setError(null);
+                      setOpen(true);
+                    }}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Editar ${item.label}`}
+                  >
+                    <PencilSimple size={16} color={colors.inkMuted} />
+                  </Pressable>
                   <Pressable
                     onPress={() => (item.paused ? resume(item.id) : pause(item.id))}
                     hitSlop={8}
@@ -223,10 +278,18 @@ export default function RecurringScreen() {
         )}
       </ScrollView>
 
-      <Sheet visible={open} onClose={() => setOpen(false)}>
+      <Sheet
+        visible={open}
+        onClose={() => {
+          setEditingRuleId(null);
+          setOpen(false);
+        }}
+      >
         <ScrollView showsVerticalScrollIndicator={false}>
           <View style={{ gap: spacing.md }}>
-            <Text variant="heading">Nuevo movimiento recurrente</Text>
+            <Text variant="heading">
+              {editingRuleId ? 'Editar movimiento recurrente' : 'Nuevo movimiento recurrente'}
+            </Text>
 
             <SegmentedControl<'expense' | 'income'>
               options={[
@@ -342,7 +405,7 @@ export default function RecurringScreen() {
               size="lg"
               variant="primary"
               disabled={!title.trim() || amount <= 0 || !activeCategoryId || !activePocketId}
-              onPress={handleCreate}
+              onPress={handleCreateOrUpdate}
             />
           </View>
         </ScrollView>

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -123,31 +123,44 @@ export function Sheet({ visible, onClose, title, children }: SheetProps) {
           />
         </Animated.View>
 
-        <GestureDetector gesture={panGesture}>
-          <Animated.View
-            style={[
-              styles.sheet,
-              {
-                backgroundColor: colors.glassSurface,
-                borderTopLeftRadius: radii.sheet,
-                borderTopRightRadius: radii.sheet,
-                borderColor: colors.glassBorder,
-                paddingHorizontal: spacing.screen,
-                paddingTop: spacing.md,
-                paddingBottom: Math.max(insets.bottom, spacing.xl),
-              },
-              sheetAnimatedStyle,
-            ]}
-          >
-            <View style={[styles.handle, { backgroundColor: colors.border }]} />
-            {title ? (
-              <Text variant="heading" style={{ marginBottom: spacing.md }}>
-                {title}
-              </Text>
-            ) : null}
-            {children}
-          </Animated.View>
-        </GestureDetector>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.root}
+          pointerEvents="box-none"
+        >
+          <GestureDetector gesture={panGesture}>
+            <Animated.View
+              style={[
+                styles.sheet,
+                {
+                  backgroundColor: colors.surface,
+                  borderTopLeftRadius: radii.sheet,
+                  borderTopRightRadius: radii.sheet,
+                  borderColor: colors.border,
+                  paddingHorizontal: spacing.screen,
+                  paddingTop: spacing.md,
+                  paddingBottom: Math.max(insets.bottom, spacing.xl),
+                },
+                sheetAnimatedStyle,
+              ]}
+            >
+              <View style={[styles.handle, { backgroundColor: colors.border }]} />
+              {title ? (
+                <Text variant="heading" numberOfLines={2} style={{ marginBottom: spacing.md }}>
+                  {title}
+                </Text>
+              ) : null}
+              <ScrollView
+                bounces={false}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                style={styles.scrollBody}
+              >
+                {children}
+              </ScrollView>
+            </Animated.View>
+          </GestureDetector>
+        </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -170,6 +183,10 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderLeftWidth: 1,
     borderRightWidth: 1,
+    maxHeight: '90%',
+  },
+  scrollBody: {
+    flexGrow: 0,
   },
   handle: {
     width: 40,

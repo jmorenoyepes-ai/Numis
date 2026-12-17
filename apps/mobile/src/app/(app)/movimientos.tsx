@@ -27,6 +27,7 @@ import {
   TerracotaBackdrop,
   Text,
   resolveCategoryPair,
+  usePrivacy,
 } from '@/ui';
 
 type TypeFilter = 'all' | 'expense' | 'income' | 'transfer';
@@ -112,6 +113,7 @@ export default function MovementsScreen() {
 
   const { remove } = useMovementActions();
   const { showUndoToast, openQuickAdd } = useQuickAddModal();
+  const hidden = usePrivacy((s) => s.hidden);
   const { pockets = [] } = usePockets();
   const { categories: expenseCats = [] } = useCategories('expense');
   const { categories: incomeCats = [] } = useCategories('income');
@@ -386,9 +388,11 @@ export default function MovementsScreen() {
                     color={net > 0 ? 'income' : 'inkMuted'}
                     tabularNums
                   >
-                    {net === 0
-                      ? formatCOP(0)
-                      : formatCOP(Math.abs(net), net > 0 ? 'plus' : 'minus')}
+                    {hidden
+                      ? '••••'
+                      : net === 0
+                        ? formatCOP(0)
+                        : formatCOP(Math.abs(net), net > 0 ? 'plus' : 'minus')}
                   </Text>
                 </View>
 

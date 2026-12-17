@@ -67,6 +67,9 @@ export default function OnboardingCategoriesStep() {
           <Text variant="body" color="inkMuted">
             {es.onboarding.categories.subtitle}
           </Text>
+          <Text variant="caption" color="primary">
+            Siempre tendrás &quot;Otros&quot; y &quot;Otros ingresos&quot;, para lo que no encaje.
+          </Text>
         </View>
 
         <Card style={{ gap: spacing.md }}>

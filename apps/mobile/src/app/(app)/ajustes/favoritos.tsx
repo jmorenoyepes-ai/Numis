@@ -22,6 +22,7 @@ import {
   TerracotaBackdrop,
   Text,
   TextField,
+  usePrivacy,
 } from '@/ui';
 
 export default function FavoritesSettingsScreen() {
@@ -29,6 +30,7 @@ export default function FavoritesSettingsScreen() {
   const insets = useSafeAreaInsets();
   const { favorites, create, reorder, remove } = useFavorites();
   const { categories = [] } = useCategories('expense');
+  const hidden = usePrivacy((s) => s.hidden);
   const { pockets = [] } = usePockets();
 
   const [open, setOpen] = useState(false);
@@ -114,7 +116,7 @@ export default function FavoritesSettingsScreen() {
                 key={fav.id}
                 left={<Star size={18} weight="duotone" color={colors.primary} />}
                 title={fav.label}
-                subtitle={formatCOP(fav.amount)}
+                subtitle={hidden ? '••••' : formatCOP(fav.amount)}
                 right={
                   <View style={[styles.rowLeft, { gap: spacing.sm }]}>
                     <Pressable
