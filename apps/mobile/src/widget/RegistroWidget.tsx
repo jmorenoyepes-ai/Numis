@@ -1,3 +1,6 @@
+'use no memo';
+// The React Compiler must skip this file: react-native-android-widget calls these components as
+// plain functions, and compiled components use hooks ("Invalid hook call" and an empty widget).
 import React from 'react';
 import { FlexWidget, TextWidget, type HexColor } from 'react-native-android-widget';
 import { deepLink, type ShortcutItem, type WidgetState } from '@/features/shortcuts/service';
@@ -12,7 +15,14 @@ import { darkColors, lightColors } from '@/theme/tokens';
 
 export const WIDGET_NAME = 'Registro';
 
-type Palette = { bg: HexColor; surface: HexColor; ink: HexColor; muted: HexColor; primary: HexColor; onPrimary: HexColor };
+type Palette = {
+  bg: HexColor;
+  surface: HexColor;
+  ink: HexColor;
+  muted: HexColor;
+  primary: HexColor;
+  onPrimary: HexColor;
+};
 
 const hex = (c: string) => c as HexColor;
 const palettes: Record<'light' | 'dark', Palette> = {
@@ -66,7 +76,14 @@ function Layout({ state, p }: { state: WidgetState; p: Palette }) {
   return (
     <FlexWidget
       clickAction="OPEN_APP"
-      style={{ height: 'match_parent', width: 'match_parent', backgroundColor: p.bg, borderRadius: 24, padding: 12, flexGap: 8 }}
+      style={{
+        height: 'match_parent',
+        width: 'match_parent',
+        backgroundColor: p.bg,
+        borderRadius: 24,
+        padding: 12,
+        flexGap: 8,
+      }}
     >
       <FlexWidget style={{ flex: 1, width: 'match_parent', flexDirection: 'row', flexGap: 8 }}>
         {expense ? <Button item={{ ...expense, title: '− Gasto' }} filled p={p} /> : null}
@@ -92,5 +109,8 @@ function Layout({ state, p }: { state: WidgetState; p: Palette }) {
 
 /** Light and dark versions; the launcher picks one with the system theme. */
 export function renderRegistroWidget(state: WidgetState) {
-  return { light: <Layout state={state} p={palettes.light} />, dark: <Layout state={state} p={palettes.dark} /> };
+  return {
+    light: <Layout state={state} p={palettes.light} />,
+    dark: <Layout state={state} p={palettes.dark} />,
+  };
 }

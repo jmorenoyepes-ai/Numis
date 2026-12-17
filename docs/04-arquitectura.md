@@ -163,7 +163,18 @@ Es una "Expo Go propia": trae los módulos nativos de Numis (acciones rápidas, 
 | Ambiente | Móvil | API | BD |
 |---|---|---|---|
 | Local | Expo Go / dev build | `next dev` en la red local | Proyecto Supabase **dev** (gratis) |
-| Producción | APK (EAS) | Vercel | Proyecto Supabase **prod** (gratis) |
+| Pruebas (hasta la v1.0) | APK de desarrollo / Expo Go | **Vercel** (proyecto `numis`, rama `main`) | Proyecto Supabase **dev** |
+| Producción (v1.0) | APK (EAS) | Vercel | Proyecto Supabase **prod** (gratis) |
+
+### Despliegue de la API en Vercel
+- Proyecto `numis` en la cuenta Hobby de jmorenoyepes, importado desde GitHub. Dirección: **https://numis-drab.vercel.app** (API en `/api/v1`). **Root Directory** `apps/server`, preset Next.js. Cada push a `main` despliega solo; cada PR tiene su vista previa.
+- Variables (Production y Preview):
+  - `ENABLE_EXPERIMENTAL_COREPACK=1` para que Vercel use el pnpm 9.15.9 de `packageManager` (con el lockfile 9.0 podría escoger pnpm 10, y `engine-strict` lo rechaza).
+  - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`: hasta la v1.0 las de **numis-dev**; al publicar la v1.0 se cambian por las de **numis-prod** (y antes se ejecutan todas las migraciones en prod).
+  - Las claves las escribe solo la persona dueña de la cuenta en el panel de Vercel; nunca van en el repo ni en el chat.
+- Node: Vercel toma `engines.node` (26.x) del `package.json`.
+- Comprobar: `https://numis-drab.vercel.app/api/v1/health` responde `{ "ok": true }`.
+- Con la API en Vercel, el celular usa `EXPO_PUBLIC_API_URL=https://numis-drab.vercel.app` (sin `/api/v1`) y ya no hace falta prender `pnpm dev:server` ni estar en la misma red que el PC para la API. Metro (Expo) sigue corriendo en el PC mientras se desarrolla.
 
 > El plan gratis de Supabase **pausa** proyectos con 7 días sin actividad. Se reactivan desde el panel; tenerlo en cuenta en pausas largas.
 

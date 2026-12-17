@@ -1,4 +1,10 @@
-import { authResponseSchema, newId, type Profile } from '@numis/shared';
+import {
+  authResponseSchema,
+  newId,
+  PRIVACY_POLICY_VERSION,
+  type PrivacyConsent,
+  type Profile,
+} from '@numis/shared';
 import { ZodError } from 'zod';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiHttpError } from '@/lib/http';
@@ -9,16 +15,17 @@ import type { AuthBackend } from './backend';
 
 /** In-memory stand-in for Supabase Auth + the profiles table. */
 function fakeBackend() {
-  const users = new Map<string, { email: string; password: string }>();
+  const users = new Map<string, { email: string; password: string; consent?: PrivacyConsent }>();
   const profiles = new Map<string, Profile>();
   const backend: AuthBackend = {
-    findProfileByUsername: async (u) => [...profiles.values()].find((p) => p.username === u) ?? null,
+    findProfileByUsername: async (u) =>
+      [...profiles.values()].find((p) => p.username === u) ?? null,
     getProfile: async (id) => profiles.get(id) ?? null,
     getEmail: async (id) => users.get(id)?.email ?? null,
-    createUser: async (email, password) => {
+    createUser: async (email, password, consent) => {
       if ([...users.values()].some((u) => u.email === email)) return 'EMAIL_TAKEN';
       const id = newId();
-      users.set(id, { email, password });
+      users.set(id, { email, password, consent });
       return { id };
     },
     deleteUser: vi.fn(async (id: string) => {
@@ -27,14 +34,26 @@ function fakeBackend() {
     insertProfile: async (p) => {
       if ([...profiles.values()].some((x) => x.username === p.username)) return 'USERNAME_TAKEN';
       const now = new Date().toISOString();
-      const profile: Profile = { ...p, avatar_color: '#B5562F', prefs: {}, created_at: now, updated_at: now, server_version: 1 };
+      const profile: Profile = {
+        ...p,
+        avatar_color: '#B5562F',
+        prefs: {},
+        created_at: now,
+        updated_at: now,
+        server_version: 1,
+      };
       profiles.set(p.id, profile);
       return profile;
     },
     signIn: async (email, password) => {
-      const entry = [...users.entries()].find(([, u]) => u.email === email && u.password === password);
+      const entry = [...users.entries()].find(
+        ([, u]) => u.email === email && u.password === password,
+      );
       if (!entry) return null;
-      return { userId: entry[0], session: { access_token: 'a', refresh_token: 'r', expires_at: 1 } };
+      return {
+        userId: entry[0],
+        session: { access_token: 'a', refresh_token: 'r', expires_at: 1 },
+      };
     },
     sendPasswordRecovery: vi.fn(async () => undefined),
     deleteAccount: vi.fn(async (id: string) => {
@@ -49,7 +68,13 @@ function fakeBackend() {
   return { backend, users, profiles };
 }
 
-const caro = { email: 'caro@correo.co', username: 'caro.92', password: 'clave1234', displayName: 'Caro' };
+const caro = {
+  email: 'caro@correo.co',
+  username: 'caro.92',
+  password: 'clave1234',
+  displayName: 'Caro',
+  acceptedPolicyVersion: PRIVACY_POLICY_VERSION,
+};
 
 async function expectApiError(promise: Promise<unknown>, status: number, code: string) {
   const error = await promise.catch((e: unknown) => e);
@@ -70,6 +95,23 @@ describe('signup (RF-AUTH-01..03)', () => {
     expect(fake.users.size).toBe(1);
   });
 
+  it('records which privacy policy was accepted and when (RNF-18)', async () => {
+    await signup(caro, fake.backend);
+    const [user] = [...fake.users.values()];
+    expect(user?.consent?.version).toBe(PRIVACY_POLICY_VERSION);
+    expect(Number.isNaN(Date.parse(user?.consent?.accepted_at ?? ''))).toBe(false);
+  });
+
+  it('refuses a signup without the current policy', async () => {
+    await expect(
+      signup({ ...caro, acceptedPolicyVersion: undefined }, fake.backend),
+    ).rejects.toThrow(ZodError);
+    await expect(
+      signup({ ...caro, acceptedPolicyVersion: '2020-01-01' }, fake.backend),
+    ).rejects.toThrow(ZodError);
+    expect(fake.users.size).toBe(0);
+  });
+
   it('stores the username in lowercase', async () => {
     const res = await signup({ ...caro, username: 'Caro.92' }, fake.backend);
     expect(res.profile.username).toBe('caro.92');
@@ -77,7 +119,11 @@ describe('signup (RF-AUTH-01..03)', () => {
 
   it('rejects a taken username before creating anything', async () => {
     await signup(caro, fake.backend);
-    await expectApiError(signup({ ...caro, email: 'otra@correo.co' }, fake.backend), 409, 'USERNAME_TAKEN');
+    await expectApiError(
+      signup({ ...caro, email: 'otra@correo.co' }, fake.backend),
+      409,
+      'USERNAME_TAKEN',
+    );
     expect(fake.users.size).toBe(1);
   });
 
@@ -113,18 +159,32 @@ describe('login (RF-AUTH-04)', () => {
   });
 
   it('accepts the email or the username', async () => {
-    expect((await login({ identifier: caro.email, password: caro.password }, fake.backend)).profile.username).toBe(
-      'caro.92',
-    );
-    expect((await login({ identifier: 'CARO.92', password: caro.password }, fake.backend)).profile.username).toBe(
-      'caro.92',
-    );
+    expect(
+      (await login({ identifier: caro.email, password: caro.password }, fake.backend)).profile
+        .username,
+    ).toBe('caro.92');
+    expect(
+      (await login({ identifier: 'CARO.92', password: caro.password }, fake.backend)).profile
+        .username,
+    ).toBe('caro.92');
   });
 
   it('answers the same error for a wrong password, unknown user or invalid username', async () => {
-    await expectApiError(login({ identifier: caro.email, password: 'mala12345' }, fake.backend), 401, 'INVALID_CREDENTIALS');
-    await expectApiError(login({ identifier: 'nadie', password: caro.password }, fake.backend), 401, 'INVALID_CREDENTIALS');
-    await expectApiError(login({ identifier: 'a b', password: caro.password }, fake.backend), 401, 'INVALID_CREDENTIALS');
+    await expectApiError(
+      login({ identifier: caro.email, password: 'mala12345' }, fake.backend),
+      401,
+      'INVALID_CREDENTIALS',
+    );
+    await expectApiError(
+      login({ identifier: 'nadie', password: caro.password }, fake.backend),
+      401,
+      'INVALID_CREDENTIALS',
+    );
+    await expectApiError(
+      login({ identifier: 'a b', password: caro.password }, fake.backend),
+      401,
+      'INVALID_CREDENTIALS',
+    );
   });
 });
 
@@ -176,22 +236,42 @@ describe('account (RF-SET-03, RF-AUTH-09)', () => {
       401,
       'INVALID_CREDENTIALS',
     );
-    await changePassword(user, { currentPassword: caro.password, newPassword: 'nueva5678' }, fake.backend);
-    await expectApiError(login({ identifier: 'caro.92', password: caro.password }, fake.backend), 401, 'INVALID_CREDENTIALS');
-    expect((await login({ identifier: 'caro.92', password: 'nueva5678' }, fake.backend)).profile.id).toBe(user.id);
+    await changePassword(
+      user,
+      { currentPassword: caro.password, newPassword: 'nueva5678' },
+      fake.backend,
+    );
+    await expectApiError(
+      login({ identifier: 'caro.92', password: caro.password }, fake.backend),
+      401,
+      'INVALID_CREDENTIALS',
+    );
+    expect(
+      (await login({ identifier: 'caro.92', password: 'nueva5678' }, fake.backend)).profile.id,
+    ).toBe(user.id);
   });
 
   it('rejects a weak or repeated new password', async () => {
     const user = await caroUser();
-    await expect(changePassword(user, { currentPassword: caro.password, newPassword: 'corta' }, fake.backend)).rejects.toThrow(ZodError);
     await expect(
-      changePassword(user, { currentPassword: caro.password, newPassword: caro.password }, fake.backend),
+      changePassword(user, { currentPassword: caro.password, newPassword: 'corta' }, fake.backend),
+    ).rejects.toThrow(ZodError);
+    await expect(
+      changePassword(
+        user,
+        { currentPassword: caro.password, newPassword: caro.password },
+        fake.backend,
+      ),
     ).rejects.toThrow(/distinta de la actual/);
   });
 
   it('deletes the account only when the username matches', async () => {
     const user = await caroUser();
-    await expectApiError(deleteAccount(user, { confirmUsername: 'otra' }, fake.backend), 400, 'VALIDATION_ERROR');
+    await expectApiError(
+      deleteAccount(user, { confirmUsername: 'otra' }, fake.backend),
+      400,
+      'VALIDATION_ERROR',
+    );
     expect(fake.backend.deleteAccount).not.toHaveBeenCalled();
     await deleteAccount(user, { confirmUsername: ' @Caro.92 ' }, fake.backend);
     expect(fake.users.size).toBe(0);

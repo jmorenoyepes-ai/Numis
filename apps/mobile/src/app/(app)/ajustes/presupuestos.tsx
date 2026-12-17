@@ -43,6 +43,26 @@ export default function BudgetsScreen() {
   const [period, setPeriod] = useState<BudgetPeriod>('monthly');
   const [error, setError] = useState<string | null>(null);
   const [deleteCategoryId, setDeleteCategoryId] = useState<string | null>(null);
+  // Category of the budget being edited; null while creating a new one.
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+
+  const openNew = () => {
+    setEditingCategoryId(null);
+    setSelectedCategoryId(null);
+    setLimit(0);
+    setPeriod('monthly');
+    setError(null);
+    setOpen(true);
+  };
+
+  const openEdit = (categoryId: string, amount: number, budgetPeriod: BudgetPeriod) => {
+    setEditingCategoryId(categoryId);
+    setSelectedCategoryId(categoryId);
+    setLimit(amount);
+    setPeriod(budgetPeriod);
+    setError(null);
+    setOpen(true);
+  };
 
   const activeCategory =
     categories.find((c) => c.id === selectedCategoryId) ?? categories[0] ?? null;
@@ -81,10 +101,7 @@ export default function BudgetsScreen() {
               label="Nuevo"
               size="sm"
               variant="primary"
-              onPress={() => {
-                setError(null);
-                setOpen(true);
-              }}
+              onPress={openNew}
               icon={<Plus size={16} color={colors.onPrimary} />}
             />
           }
@@ -114,79 +131,76 @@ export default function BudgetsScreen() {
             title="Sin presupuestos aún"
             description="Pon un tope semanal o mensual por categoría y te avisamos cuando llegues al 80 %."
             actionLabel="Crear presupuesto"
-            onAction={() => setOpen(true)}
+            onAction={openNew}
           />
         ) : (
           budgets.map((item) => {
             const exceeded = item.level === 'over';
             const nearLimit = item.level === 'warning';
-            const barColor = exceeded
-              ? colors.danger
-              : nearLimit
-                ? colors.warning
-                : colors.primary;
+            const barColor = exceeded ? colors.danger : nearLimit ? colors.warning : colors.primary;
             const pair = resolveCategoryPair(item.category.color, isDark);
 
             return (
-              <Card key={item.budget.id} style={{ gap: spacing.sm }}>
-                <View style={styles.rowBetween}>
-                  <View style={[styles.row, { gap: spacing.sm, flex: 1 }]}>
-                    <View style={[styles.iconBadge, { backgroundColor: pair.soft }]}>
-                      <CategoryIcon name={item.category.icon} size={18} color={pair.fg} />
+              <Pressable
+                key={item.budget.id}
+                onPress={() => openEdit(item.category.id, item.budget.amount, item.budget.period)}
+                accessibilityRole="button"
+                accessibilityLabel={`Editar presupuesto de ${item.category.name}`}
+              >
+                <Card style={{ gap: spacing.sm }}>
+                  <View style={styles.rowBetween}>
+                    <View style={[styles.row, { gap: spacing.sm, flex: 1 }]}>
+                      <View style={[styles.iconBadge, { backgroundColor: pair.soft }]}>
+                        <CategoryIcon name={item.category.icon} size={18} color={pair.fg} />
+                      </View>
+                      <View style={styles.flexOne}>
+                        <Text variant="heading" numberOfLines={1}>
+                          {item.category.name}
+                        </Text>
+                        <Text variant="caption" color="inkMuted">
+                          {item.budget.period === 'monthly' ? 'Mensual' : 'Semanal'}
+                        </Text>
+                      </View>
                     </View>
-                    <View style={styles.flexOne}>
-                      <Text variant="heading" numberOfLines={1}>
-                        {item.category.name}
-                      </Text>
-                      <Text variant="caption" color="inkMuted">
-                        {item.budget.period === 'monthly' ? 'Mensual' : 'Semanal'}
-                      </Text>
-                    </View>
-                  </View>
 
-                  <View style={[styles.row, { gap: spacing.sm }]}>
-                    <Text
-                      variant="label"
-                      color={exceeded ? 'danger' : nearLimit ? 'warning' : 'ink'}
-                      tabularNums
-                    >
-                      {item.percent}%
-                    </Text>
-                    <Pressable
-                      onPress={() => setDeleteCategoryId(item.category.id)}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Eliminar presupuesto de ${item.category.name}`}
-                    >
-                      <Trash size={16} color={colors.inkMuted} />
-                    </Pressable>
-                  </View>
-                </View>
-
-                <ProgressBar progress={hidden ? 0 : item.percent / 100} color={barColor} />
-
-                <View style={styles.rowBetween}>
-                  <Text variant="caption" color="inkMuted" tabularNums>
-                    {hidden
-                      ? 'Llevas •••• de ••••'
-                      : `Llevas ${formatCOP(item.spent)} de ${formatCOP(item.budget.amount)}`}
-                  </Text>
-                  {exceeded || nearLimit ? (
-                    <View style={[styles.row, { gap: 4 }]}>
-                      <Warning
-                        size={14}
-                        color={exceeded ? colors.danger : colors.warning}
-                      />
+                    <View style={[styles.row, { gap: spacing.sm }]}>
                       <Text
-                        variant="micro"
-                        color={exceeded ? 'danger' : 'warning'}
+                        variant="label"
+                        color={exceeded ? 'danger' : nearLimit ? 'warning' : 'ink'}
+                        tabularNums
                       >
-                        {exceeded ? 'Excedido' : 'Cerca del límite'}
+                        {item.percent}%
                       </Text>
+                      <Pressable
+                        onPress={() => setDeleteCategoryId(item.category.id)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Eliminar presupuesto de ${item.category.name}`}
+                      >
+                        <Trash size={16} color={colors.inkMuted} />
+                      </Pressable>
                     </View>
-                  ) : null}
-                </View>
-              </Card>
+                  </View>
+
+                  <ProgressBar progress={hidden ? 0 : item.percent / 100} color={barColor} />
+
+                  <View style={styles.rowBetween}>
+                    <Text variant="caption" color="inkMuted" tabularNums>
+                      {hidden
+                        ? 'Llevas •••• de ••••'
+                        : `Llevas ${formatCOP(item.spent)} de ${formatCOP(item.budget.amount)}`}
+                    </Text>
+                    {exceeded || nearLimit ? (
+                      <View style={[styles.row, { gap: 4 }]}>
+                        <Warning size={14} color={exceeded ? colors.danger : colors.warning} />
+                        <Text variant="micro" color={exceeded ? 'danger' : 'warning'}>
+                          {exceeded ? 'Excedido' : 'Cerca del límite'}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </Card>
+              </Pressable>
             );
           })
         )}
@@ -195,32 +209,37 @@ export default function BudgetsScreen() {
       <Sheet visible={open} onClose={() => setOpen(false)}>
         <ScrollView showsVerticalScrollIndicator={false}>
           <View style={{ gap: spacing.md }}>
-            <Text variant="heading">Nuevo presupuesto</Text>
+            <Text variant="heading">
+              {editingCategoryId ? 'Editar presupuesto' : 'Nuevo presupuesto'}
+            </Text>
 
             <View style={{ gap: spacing.xs }}>
               <Text variant="label" color="inkMuted">
                 Categoría
               </Text>
               <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
-                {categories.map((cat) => {
-                  const selected = activeCategory?.id === cat.id;
-                  const pair = resolveCategoryPair(cat.color, isDark);
-                  return (
-                    <Chip
-                      key={cat.id}
-                      label={cat.name}
-                      selected={selected}
-                      onPress={() => setSelectedCategoryId(cat.id)}
-                      icon={
-                        <CategoryIcon
-                          name={cat.icon}
-                          size={14}
-                          color={selected ? colors.primary : pair.fg}
-                        />
-                      }
-                    />
-                  );
-                })}
+                {/* Editing keeps the category: the budget belongs to it. */}
+                {categories
+                  .filter((cat) => !editingCategoryId || cat.id === editingCategoryId)
+                  .map((cat) => {
+                    const selected = activeCategory?.id === cat.id;
+                    const pair = resolveCategoryPair(cat.color, isDark);
+                    return (
+                      <Chip
+                        key={cat.id}
+                        label={cat.name}
+                        selected={selected}
+                        onPress={() => setSelectedCategoryId(cat.id)}
+                        icon={
+                          <CategoryIcon
+                            name={cat.icon}
+                            size={14}
+                            color={selected ? colors.primary : pair.fg}
+                          />
+                        }
+                      />
+                    );
+                  })}
               </View>
             </View>
 
@@ -241,7 +260,7 @@ export default function BudgetsScreen() {
             />
 
             <Button
-              label="Crear presupuesto"
+              label={editingCategoryId ? 'Guardar cambios' : 'Crear presupuesto'}
               size="lg"
               variant="primary"
               disabled={!activeCategory || limit <= 0}
