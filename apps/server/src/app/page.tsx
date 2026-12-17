@@ -4,6 +4,7 @@ import { formatCOP } from '@numis/shared';
 import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 
+import { Button, Chip, IconButton, KeypadButton, RangeSlider } from '@/app/_web/ui';
 import {
   NumberTicker,
   Reveal,
@@ -298,21 +299,14 @@ export default function LandingPage() {
                   <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)' }}>
                     {pocketMode ? 'MODO BOLSILLO' : 'REGISTRO RÁPIDO'}
                   </span>
-                  <button
-                    type="button"
+                  <IconButton
                     onClick={() => setPocketMode((v) => !v)}
                     aria-label={pocketMode ? 'Salir de modo bolsillo' : 'Activar modo bolsillo'}
                     title={pocketMode ? 'Salir de modo bolsillo' : 'Modo bolsillo'}
-                    className={pocketMode ? 'n-btn n-btn-primary n-btn-icon' : 'n-btn n-btn-secondary n-btn-icon'}
-                    style={{
-                      width: 34,
-                      height: 34,
-                      padding: 0,
-                      borderRadius: 17,
-                    }}
+                    variant={pocketMode ? 'primary' : 'secondary'}
                   >
                     <PocketIcon size={16} />
-                  </button>
+                  </IconButton>
                 </div>
 
                 <div
@@ -355,44 +349,40 @@ export default function LandingPage() {
                   {CATEGORIES.map((cat) => {
                     const active = selectedCat === cat.label;
                     return (
-                      <button
+                      <Chip
                         key={cat.id}
-                        type="button"
+                        active={active}
                         onClick={() => {
                           setSelectedCat(cat.label);
                           setDigits(String(cat.defaultAmount));
                         }}
-                        className={active ? 'n-btn n-btn-primary' : 'n-btn n-btn-secondary'}
-                        style={{ padding: '6px 12px', fontSize: 12 }}
                       >
                         {cat.label}
-                      </button>
+                      </Chip>
                     );
                   })}
                 </div>
 
                 <div className="keypad-grid" style={{ marginBottom: 10 }}>
                   {KEYPAD_KEYS.map((k) => (
-                    <button
+                    <KeypadButton
                       key={k}
-                      type="button"
                       onClick={() => handleKey(k)}
-                      className="n-key n-num"
+                      className="n-num"
                     >
                       {k}
-                    </button>
+                    </KeypadButton>
                   ))}
                 </div>
 
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
                   onClick={handleRecordOnPhone}
                   disabled={typedAmount <= 0}
-                  className="n-btn n-btn-primary"
-                  style={{ width: '100%', padding: '13px 16px' }}
+                  style={{ width: '100%' }}
                 >
                   Anotar en la cinta →
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -423,8 +413,7 @@ export default function LandingPage() {
                         {weeklySmallCount} veces / semana
                       </span>
                     </div>
-                    <input
-                      type="range"
+                    <RangeSlider
                       min={1}
                       max={20}
                       value={weeklySmallCount}
@@ -440,8 +429,7 @@ export default function LandingPage() {
                         {formatCOP(avgSmallCost)}
                       </span>
                     </div>
-                    <input
-                      type="range"
+                    <RangeSlider
                       min={2500}
                       max={25000}
                       step={500}
@@ -456,15 +444,13 @@ export default function LandingPage() {
                       Redondeo:
                     </span>
                     {([500, 1000, 2000] as const).map((step) => (
-                      <button
+                      <Chip
                         key={step}
-                        type="button"
+                        active={roundupStep === step}
                         onClick={() => setRoundupStep(step)}
-                        className={roundupStep === step ? 'n-btn n-btn-primary' : 'n-btn n-btn-secondary'}
-                        style={{ padding: '7px 14px', fontSize: 13 }}
                       >
                         {formatCOP(step)}
-                      </button>
+                      </Chip>
                     ))}
                   </div>
                 </div>

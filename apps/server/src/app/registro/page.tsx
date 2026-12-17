@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
+import { Button, TextField } from '@/app/_web/ui';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 import { saveWebSession } from '@/components/web/webSession';
 
@@ -98,14 +99,13 @@ export default function WebRegisterPage() {
                 Paso {step} de 2
               </span>
               {step === 2 ? (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   onClick={() => setStep(1)}
-                  className="n-btn n-btn-ghost"
-                  style={{ padding: '4px 8px', fontSize: 12 }}
+                  style={{ minHeight: 36, padding: '0 10px', fontSize: 12 }}
                 >
                   ← Atrás
-                </button>
+                </Button>
               ) : null}
             </div>
             <h1 className="n-display" style={{ margin: 0, fontSize: 28, letterSpacing: '-0.02em' }}>
@@ -120,75 +120,55 @@ export default function WebRegisterPage() {
 
           {step === 1 ? (
             <form onSubmit={handleNext} style={{ display: 'grid', gap: 14 }}>
-              <label style={{ display: 'grid', gap: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>
-                  ¿Cómo te llamas?
-                </span>
-                <input
-                  className="input"
-                  type="text"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Ej. Marlon Palacios"
-                />
-              </label>
+              <TextField
+                label="¿Cómo te llamas?"
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Ej. Marlon Palacios"
+              />
 
-              <label style={{ display: 'grid', gap: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>
-                  Usuario único
-                </span>
-                <input
-                  className="input"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value.toLowerCase().replaceAll(/\s/g, ''))}
-                  placeholder="marlon777"
-                />
-              </label>
+              <TextField
+                label="Usuario único"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.toLowerCase().replaceAll(/\s/g, ''))}
+                placeholder="marlon777"
+              />
 
               {error ? (
                 <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
               ) : null}
 
-              <button type="submit" className="n-btn n-btn-primary" style={{ padding: '14px 18px' }}>
+              <Button type="submit" variant="primary">
                 Continuar →
-              </button>
+              </Button>
             </form>
           ) : (
             <form onSubmit={handleCreate} style={{ display: 'grid', gap: 14 }}>
-              <label style={{ display: 'grid', gap: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>
-                  Correo electrónico
-                </span>
-                <input
-                  className="input"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="tu@correo.com"
-                />
-              </label>
+              <TextField
+                label="Correo electrónico"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tu@correo.com"
+              />
 
-              <label style={{ display: 'grid', gap: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>
-                  Contraseña (mín. 8 caracteres)
-                </span>
-                <input
-                  className="input"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                />
-              </label>
+              <TextField
+                label="Contraseña (mín. 8 caracteres)"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+              />
 
               {error ? (
                 <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
               ) : null}
 
-              <button type="submit" className="n-btn n-btn-primary" style={{ padding: '14px 18px' }}>
+              <Button type="submit" variant="primary">
                 Crear cuenta y entrar
-              </button>
+              </Button>
             </form>
           )}
 

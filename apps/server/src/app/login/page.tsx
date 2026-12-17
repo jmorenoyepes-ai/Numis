@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
+import { Button, TextField } from '@/app/_web/ui';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 
 export default function WebLoginPage() {
@@ -109,46 +110,36 @@ export default function WebLoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 14 }}>
-            <label style={{ display: 'grid', gap: 6 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>
-                Usuario o correo
-              </span>
-              <input
-                className="input"
-                type="text"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="@marlon o correo@ejemplo.com"
-                autoComplete="username"
-              />
-            </label>
+            <TextField
+              label="Usuario o correo"
+              type="text"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="@marlon o correo@ejemplo.com"
+              autoComplete="username"
+            />
 
-            <label style={{ display: 'grid', gap: 6 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>
-                Contraseña
-              </span>
-              <input
-                className="input"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="current-password"
-              />
-            </label>
+            <TextField
+              label="Contraseña"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="current-password"
+            />
 
             {error ? (
               <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
             ) : null}
 
-            <button
+            <Button
               type="submit"
-              className="n-btn n-btn-primary"
-              style={{ padding: '14px 18px', marginTop: 4 }}
-              disabled={sending}
+              variant="primary"
+              loading={sending}
+              style={{ marginTop: 4 }}
             >
-              {sending ? 'Entrando…' : 'Entrar al panel'}
-            </button>
+              Entrar al panel
+            </Button>
           </form>
 
           <div

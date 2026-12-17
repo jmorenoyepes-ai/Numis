@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import React, { useState } from 'react';
 
+import { Button, TextField } from '@/app/_web/ui';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 
 export default function WebRecoverPage() {
@@ -91,19 +92,19 @@ export default function WebRecoverPage() {
               <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.5 }}>
                 Escribe el correo con el que creaste tu cuenta de Numis.
               </p>
-              <input
-                className="input"
+              <TextField
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tu@correo.com"
+                aria-label="Correo electrónico"
               />
               {error ? (
                 <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
               ) : null}
-              <button type="submit" className="n-btn n-btn-primary" style={{ padding: '14px 18px' }}>
+              <Button type="submit" variant="primary">
                 Enviar enlace
-              </button>
+              </Button>
             </form>
           )}
         </div>

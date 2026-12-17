@@ -125,6 +125,21 @@ export function Toggle({ checked, onChange, label }: ToggleProps) {
   );
 }
 
+export function KeypadButton({
+  className = '',
+  type = 'button',
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type={type} className={`n-key ${className}`.trim()} {...rest} />;
+}
+
+export function RangeSlider({
+  className = '',
+  ...rest
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  return <input type="range" className={className} {...rest} />;
+}
+
 export interface MoneyProps {
   amount: number;
   kind?: 'expense' | 'income' | 'neutral';

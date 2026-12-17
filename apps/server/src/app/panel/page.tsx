@@ -13,6 +13,8 @@ import {
 import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 
+import { usePrivacy } from '@/app/_web/privacy';
+import { Button, Chip, IconButton, Tab, TextField } from '@/app/_web/ui';
 import { useNumisData } from '@/components/web/useNumisData';
 import { EyeIcon, NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 
@@ -25,7 +27,7 @@ export default function WebPanelPage() {
   const [section, setSection] = useState<SectionTab>('overview');
   const [period, setPeriod] = useState<Period>('week');
   const [pocketFilter, setPocketFilter] = useState<string | undefined>(undefined);
-  const [hidden, setHidden] = useState(false);
+  const { hidden, toggle: togglePrivacy } = usePrivacy();
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income'>('all');
@@ -158,27 +160,22 @@ export default function WebPanelPage() {
           </Link>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => setHidden((v) => !v)}
+            <IconButton
+              onClick={togglePrivacy}
               aria-label={hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
               title={hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
-              className="n-btn n-btn-secondary n-btn-icon"
+              variant="secondary"
             >
               <EyeIcon hidden={hidden} size={17} />
-            </button>
+            </IconButton>
             <ThemeToggle />
-            <button type="button" onClick={handleExportCsv} className="n-btn n-btn-primary">
+            <Button variant="primary" onClick={handleExportCsv}>
               Exportar CSV
-            </button>
+            </Button>
             {data.mode === 'live' ? (
-              <button
-                type="button"
-                onClick={() => void data.signOut()}
-                className="n-btn n-btn-secondary"
-              >
+              <Button variant="secondary" onClick={() => void data.signOut()}>
                 Cerrar sesión
-              </button>
+              </Button>
             ) : null}
           </div>
         </header>
@@ -246,20 +243,16 @@ export default function WebPanelPage() {
                 ['goals', 'Metas y bolsillos'],
                 ['categories', 'Categorías'],
               ] as const
-            ).map(([key, label]) => {
-              const active = section === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setSection(key)}
-                  className={active ? 'n-btn n-btn-primary' : 'n-btn n-btn-ghost'}
-                  style={{ justifyContent: 'flex-start', width: '100%' }}
-                >
-                  {label}
-                </button>
-              );
-            })}
+            ).map(([key, label]) => (
+              <Tab
+                key={key}
+                active={section === key}
+                onClick={() => setSection(key)}
+                style={{ justifyContent: 'flex-start', width: '100%' }}
+              >
+                {label}
+              </Tab>
+            ))}
 
             <div
               style={{
@@ -302,15 +295,13 @@ export default function WebPanelPage() {
 
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {(['day', 'week', 'month'] as const).map((p) => (
-                      <button
+                      <Chip
                         key={p}
-                        type="button"
+                        active={period === p}
                         onClick={() => setPeriod(p)}
-                        className={period === p ? 'n-btn n-btn-primary' : 'n-btn n-btn-secondary'}
-                        style={{ padding: '9px 14px' }}
                       >
                         {p === 'day' ? 'Día' : p === 'week' ? 'Semana' : 'Mes'}
-                      </button>
+                      </Chip>
                     ))}
                   </div>
                 </div>
@@ -536,14 +527,14 @@ export default function WebPanelPage() {
                       <option value="expense">Gasto</option>
                       <option value="income">Ingreso</option>
                     </select>
-                    <input
-                      className="input"
+                    <TextField
                       placeholder="Monto en COP (ej. 25000)"
                       value={newAmount}
                       onChange={(e) => setNewAmount(e.target.value)}
+                      aria-label="Monto en COP"
                     />
                     <select
-                      className="input"
+                      className="n-field"
                       value={formCategoryId}
                       onChange={(e) => setNewCategoryId(e.target.value)}
                     >
@@ -554,7 +545,7 @@ export default function WebPanelPage() {
                       ))}
                     </select>
                     <select
-                      className="input"
+                      className="n-field"
                       value={formPocketId}
                       onChange={(e) => setNewPocketId(e.target.value)}
                     >
@@ -564,15 +555,15 @@ export default function WebPanelPage() {
                         </option>
                       ))}
                     </select>
-                    <input
-                      className="input"
+                    <TextField
                       placeholder="Nota opcional"
                       value={newNote}
                       onChange={(e) => setNewNote(e.target.value)}
+                      aria-label="Nota opcional"
                     />
-                    <button type="submit" className="n-btn n-btn-primary">
+                    <Button type="submit" variant="primary">
                       Agregar
-                    </button>
+                    </Button>
                   </div>
                 </form>
 
@@ -585,24 +576,22 @@ export default function WebPanelPage() {
                       justifyContent: 'space-between',
                     }}
                   >
-                    <input
-                      className="input"
+                    <TextField
                       style={{ maxWidth: 280 }}
                       placeholder="Buscar por nota, categoría o bolsillo..."
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
+                      aria-label="Buscar movimientos"
                     />
                     <div style={{ display: 'flex', gap: 8 }}>
                       {(['all', 'expense', 'income'] as const).map((t) => (
-                        <button
+                        <Chip
                           key={t}
-                          type="button"
+                          active={typeFilter === t}
                           onClick={() => setTypeFilter(t)}
-                          className={typeFilter === t ? 'n-btn n-btn-primary' : 'n-btn n-btn-secondary'}
-                          style={{ padding: '8px 14px' }}
                         >
                           {t === 'all' ? 'Todos' : t === 'expense' ? 'Gastos' : 'Ingresos'}
-                        </button>
+                        </Chip>
                       ))}
                     </div>
                   </div>
@@ -737,14 +726,17 @@ export default function WebPanelPage() {
                       const bal = balances.get(p.id) ?? 0;
                       const active = pocketFilter === p.id;
                       return (
-                        <button
+                        <Button
                           key={p.id}
-                          type="button"
+                          variant="secondary"
                           onClick={() => setPocketFilter(active ? undefined : p.id)}
                           className="n-card"
                           style={{
                             textAlign: 'left',
-                            cursor: 'pointer',
+                            display: 'grid',
+                            justifyContent: 'stretch',
+                            height: 'auto',
+                            padding: 20,
                             borderColor: active ? 'var(--primary)' : 'var(--border)',
                           }}
                         >
@@ -760,7 +752,7 @@ export default function WebPanelPage() {
                           >
                             {mask(formatCOP(bal))}
                           </div>
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
