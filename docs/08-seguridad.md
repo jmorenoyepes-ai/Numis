@@ -51,6 +51,7 @@ Equilibrio entre rapidez y privacidad: **se puede escribir, no se puede leer**.
 - `SUPABASE_SERVICE_ROLE_KEY` solo en `apps/server` (variables de entorno de Vercel). Nunca en el repo ni en la app.
 - Validación Zod de todo lo que entra.
 - Mensajes de error que no revelan si un correo o usuario existe (login, recuperar).
+- **Tokens personales** (servidor MCP, HU-81): `nmx_` + 32 bytes aleatorios. En la base solo está su hash SHA-256 (tabla `personal_tokens`, sin acceso para `authenticated`). Solo leen (`GET /mcp/data`), se pueden revocar desde la web y guardan la última vez que se usaron. El token vive en la configuración de Claude del computador del usuario, nunca en el repo.
 
 ## Amenazas consideradas
 | Amenaza | Mitigación |

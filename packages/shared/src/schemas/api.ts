@@ -11,6 +11,7 @@ export const apiErrorCode = z.enum([
   'NOT_FOUND',
   'USERNAME_TAKEN',
   'EMAIL_TAKEN',
+  'LIMIT_REACHED',
   'RATE_LIMITED',
   'INTERNAL',
 ]);

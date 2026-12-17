@@ -75,6 +75,7 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
 - Registro por voz con parser de expresiones colombianas.
   - **Hecho (L):** parser de voz `parseSpokenMovement` en `shared` y `voiceDraft`/`useVoiceDraft` en el celular (docs/15 › B3). **Falta (D):** botón de micrófono y pantalla de confirmación.
 - Servidor **MCP de Numis** y asistente con **RAG** (ver [15-ia-y-aprendizaje](15-ia-y-aprendizaje.md)).
+  - **Hecho (L):** servidor MCP `apps/mcp` (HU-81) con `resumen_periodo`, `buscar_movimientos`, `estado_metas` y `saldos`; tokens personales en la API (`/web/tokens`, `/mcp/data`) y migración `20261218100000_tokens_personales.sql`. **Falta (D):** pantalla "Conectar con Claude" en la web para crear, copiar y revocar tokens. **Falta (L):** RAG "Pregúntale a Numis" (HU-82).
 
 ## Ritual semanal
 - **Lunes (30 min):** planear el sprint. Mover historias a "Por hacer", dividir en tareas de máximo 1 día.
