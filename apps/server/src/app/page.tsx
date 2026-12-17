@@ -102,7 +102,7 @@ export default function LandingPage() {
     <div className="terracota-backdrop" style={{ paddingBottom: 88 }}>
       {/* Apple Liquid Glass Top Navigation */}
       <div style={{ padding: '16px 24px 0', position: 'relative', zIndex: 20 }}>
-        <header className="nav-sticky anim-fade-up">
+        <header className="n-material n-nav anim-fade-up">
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <NumisLogoMark size={36} />
             <div>
@@ -112,14 +112,14 @@ export default function LandingPage() {
           </Link>
 
           <nav style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <a href="#calculadora" className="btn btn-ghost">
+            <a href="#calculadora" className="n-btn n-btn-ghost">
               Calculadora
             </a>
             <ThemeToggle />
-            <Link href="/login" className="btn btn-secondary">
+            <Link href="/login" className="n-btn n-btn-secondary">
               Entrar
             </Link>
-            <Link href="/registro" className="btn btn-primary">
+            <Link href="/registro" className="n-btn n-btn-primary">
               Crear cuenta
             </Link>
           </nav>
@@ -144,7 +144,7 @@ export default function LandingPage() {
             </span>
 
             <h1
-              className="font-display anim-fade-up"
+              className="n-display anim-fade-up"
               style={{
                 ['--delay' as string]: '100ms',
                 margin: 0,
@@ -193,7 +193,7 @@ export default function LandingPage() {
                   <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)' }}>
                     CINTA DEL DÍA · EN VIVO
                   </div>
-                  <div className="font-display tabular-nums" style={{ fontSize: 23, fontWeight: 600 }}>
+                  <div className="n-display n-num" style={{ fontSize: 23, fontWeight: 600 }}>
                     {pocketMode ? (
                       'Saldos ocultos (Modo bolsillo)'
                     ) : (
@@ -229,7 +229,7 @@ export default function LandingPage() {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span
-                        className="tabular-nums"
+                        className="n-num"
                         style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}
                       >
                         {item.time}
@@ -249,7 +249,7 @@ export default function LandingPage() {
                         </span>
                       ) : null}
                     </div>
-                    <span className="tabular-nums" style={{ fontWeight: 700 }}>
+                    <span className="n-num" style={{ fontWeight: 700 }}>
                       {pocketMode ? '••••' : formatCOP(item.amount, 'minus')}
                     </span>
                   </div>
@@ -263,14 +263,14 @@ export default function LandingPage() {
             >
               <Link
                 href="/registro"
-                className="btn btn-primary"
+                className="n-btn n-btn-primary"
                 style={{ padding: '14px 24px', fontSize: 15 }}
               >
                 Crear cuenta gratis →
               </Link>
               <Link
                 href="/login"
-                className="btn btn-secondary"
+                className="n-btn n-btn-secondary"
                 style={{ padding: '14px 22px', fontSize: 15 }}
               >
                 Ya tengo cuenta
@@ -303,7 +303,7 @@ export default function LandingPage() {
                     onClick={() => setPocketMode((v) => !v)}
                     aria-label={pocketMode ? 'Salir de modo bolsillo' : 'Activar modo bolsillo'}
                     title={pocketMode ? 'Salir de modo bolsillo' : 'Modo bolsillo'}
-                    className={pocketMode ? 'btn btn-primary' : 'btn btn-secondary'}
+                    className={pocketMode ? 'n-btn n-btn-primary n-btn-icon' : 'n-btn n-btn-secondary n-btn-icon'}
                     style={{
                       width: 34,
                       height: 34,
@@ -327,7 +327,7 @@ export default function LandingPage() {
                   }}
                 >
                   <div
-                    className="font-display tabular-nums"
+                    className="n-display n-num"
                     style={{
                       fontSize: 32,
                       fontWeight: 600,
@@ -362,7 +362,7 @@ export default function LandingPage() {
                           setSelectedCat(cat.label);
                           setDigits(String(cat.defaultAmount));
                         }}
-                        className={active ? 'btn btn-primary' : 'btn btn-secondary'}
+                        className={active ? 'n-btn n-btn-primary' : 'n-btn n-btn-secondary'}
                         style={{ padding: '6px 12px', fontSize: 12 }}
                       >
                         {cat.label}
@@ -377,7 +377,7 @@ export default function LandingPage() {
                       key={k}
                       type="button"
                       onClick={() => handleKey(k)}
-                      className="keypad-btn tabular-nums"
+                      className="n-key n-num"
                     >
                       {k}
                     </button>
@@ -388,7 +388,7 @@ export default function LandingPage() {
                   type="button"
                   onClick={handleRecordOnPhone}
                   disabled={typedAmount <= 0}
-                  className="btn btn-primary"
+                  className="n-btn n-btn-primary"
                   style={{ width: '100%', padding: '13px 16px' }}
                 >
                   Anotar en la cinta →
@@ -408,7 +408,7 @@ export default function LandingPage() {
                     <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)' }}>
                       CALCULADORA DE IMPACTO ANUAL
                     </div>
-                    <h2 className="font-display" style={{ margin: '4px 0 6px', fontSize: 28 }}>
+                    <h2 className="n-display" style={{ margin: '4px 0 6px', fontSize: 28 }}>
                       ¿Cuánto se va en gastos hormiga?
                     </h2>
                     <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.55 }}>
@@ -419,7 +419,7 @@ export default function LandingPage() {
                   <label style={{ display: 'grid', gap: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600 }}>
                       <span>Gastos pequeños por semana</span>
-                      <span className="tabular-nums" style={{ color: 'var(--primary)' }}>
+                      <span className="n-num" style={{ color: 'var(--primary)' }}>
                         {weeklySmallCount} veces / semana
                       </span>
                     </div>
@@ -436,7 +436,7 @@ export default function LandingPage() {
                   <label style={{ display: 'grid', gap: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600 }}>
                       <span>Valor promedio de cada gasto</span>
-                      <span className="tabular-nums" style={{ color: 'var(--primary)' }}>
+                      <span className="n-num" style={{ color: 'var(--primary)' }}>
                         {formatCOP(avgSmallCost)}
                       </span>
                     </div>
@@ -460,7 +460,7 @@ export default function LandingPage() {
                         key={step}
                         type="button"
                         onClick={() => setRoundupStep(step)}
-                        className={roundupStep === step ? 'btn btn-primary' : 'btn btn-secondary'}
+                        className={roundupStep === step ? 'n-btn n-btn-primary' : 'n-btn n-btn-secondary'}
                         style={{ padding: '7px 14px', fontSize: 13 }}
                       >
                         {formatCOP(step)}
@@ -482,7 +482,7 @@ export default function LandingPage() {
                     <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)' }}>
                       GASTO HORMIGA AL AÑO
                     </div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 32, fontWeight: 600, marginTop: 4 }}>
+                    <div className="n-display n-num" style={{ fontSize: 32, fontWeight: 600, marginTop: 4 }}>
                       <NumberTicker value={yearlyHormiga} prefix="$ " formatCop durationMs={450} />
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 2 }}>
@@ -504,7 +504,7 @@ export default function LandingPage() {
                       AHORRO AUTOMÁTICO CON REDONDEO
                     </div>
                     <div
-                      className="font-display tabular-nums"
+                      className="n-display n-num"
                       style={{ fontSize: 32, fontWeight: 600, color: 'var(--income)' }}
                     >
                       <NumberTicker value={yearlyRoundupSaved} prefix="+$ " formatCop durationMs={450} />

@@ -47,14 +47,14 @@ export default function WebRegisterPage() {
       style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
     >
       <div style={{ padding: '16px 24px 0', position: 'relative', zIndex: 20 }}>
-        <header className="nav-sticky anim-fade-up">
+        <header className="n-material n-nav anim-fade-up">
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <NumisLogoMark size={36} />
             <span style={{ fontWeight: 700, fontSize: 16 }}>Numis</span>
           </Link>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <ThemeToggle />
-            <Link href="/login" className="btn btn-secondary">
+            <Link href="/login" className="n-btn n-btn-secondary">
               Ya tengo cuenta
             </Link>
           </div>
@@ -74,7 +74,7 @@ export default function WebRegisterPage() {
         }}
       >
           <div
-            className="card anim-scale-in"
+            className="n-card anim-scale-in"
             style={{
               position: 'relative',
               width: '100%',
@@ -101,14 +101,14 @@ export default function WebRegisterPage() {
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="btn btn-ghost"
+                  className="n-btn n-btn-ghost"
                   style={{ padding: '4px 8px', fontSize: 12 }}
                 >
                   ← Atrás
                 </button>
               ) : null}
             </div>
-            <h1 className="font-display" style={{ margin: 0, fontSize: 28, letterSpacing: '-0.02em' }}>
+            <h1 className="n-display" style={{ margin: 0, fontSize: 28, letterSpacing: '-0.02em' }}>
               {step === 1 ? 'Crea tu cuenta' : 'Protege tu libreta'}
             </h1>
             <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)' }}>
@@ -150,7 +150,7 @@ export default function WebRegisterPage() {
                 <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
               ) : null}
 
-              <button type="submit" className="btn btn-primary" style={{ padding: '14px 18px' }}>
+              <button type="submit" className="n-btn n-btn-primary" style={{ padding: '14px 18px' }}>
                 Continuar →
               </button>
             </form>
@@ -186,7 +186,7 @@ export default function WebRegisterPage() {
                 <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
               ) : null}
 
-              <button type="submit" className="btn btn-primary" style={{ padding: '14px 18px' }}>
+              <button type="submit" className="n-btn n-btn-primary" style={{ padding: '14px 18px' }}>
                 Crear cuenta y entrar
               </button>
             </form>

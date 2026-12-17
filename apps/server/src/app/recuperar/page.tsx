@@ -26,14 +26,14 @@ export default function WebRecoverPage() {
       style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
     >
       <div style={{ padding: '16px 24px 0', position: 'relative', zIndex: 20 }}>
-        <header className="nav-sticky anim-fade-up">
+        <header className="n-material n-nav anim-fade-up">
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <NumisLogoMark size={36} />
             <span style={{ fontWeight: 700, fontSize: 16 }}>Numis</span>
           </Link>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <ThemeToggle />
-            <Link href="/login" className="btn btn-secondary">
+            <Link href="/login" className="n-btn n-btn-secondary">
               Volver a entrar
             </Link>
           </div>
@@ -53,7 +53,7 @@ export default function WebRecoverPage() {
         }}
       >
         <div
-          className="card anim-scale-in"
+          className="n-card anim-scale-in"
           style={{
             position: 'relative',
             width: '100%',
@@ -64,7 +64,7 @@ export default function WebRecoverPage() {
             gap: 18,
           }}
         >
-          <h1 className="font-display" style={{ margin: 0, fontSize: 26 }}>
+          <h1 className="n-display" style={{ margin: 0, fontSize: 26 }}>
             Recuperar contraseña
           </h1>
 
@@ -82,7 +82,7 @@ export default function WebRecoverPage() {
               >
                 Si existe una cuenta con {email}, te enviaremos un enlace para restablecer tu clave.
               </div>
-              <Link href="/login" className="btn btn-primary" style={{ padding: '14px 18px' }}>
+              <Link href="/login" className="n-btn n-btn-primary" style={{ padding: '14px 18px' }}>
                 Volver a iniciar sesión
               </Link>
             </div>
@@ -101,7 +101,7 @@ export default function WebRecoverPage() {
               {error ? (
                 <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
               ) : null}
-              <button type="submit" className="btn btn-primary" style={{ padding: '14px 18px' }}>
+              <button type="submit" className="n-btn n-btn-primary" style={{ padding: '14px 18px' }}>
                 Enviar enlace
               </button>
             </form>

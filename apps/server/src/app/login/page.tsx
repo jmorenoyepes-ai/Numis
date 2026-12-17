@@ -50,14 +50,14 @@ export default function WebLoginPage() {
       style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
     >
       <div style={{ padding: '16px 24px 0' }}>
-        <header className="nav-sticky anim-fade-up">
+        <header className="n-material n-nav anim-fade-up">
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <NumisLogoMark size={36} />
             <span style={{ fontWeight: 700, fontSize: 16 }}>Numis</span>
           </Link>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <ThemeToggle />
-            <Link href="/panel" className="btn btn-secondary">
+            <Link href="/panel" className="n-btn n-btn-secondary">
               Ver demo sin clave
             </Link>
           </div>
@@ -75,7 +75,7 @@ export default function WebLoginPage() {
         }}
       >
         <div
-          className="card anim-scale-in"
+          className="n-card anim-scale-in"
           style={{
             width: '100%',
             maxWidth: 440,
@@ -97,7 +97,7 @@ export default function WebLoginPage() {
               Acceso Web · Fase 7
             </span>
             <h1
-              className="font-display"
+              className="n-display"
               style={{ margin: 0, fontSize: 30, letterSpacing: '-0.02em' }}
             >
               Bienvenido de vuelta
@@ -143,7 +143,7 @@ export default function WebLoginPage() {
 
             <button
               type="submit"
-              className="btn btn-primary"
+              className="n-btn n-btn-primary"
               style={{ padding: '14px 18px', marginTop: 4 }}
               disabled={sending}
             >

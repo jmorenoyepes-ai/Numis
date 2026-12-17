@@ -85,7 +85,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="btn btn-secondary"
+      className="n-btn n-btn-secondary"
       aria-label={dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
       style={{ padding: '10px 14px' }}
     >

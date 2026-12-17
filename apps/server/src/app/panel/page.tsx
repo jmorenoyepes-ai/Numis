@@ -14,7 +14,7 @@ import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 
 import { useNumisData } from '@/components/web/useNumisData';
-import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
+import { EyeIcon, NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 
 type SectionTab = 'overview' | 'movements' | 'goals' | 'categories';
 
@@ -144,7 +144,7 @@ export default function WebPanelPage() {
   return (
     <div className="terracota-backdrop" style={{ paddingBottom: 64 }}>
       <div style={{ padding: '16px 24px 0' }}>
-        <header className="nav-sticky anim-fade-up">
+        <header className="n-material n-nav anim-fade-up">
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <NumisLogoMark size={36} />
             <div>
@@ -161,20 +161,21 @@ export default function WebPanelPage() {
             <button
               type="button"
               onClick={() => setHidden((v) => !v)}
-              className="btn btn-secondary"
-              style={{ padding: '10px 14px' }}
+              aria-label={hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
+              title={hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
+              className="n-btn n-btn-secondary n-btn-icon"
             >
-              {hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
+              <EyeIcon hidden={hidden} size={17} />
             </button>
             <ThemeToggle />
-            <button type="button" onClick={handleExportCsv} className="btn btn-primary">
+            <button type="button" onClick={handleExportCsv} className="n-btn n-btn-primary">
               Exportar CSV
             </button>
             {data.mode === 'live' ? (
               <button
                 type="button"
                 onClick={() => void data.signOut()}
-                className="btn btn-secondary"
+                className="n-btn n-btn-secondary"
               >
                 Cerrar sesión
               </button>
@@ -183,7 +184,7 @@ export default function WebPanelPage() {
         </header>
         {data.mode === 'demo' ? (
           <div
-            className="card"
+            className="n-card"
             role="status"
             style={{
               marginTop: 12,
@@ -197,14 +198,14 @@ export default function WebPanelPage() {
             }}
           >
             <span>Estás viendo datos de ejemplo. Lo que agregues aquí no se guarda.</span>
-            <Link href="/login" className="btn btn-primary" style={{ padding: '8px 14px' }}>
+            <Link href="/login" className="n-btn n-btn-primary" style={{ padding: '8px 14px' }}>
               Entrar con mi cuenta
             </Link>
           </div>
         ) : null}
         {data.error ? (
           <div
-            className="card"
+            className="n-card"
             role="alert"
             style={{
               marginTop: 12,
@@ -223,7 +224,7 @@ export default function WebPanelPage() {
         <div className="panel-grid">
           {/* Sidebar */}
           <aside
-            className="card anim-fade-up"
+            className="n-card anim-fade-up"
             style={{ ['--delay' as string]: '60ms', display: 'grid', gap: 10 }}
           >
             <div style={{ padding: '4px 8px 8px', borderBottom: '1px solid var(--border)' }}>
@@ -231,7 +232,7 @@ export default function WebPanelPage() {
                 Saldo total
               </div>
               <div
-                className="font-display tabular-nums"
+                className="n-display n-num"
                 style={{ fontSize: 26, fontWeight: 600, marginTop: 2 }}
               >
                 {mask(formatCOP(totalBalance))}
@@ -252,7 +253,7 @@ export default function WebPanelPage() {
                   key={key}
                   type="button"
                   onClick={() => setSection(key)}
-                  className={active ? 'btn btn-primary' : 'btn btn-ghost'}
+                  className={active ? 'n-btn n-btn-primary' : 'n-btn n-btn-ghost'}
                   style={{ justifyContent: 'flex-start', width: '100%' }}
                 >
                   {label}
@@ -280,7 +281,7 @@ export default function WebPanelPage() {
             {section === 'overview' ? (
               <>
                 <div
-                  className="card anim-fade-up"
+                  className="n-card anim-fade-up"
                   style={{
                     ['--delay' as string]: '100ms',
                     display: 'flex',
@@ -291,7 +292,7 @@ export default function WebPanelPage() {
                   }}
                 >
                   <div>
-                    <h1 className="font-display" style={{ margin: 0, fontSize: 28 }}>
+                    <h1 className="n-display" style={{ margin: 0, fontSize: 28 }}>
                       Panel de reportes
                     </h1>
                     <div style={{ fontSize: 13, color: 'var(--ink-muted)', marginTop: 2 }}>
@@ -305,7 +306,7 @@ export default function WebPanelPage() {
                         key={p}
                         type="button"
                         onClick={() => setPeriod(p)}
-                        className={period === p ? 'btn btn-primary' : 'btn btn-secondary'}
+                        className={period === p ? 'n-btn n-btn-primary' : 'n-btn n-btn-secondary'}
                         style={{ padding: '9px 14px' }}
                       >
                         {p === 'day' ? 'Día' : p === 'week' ? 'Semana' : 'Mes'}
@@ -316,12 +317,12 @@ export default function WebPanelPage() {
 
                 {/* KPI cards */}
                 <div className="stats-3">
-                  <div className="card anim-fade-up" style={{ ['--delay' as string]: '140ms' }}>
+                  <div className="n-card anim-fade-up" style={{ ['--delay' as string]: '140ms' }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}>
                       Ingresos
                     </div>
                     <div
-                      className="font-display tabular-nums"
+                      className="n-display n-num"
                       style={{
                         fontSize: 28,
                         fontWeight: 600,
@@ -333,24 +334,24 @@ export default function WebPanelPage() {
                     </div>
                   </div>
 
-                  <div className="card anim-fade-up" style={{ ['--delay' as string]: '190ms' }}>
+                  <div className="n-card anim-fade-up" style={{ ['--delay' as string]: '190ms' }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>
                       Gastos
                     </div>
                     <div
-                      className="font-display tabular-nums"
+                      className="n-display n-num"
                       style={{ fontSize: 28, fontWeight: 600, marginTop: 6 }}
                     >
                       {hidden ? '••••••' : formatCOP(report.expense, 'minus')}
                     </div>
                   </div>
 
-                  <div className="card anim-fade-up" style={{ ['--delay' as string]: '240ms' }}>
+                  <div className="n-card anim-fade-up" style={{ ['--delay' as string]: '240ms' }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>
                       Promedio diario gastos
                     </div>
                     <div
-                      className="font-display tabular-nums"
+                      className="n-display n-num"
                       style={{ fontSize: 28, fontWeight: 600, marginTop: 6 }}
                     >
                       {mask(formatCOP(report.dailyAverage.expense))}
@@ -361,7 +362,7 @@ export default function WebPanelPage() {
                 {/* Charts */}
                 <div className="charts-2">
                   <div
-                    className="card anim-fade-up"
+                    className="n-card anim-fade-up"
                     style={{ ['--delay' as string]: '280ms', display: 'grid', gap: 14 }}
                   >
                     <div
@@ -453,7 +454,7 @@ export default function WebPanelPage() {
                   </div>
 
                   <div
-                    className="card anim-fade-up"
+                    className="n-card anim-fade-up"
                     style={{ ['--delay' as string]: '320ms', display: 'grid', gap: 12 }}
                   >
                     <span style={{ fontWeight: 700, fontSize: 15 }}>Gastos por categoría</span>
@@ -476,7 +477,7 @@ export default function WebPanelPage() {
                               >
                                 <span style={{ fontWeight: 600 }}>{cat?.name ?? 'Otros'}</span>
                                 <span
-                                  className="tabular-nums"
+                                  className="n-num"
                                   style={{ color: 'var(--ink-muted)' }}
                                 >
                                   {slice.percent}% · {mask(formatCOP(slice.amount))}
@@ -514,7 +515,7 @@ export default function WebPanelPage() {
               <div style={{ display: 'grid', gap: 18 }}>
                 <form
                   onSubmit={handleAddDemoMovement}
-                  className="card anim-fade-up"
+                  className="n-card anim-fade-up"
                   style={{ display: 'grid', gap: 12 }}
                 >
                   <div style={{ fontWeight: 700, fontSize: 16 }}>
@@ -569,13 +570,13 @@ export default function WebPanelPage() {
                       value={newNote}
                       onChange={(e) => setNewNote(e.target.value)}
                     />
-                    <button type="submit" className="btn btn-primary">
+                    <button type="submit" className="n-btn n-btn-primary">
                       Agregar
                     </button>
                   </div>
                 </form>
 
-                <div className="card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
+                <div className="n-card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
                   <div
                     style={{
                       display: 'flex',
@@ -597,7 +598,7 @@ export default function WebPanelPage() {
                           key={t}
                           type="button"
                           onClick={() => setTypeFilter(t)}
-                          className={typeFilter === t ? 'btn btn-primary' : 'btn btn-secondary'}
+                          className={typeFilter === t ? 'n-btn n-btn-primary' : 'n-btn n-btn-secondary'}
                           style={{ padding: '8px 14px' }}
                         >
                           {t === 'all' ? 'Todos' : t === 'expense' ? 'Gastos' : 'Ingresos'}
@@ -634,7 +635,7 @@ export default function WebPanelPage() {
                             </div>
                           </div>
                           <div
-                            className="tabular-nums"
+                            className="n-num"
                             style={{
                               fontWeight: 700,
                               color: tx.type === 'income' ? 'var(--income)' : 'var(--ink)',
@@ -652,8 +653,8 @@ export default function WebPanelPage() {
 
             {section === 'goals' ? (
               <div style={{ display: 'grid', gap: 18 }}>
-                <div className="card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
-                  <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
+                <div className="n-card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
+                  <h2 className="n-display" style={{ margin: 0, fontSize: 22 }}>
                     Metas de ahorro
                   </h2>
                   <div style={{ display: 'grid', gap: 12 }}>
@@ -714,7 +715,7 @@ export default function WebPanelPage() {
                             />
                           </div>
                           <div
-                            className="tabular-nums"
+                            className="n-num"
                             style={{ fontSize: 13, color: 'var(--ink-muted)' }}
                           >
                             {hidden
@@ -727,8 +728,8 @@ export default function WebPanelPage() {
                   </div>
                 </div>
 
-                <div className="card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
-                  <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
+                <div className="n-card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
+                  <h2 className="n-display" style={{ margin: 0, fontSize: 22 }}>
                     Bolsillos
                   </h2>
                   <div className="stats-3">
@@ -740,7 +741,7 @@ export default function WebPanelPage() {
                           key={p.id}
                           type="button"
                           onClick={() => setPocketFilter(active ? undefined : p.id)}
-                          className="card card-interactive"
+                          className="n-card"
                           style={{
                             textAlign: 'left',
                             cursor: 'pointer',
@@ -754,7 +755,7 @@ export default function WebPanelPage() {
                             {p.name}
                           </div>
                           <div
-                            className="font-display tabular-nums"
+                            className="n-display n-num"
                             style={{ fontSize: 22, marginTop: 8 }}
                           >
                             {mask(formatCOP(bal))}
@@ -768,8 +769,8 @@ export default function WebPanelPage() {
             ) : null}
 
             {section === 'categories' ? (
-              <div className="card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
-                <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
+              <div className="n-card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
+                <h2 className="n-display" style={{ margin: 0, fontSize: 22 }}>
                   Categorías configuradas
                 </h2>
                 <div
