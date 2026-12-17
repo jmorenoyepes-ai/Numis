@@ -171,3 +171,69 @@ export function BorderBeamOverlay() {
     </div>
   );
 }
+
+export interface TiltGlareCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+  accentGradient?: string;
+}
+
+/**
+ * 3D Perspective Tilt + Metallic Glare Card inspired by Aceternity 3D Card & ReactBits.
+ */
+export function TiltGlareCard({
+  children,
+  className = '',
+  style,
+  accentGradient = 'linear-gradient(135deg, rgba(240, 147, 105, 0.22), rgba(255, 253, 249, 0.05))',
+  ...rest
+}: TiltGlareCardProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const rx = (0.5 - py) * 10;
+    const ry = (px - 0.5) * 12;
+    setTilt({ rx, ry, gx: px * 100, gy: py * 100, active: true });
+  };
+
+  const handleLeave = () => {
+    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  };
+
+  return (
+    <div
+      ref={ref}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      className={className}
+      style={{
+        position: 'relative',
+        overflow: 'hidden',
+        transform: `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) scale(${tilt.active ? 1.02 : 1})`,
+        transition: tilt.active
+          ? 'transform 90ms ease-out, border-color 200ms ease'
+          : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease',
+        transformStyle: 'preserve-3d',
+        ...style,
+      }}
+      {...rest}
+    >
+      <div
+        aria-hidden="true"
+        style={{
+          pointerEvents: 'none',
+          position: 'absolute',
+          inset: 0,
+          opacity: tilt.active ? 1 : 0,
+          transition: 'opacity 250ms ease',
+          background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.22), transparent 55%), ${accentGradient}`,
+        }}
+      />
+      <div style={{ position: 'relative', zIndex: 1 }}>{children}</div>
+    </div>
+  );
+}
