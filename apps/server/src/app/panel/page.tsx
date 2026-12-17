@@ -27,7 +27,7 @@ import {
   SpotlightCard,
   TiltGlareCard,
 } from '@/components/web/MotionPrimitives';
-import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
+import { EyeIcon, NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 import {
   clearWebSession,
   readWebSession,
@@ -310,10 +310,12 @@ export default function WebPanelPage() {
                 <button
                   type="button"
                   onClick={() => setHidden((v) => !v)}
-                  className="btn btn-ghost"
-                  style={{ padding: '6px 10px', fontSize: 12 }}
+                  aria-label={hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
+                  title={hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
+                  className="btn btn-secondary"
+                  style={{ width: 36, height: 36, padding: 0, borderRadius: 18 }}
                 >
-                  {hidden ? 'Mostrar saldos' : 'Ocultar (ojito)'}
+                  <EyeIcon hidden={hidden} size={17} />
                 </button>
               </div>
 
@@ -495,10 +497,12 @@ export default function WebPanelPage() {
               <button
                 type="button"
                 onClick={() => setHidden((v) => !v)}
+                aria-label={hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
+                title={hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
                 className="btn btn-secondary"
-                style={{ padding: '7px 12px', fontSize: 12 }}
+                style={{ width: 36, height: 36, padding: 0, borderRadius: 18 }}
               >
-                {hidden ? 'Mostrar' : 'Ojito'}
+                <EyeIcon hidden={hidden} size={17} />
               </button>
             </div>
 

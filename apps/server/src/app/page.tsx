@@ -9,7 +9,7 @@ import {
   Reveal,
   SpotlightCard,
 } from '@/components/web/MotionPrimitives';
-import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
+import { NumisLogoMark, PocketIcon, ThemeToggle } from '@/components/web/NumisBrand';
 
 const KEYPAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '⌫'] as const;
 
@@ -301,13 +301,17 @@ export default function LandingPage() {
                   <button
                     type="button"
                     onClick={() => setPocketMode((v) => !v)}
+                    aria-label={pocketMode ? 'Salir de modo bolsillo' : 'Activar modo bolsillo'}
+                    title={pocketMode ? 'Salir de modo bolsillo' : 'Modo bolsillo'}
                     className={pocketMode ? 'btn btn-primary' : 'btn btn-secondary'}
                     style={{
-                      padding: '6px 12px',
-                      fontSize: 11,
+                      width: 34,
+                      height: 34,
+                      padding: 0,
+                      borderRadius: 17,
                     }}
                   >
-                    {pocketMode ? 'Salir bolsillo' : 'Modo bolsillo'}
+                    <PocketIcon size={16} />
                   </button>
                 </div>
 
