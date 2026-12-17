@@ -1,4 +1,3 @@
-import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import React, { useEffect, useState } from 'react';
 import {
@@ -11,7 +10,20 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { requireOptionalNativeModule } from 'expo';
+
 import { useTheme } from '@/theme';
+
+/**
+ * expo-blur is native: Expo Go has it, but an APK built before it was added doesn't, and
+ * importing it there breaks the screen. Load it only if its native module is present;
+ * otherwise GlassSurface uses the solid surface (the same as "Reduce transparency").
+ */
+const BlurView: typeof import('expo-blur').BlurView | null =
+  Platform.OS !== 'web' && requireOptionalNativeModule('ExpoBlur') === null
+    ? null
+    : // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when the native module exists
+      (require('expo-blur') as typeof import('expo-blur')).BlurView;
 
 export type GlassIntensityVariant = 'control' | 'sheet';
 
@@ -69,7 +81,7 @@ export function GlassSurface({
     borderColor: colors.glassBorder,
   };
 
-  if (reduceTransparency) {
+  if (reduceTransparency || BlurView === null) {
     return (
       <View
         style={[
