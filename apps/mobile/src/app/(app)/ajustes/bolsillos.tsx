@@ -1,6 +1,6 @@
 import { formatCOP } from '@numis/shared';
 import { router } from 'expo-router';
-import { Archive, ArrowsLeftRight, PencilSimple, Plus, Wallet } from 'phosphor-react-native';
+import { Archive, ArrowsLeftRight, PencilSimple, Plus, Trash, Wallet } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,15 +24,17 @@ import {
   Text,
   TextField,
   friendlyErrorMessage,
+  usePrivacy,
 } from '@/ui';
 
 export default function PocketsScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { pockets, create, update, archive, transfer, nameTaken } = usePockets({
+  const { pockets, create, update, archive, remove, canDelete, transfer, nameTaken } = usePockets({
     includeArchived: true,
   });
   const { showUndoToast } = useQuickAddModal();
+  const hidden = usePrivacy((s) => s.hidden);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editingPocketId, setEditingPocketId] = useState<string | null>(null);
@@ -47,6 +49,7 @@ export default function PocketsScreen() {
   const [transferError, setTransferError] = useState<string | null>(null);
 
   const [archiveTargetId, setArchiveTargetId] = useState<string | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const activePockets = (pockets ?? []).filter((p) => !p.archived_at);
   const archivedPockets = (pockets ?? []).filter((p) => Boolean(p.archived_at));
@@ -163,7 +166,7 @@ export default function PocketsScreen() {
                 key={p.id}
                 left={<Wallet size={18} weight="duotone" color={colors.primary} />}
                 title={p.name}
-                subtitle={formatCOP(p.balance)}
+                subtitle={hidden ? '••••••' : formatCOP(p.balance)}
                 right={
                   <View style={[styles.rowLeft, { gap: spacing.sm }]}>
                     <Pressable
@@ -180,14 +183,25 @@ export default function PocketsScreen() {
                       <PencilSimple size={16} color={colors.inkMuted} />
                     </Pressable>
                     {activePockets.length > 1 ? (
-                      <Pressable
-                        onPress={() => setArchiveTargetId(p.id)}
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Archivar ${p.name}`}
-                      >
-                        <Archive size={16} color={colors.inkMuted} />
-                      </Pressable>
+                      canDelete(p.id) ? (
+                        <Pressable
+                          onPress={() => setDeleteTargetId(p.id)}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Eliminar ${p.name}`}
+                        >
+                          <Trash size={16} color={colors.danger} />
+                        </Pressable>
+                      ) : (
+                        <Pressable
+                          onPress={() => setArchiveTargetId(p.id)}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Archivar ${p.name}`}
+                        >
+                          <Archive size={16} color={colors.inkMuted} />
+                        </Pressable>
+                      )
                     ) : null}
                   </View>
                 }
@@ -205,7 +219,7 @@ export default function PocketsScreen() {
               <ListRow
                 key={p.id}
                 title={p.name}
-                subtitle={formatCOP(p.balance)}
+                subtitle={hidden ? '••••••' : formatCOP(p.balance)}
                 right={
                   <Pressable onPress={() => archive(p.id, false)} hitSlop={8}>
                     <Text variant="caption" color="primary">
@@ -300,7 +314,7 @@ export default function PocketsScreen() {
       <ConfirmSheet
         visible={archiveTargetId !== null}
         title="¿Archivar bolsillo?"
-        description="Seguirá apareciendo en tus reportes anteriores, pero no en el selector rápido."
+        description="Este bolsillo tiene saldo o movimientos. Archívalo para guardar tu historia."
         confirmLabel="Archivar"
         destructive
         onConfirm={() => {
@@ -310,6 +324,25 @@ export default function PocketsScreen() {
           setArchiveTargetId(null);
         }}
         onCancel={() => setArchiveTargetId(null)}
+      />
+
+      <ConfirmSheet
+        visible={deleteTargetId !== null}
+        title="¿Eliminar bolsillo?"
+        description="Este bolsillo nunca se usó y se eliminará permanentemente."
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={() => {
+          if (deleteTargetId) {
+            try {
+              remove(deleteTargetId);
+            } catch {
+              setArchiveTargetId(deleteTargetId);
+            }
+          }
+          setDeleteTargetId(null);
+        }}
+        onCancel={() => setDeleteTargetId(null)}
       />
     </View>
   );

@@ -4,6 +4,7 @@ import { type StyleProp, type TextStyle } from 'react-native';
 
 import { type TypographyVariant } from '@/theme';
 import { Text } from './Text';
+import { usePrivacy } from './usePrivacy';
 
 export type AmountType = 'expense' | 'income' | 'neutral';
 
@@ -28,8 +29,9 @@ export function AmountText({
   accessibilityLabel,
   style,
 }: AmountTextProps) {
+  const hidden = usePrivacy((s) => s.hidden);
   const color = type === 'income' ? 'income' : 'ink';
-  const display = formatCOP(amount, SIGN_BY_TYPE[type]);
+  const display = hidden ? '••••••' : formatCOP(amount, SIGN_BY_TYPE[type]);
   const spokenType = type === 'expense' ? 'Gasto' : type === 'income' ? 'Ingreso' : 'Saldo';
 
   return (
@@ -37,7 +39,7 @@ export function AmountText({
       variant={variant}
       color={color}
       tabularNums
-      accessibilityLabel={accessibilityLabel ?? `${spokenType} ${display}`}
+      accessibilityLabel={accessibilityLabel ?? (hidden ? `${spokenType} oculto` : `${spokenType} ${display}`)}
       style={style}
     >
       {display}

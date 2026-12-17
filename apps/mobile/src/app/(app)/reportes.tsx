@@ -1,6 +1,6 @@
 import { formatCOP, type Period } from '@numis/shared';
 import { router } from 'expo-router';
-import { CaretLeft, CaretRight, ChartPieSlice } from 'phosphor-react-native';
+import { CalendarBlank, CaretLeft, CaretRight, ChartPieSlice } from 'phosphor-react-native';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import {
   Card,
   CategoryIcon,
   Chip,
+  DatePickerSheet,
   EmptyState,
   MovementRow,
   ScreenHeader,
@@ -23,6 +24,8 @@ import {
   TerracotaBackdrop,
   Text,
   resolveCategoryPair,
+  toIsoDate,
+  usePrivacy,
 } from '@/ui';
 
 function formatRangeLabel(period: Period, start: Date, end: Date): string {
@@ -47,6 +50,8 @@ export default function ReportsScreen() {
 
   const report = useReport(period, anchorDate, pocketId);
   const { pockets = [] } = usePockets();
+  const hidden = usePrivacy((s) => s.hidden);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   const categoryExpenseGroups = useMovements(
     selectedCategory && report
@@ -160,9 +165,17 @@ export default function ReportsScreen() {
             >
               <CaretLeft size={18} color={colors.ink} />
             </Pressable>
-            <Text variant="label" color="inkMuted">
-              {report ? formatRangeLabel(period, report.range.start, report.range.end) : '…'}
-            </Text>
+            <Pressable
+              onPress={() => setDatePickerOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Elegir fecha del reporte"
+              style={[styles.row, { gap: 6, paddingVertical: 6, paddingHorizontal: 10 }]}
+            >
+              <CalendarBlank size={16} color={colors.primary} />
+              <Text variant="label" color="ink" numberOfLines={1}>
+                {report ? formatRangeLabel(period, report.range.start, report.range.end) : '…'}
+              </Text>
+            </Pressable>
             <Pressable
               onPress={() => setAnchorDate((d) => nextPeriod(period, d))}
               hitSlop={10}
@@ -213,7 +226,7 @@ export default function ReportsScreen() {
                     Ingresos
                   </Text>
                   <Text variant="heading" color="income" tabularNums>
-                    {formatCOP(income, 'plus')}
+                    {hidden ? '••••••' : formatCOP(income, 'plus')}
                   </Text>
                 </View>
 
@@ -227,7 +240,7 @@ export default function ReportsScreen() {
                     Gastos
                   </Text>
                   <Text variant="heading" color="ink" tabularNums>
-                    {formatCOP(expense, 'minus')}
+                    {hidden ? '••••••' : formatCOP(expense, 'minus')}
                   </Text>
                 </View>
               </View>
@@ -241,13 +254,14 @@ export default function ReportsScreen() {
                   color={balance >= 0 ? 'income' : 'ink'}
                   tabularNums
                 >
-                  {formatCOP(Math.abs(balance), balance >= 0 ? 'plus' : 'minus')}
+                  {hidden ? '••••••' : formatCOP(Math.abs(balance), balance >= 0 ? 'plus' : 'minus')}
                 </Text>
               </View>
 
               <Text variant="caption" color="inkMuted" tabularNums>
-                Promedio diario de gastos: {formatCOP(report.dailyAverage.expense)} ·{' '}
-                {report.count} movimientos
+                Promedio diario de gastos:{' '}
+                {hidden ? '••••' : formatCOP(report.dailyAverage.expense)} · {report.count}{' '}
+                movimientos
               </Text>
             </>
           )}
@@ -384,7 +398,7 @@ export default function ReportsScreen() {
                       Total
                     </Text>
                     <Text variant="label" tabularNums numberOfLines={1}>
-                      {formatCOP(expense)}
+                      {hidden ? '••••' : formatCOP(expense)}
                     </Text>
                   </View>
                 </View>
@@ -429,7 +443,7 @@ export default function ReportsScreen() {
                           {slice.percent}%
                         </Text>
                         <Text variant="label" tabularNums>
-                          {formatCOP(slice.amount)}
+                          {hidden ? '••••' : formatCOP(slice.amount)}
                         </Text>
                         <CaretRight size={14} color={colors.inkMuted} />
                       </View>
@@ -476,6 +490,21 @@ export default function ReportsScreen() {
           )}
         </View>
       </Sheet>
+
+      <DatePickerSheet
+        visible={datePickerOpen}
+        onClose={() => setDatePickerOpen(false)}
+        title="Fecha del reporte"
+        value={toIsoDate(anchorDate)}
+        allowClear={false}
+        onChange={(iso) => {
+          if (!iso) return;
+          const next = new Date(`${iso}T12:00:00`);
+          if (!Number.isNaN(next.getTime())) {
+            setAnchorDate(next);
+          }
+        }}
+      />
     </View>
   );
 }

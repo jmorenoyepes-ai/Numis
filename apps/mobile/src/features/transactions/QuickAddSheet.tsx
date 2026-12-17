@@ -21,11 +21,13 @@ import {
   Button,
   CategoryIcon,
   Chip,
+  DatePickerSheet,
   SegmentedControl,
   Sheet,
   Text,
   friendlyErrorMessage,
   resolveCategoryPair,
+  toIsoDate,
 } from '@/ui';
 
 export interface QuickAddSheetProps {
@@ -66,7 +68,9 @@ export function QuickAddSheet({
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showPockets, setShowPockets] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [dayOffset, setDayOffset] = useState<0 | 1 | 2>(0);
+  const [customDateIso, setCustomDateIso] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const activeCategoryId = selectedCategoryId ?? last?.categoryId ?? categories[0]?.id ?? null;
@@ -109,14 +113,20 @@ export function QuickAddSheet({
       return;
     }
     try {
-      const occurred = new Date();
-      if (dayOffset > 0) occurred.setDate(occurred.getDate() - dayOffset);
+      let occurredAtIso: string | undefined;
+      if (customDateIso) {
+        occurredAtIso = new Date(`${customDateIso}T12:00:00`).toISOString();
+      } else if (dayOffset > 0) {
+        const occurred = new Date();
+        occurred.setDate(occurred.getDate() - dayOffset);
+        occurredAtIso = occurred.toISOString();
+      }
       const res = save({
         amount,
         categoryId: activeCategoryId,
         pocketId: activePocket.id,
         note: note.trim() || null,
-        ...(dayOffset > 0 ? { occurredAt: occurred.toISOString() } : {}),
+        ...(occurredAtIso ? { occurredAt: occurredAtIso } : {}),
       });
       if (Platform.OS !== 'web') {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -197,7 +207,13 @@ export function QuickAddSheet({
               ]}
             >
               <Text variant="caption" color="inkMuted">
-                {dayOffset === 0 ? es.quickAdd.dateToday : dayOffset === 1 ? 'Ayer' : 'Hace 2 días'}
+                {customDateIso
+                  ? customDateIso
+                  : dayOffset === 0
+                    ? es.quickAdd.dateToday
+                    : dayOffset === 1
+                      ? 'Ayer'
+                      : 'Hace 2 días'}
               </Text>
               <CaretDown size={12} weight="bold" color={colors.inkMuted} />
             </Pressable>
@@ -229,18 +245,38 @@ export function QuickAddSheet({
                 [2, 'Hace 2 días'],
               ] as const
             ).map(([offset, label]) => (
-              <Chip
+                <Chip
                 key={offset}
                 label={label}
-                selected={dayOffset === offset}
+                selected={!customDateIso && dayOffset === offset}
                 onPress={() => {
+                  setCustomDateIso(null);
                   setDayOffset(offset);
                   setShowDatePicker(false);
                 }}
               />
             ))}
+            <Chip
+              label="Elegir fecha"
+              selected={customDateIso !== null}
+              onPress={() => {
+                setShowDatePicker(false);
+                setCalendarOpen(true);
+              }}
+            />
           </View>
         ) : null}
+
+        <DatePickerSheet
+          visible={calendarOpen}
+          onClose={() => setCalendarOpen(false)}
+          title="Fecha del movimiento"
+          value={customDateIso ?? toIsoDate(new Date())}
+          allowClear={false}
+          onChange={(iso) => {
+            if (iso) setCustomDateIso(iso);
+          }}
+        />
 
         {/* Categories in grid */}
         <View style={[styles.gridWrap, { gap: spacing.xs }]}>
@@ -305,7 +341,7 @@ export function QuickAddSheet({
           </Pressable>
         )}
 
-        {favorites.length > 0 ? (
+        {kind === 'expense' && favorites.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={[styles.rowGap, { gap: spacing.xs }]}>
               {favorites.slice(0, 6).map((fav) => (

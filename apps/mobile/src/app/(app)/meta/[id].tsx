@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useGoal, useGoalActions } from '@/features/goals/hooks';
+import { useGoal, useGoalActions, useGoalRoom } from '@/features/goals/hooks';
 import { useQuickAddModal } from '@/features/transactions/QuickAddContext';
 import { usePockets } from '@/features/transactions/hooks';
 import { categoryColors, useTheme } from '@/theme';
@@ -28,6 +28,7 @@ import {
   Text,
   TextField,
   friendlyErrorMessage,
+  usePrivacy,
 } from '@/ui';
 
 const GOAL_ICONS = ['Target', 'Airplane', 'House', 'GraduationCap', 'Car', 'PiggyBank'] as const;
@@ -40,6 +41,7 @@ export default function GoalDetailScreen() {
   const { deposit, withdraw, update, archive } = useGoalActions();
   const { pockets = [] } = usePockets();
   const { showUndoToast } = useQuickAddModal();
+  const hidden = usePrivacy((s) => s.hidden);
 
   const [moneyMode, setMoneyMode] = useState<'deposit' | 'withdraw' | null>(null);
   const [moneyAmount, setMoneyAmount] = useState(0);
@@ -59,6 +61,8 @@ export default function GoalDetailScreen() {
   const [archiveError, setArchiveError] = useState<string | null>(null);
 
   const activePocketId = pocketId ?? pockets[0]?.id ?? null;
+  const room = useGoalRoom(goal?.id, activePocketId ?? undefined);
+  const depositOverMax = moneyMode === 'deposit' && room !== null && room !== undefined && moneyAmount > room.max;
 
   const openEditSheet = () => {
     if (!goal) return;
@@ -73,6 +77,24 @@ export default function GoalDetailScreen() {
 
   const handleMoneySubmit = () => {
     if (!goal || !activePocketId || !moneyMode || moneyAmount <= 0) return;
+    if (moneyMode === 'deposit') {
+      const selectedPocket = pockets.find((p) => p.id === activePocketId);
+      if (selectedPocket && moneyAmount > selectedPocket.balance) {
+        setError(
+          `Este monto supera tu saldo disponible en ${selectedPocket.name} (${formatCOP(selectedPocket.balance)}).`,
+        );
+        return;
+      }
+      if (goal.saved + moneyAmount > goal.target_amount) {
+        const remaining = Math.max(0, goal.target_amount - goal.saved);
+        setError(
+          remaining === 0
+            ? `Esta meta ya alcanzó su objetivo de ${formatCOP(goal.target_amount)}.`
+            : `Con este aporte superarías el objetivo de ${formatCOP(goal.target_amount)}. Te faltan ${formatCOP(remaining)}.`,
+        );
+        return;
+      }
+    }
     try {
       if (moneyMode === 'deposit') {
         const res = deposit({ goalId: goal.id, pocketId: activePocketId, amount: moneyAmount });
@@ -102,6 +124,24 @@ export default function GoalDetailScreen() {
 
   const handleSaveEdit = () => {
     if (!goal || !editName.trim() || editTarget <= 0) return;
+    if (moneyMode === 'deposit') {
+      const selectedPocket = pockets.find((p) => p.id === activePocketId);
+      if (selectedPocket && moneyAmount > selectedPocket.balance) {
+        setError(
+          `Este monto supera tu saldo disponible en ${selectedPocket.name} (${formatCOP(selectedPocket.balance)}).`,
+        );
+        return;
+      }
+      if (goal.saved + moneyAmount > goal.target_amount) {
+        const remaining = Math.max(0, goal.target_amount - goal.saved);
+        setError(
+          remaining === 0
+            ? `Esta meta ya alcanzó su objetivo de ${formatCOP(goal.target_amount)}.`
+            : `Con este aporte superarías el objetivo de ${formatCOP(goal.target_amount)}. Te faltan ${formatCOP(remaining)}.`,
+        );
+        return;
+      }
+    }
     try {
       update(goal.id, {
         name: editName.trim(),
@@ -119,6 +159,24 @@ export default function GoalDetailScreen() {
 
   const handleArchive = () => {
     if (!goal) return;
+    if (moneyMode === 'deposit') {
+      const selectedPocket = pockets.find((p) => p.id === activePocketId);
+      if (selectedPocket && moneyAmount > selectedPocket.balance) {
+        setError(
+          `Este monto supera tu saldo disponible en ${selectedPocket.name} (${formatCOP(selectedPocket.balance)}).`,
+        );
+        return;
+      }
+      if (goal.saved + moneyAmount > goal.target_amount) {
+        const remaining = Math.max(0, goal.target_amount - goal.saved);
+        setError(
+          remaining === 0
+            ? `Esta meta ya alcanzó su objetivo de ${formatCOP(goal.target_amount)}.`
+            : `Con este aporte superarías el objetivo de ${formatCOP(goal.target_amount)}. Te faltan ${formatCOP(remaining)}.`,
+        );
+        return;
+      }
+    }
     try {
       archive(goal.id, true);
       setArchiveOpen(false);
@@ -205,22 +263,22 @@ export default function GoalDetailScreen() {
                   </Text>
                 </View>
                 <Text variant="body" color="income">
-                  Ya completaste los {formatCOP(goal.target_amount)} para {goal.name}.
+                  Ya completaste los {hidden ? '••••••' : formatCOP(goal.target_amount)} para {goal.name}.
                 </Text>
               </Card>
             ) : null}
 
             <Card style={{ gap: spacing.md }}>
               <Text variant="amountXl" tabularNums>
-                {formatCOP(goal.saved)}
+                {hidden ? '$ ••••••' : formatCOP(goal.saved)}
               </Text>
               <Text variant="caption" color="inkMuted" tabularNums>
-                Objetivo: {formatCOP(goal.target_amount)} · Te faltan {formatCOP(goal.remaining)} (
-                {pct}%)
+                Objetivo: {hidden ? '••••••' : formatCOP(goal.target_amount)} · Te faltan{' '}
+                {hidden ? '••••••' : formatCOP(goal.remaining)} ({hidden ? '••%' : `${pct}%`})
               </Text>
 
               <ProgressBar
-                progress={goal.progress}
+                progress={hidden ? 0 : goal.progress}
                 color={goal.status === 'completed' ? colors.income : colors.primary}
               />
 
@@ -273,8 +331,9 @@ export default function GoalDetailScreen() {
                   Tu plan de ahorro
                 </Text>
                 <Text variant="body" tabularNums>
-                  {formatCOP(goal.plan.daily)} al día · {formatCOP(goal.plan.weekly)} a la semana ·{' '}
-                  {formatCOP(goal.plan.monthly)} al mes
+                  {hidden
+                    ? '•••• al día · •••• a la semana · •••• al mes'
+                    : `${formatCOP(goal.plan.daily)} al día · ${formatCOP(goal.plan.weekly)} a la semana · ${formatCOP(goal.plan.monthly)} al mes`}
                 </Text>
               </Card>
             ) : goal.scenarios.length > 0 ? (
@@ -284,7 +343,8 @@ export default function GoalDetailScreen() {
                 </Text>
                 {goal.scenarios.map((s, idx) => (
                   <Text key={idx} variant="caption" color="inkMuted" tabularNums>
-                    • Ahorrando {formatCOP(s.dailyAmount)} al día llegas en {s.days} días (
+                    • Ahorrando {hidden ? '••••' : formatCOP(s.dailyAmount)} al día llegas en{' '}
+                    {s.days} días (
                     {new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short' }).format(
                       s.reachedOn,
                     )}
@@ -344,15 +404,24 @@ export default function GoalDetailScreen() {
           <AmountField
             label="Monto"
             value={moneyAmount}
-            onChangeValue={setMoneyAmount}
+            onChangeValue={(v) => {
+              setError(null);
+              setMoneyAmount(v);
+            }}
             error={error ?? undefined}
           />
+
+          {moneyMode === 'deposit' && room ? (
+            <Text variant="caption" color={depositOverMax ? 'danger' : 'inkMuted'} tabularNums>
+              Máximo {formatCOP(room.max)}
+            </Text>
+          ) : null}
 
           <Button
             label={moneyMode === 'deposit' ? 'Confirmar aporte' : 'Confirmar retiro'}
             size="lg"
             variant="primary"
-            disabled={moneyAmount <= 0}
+            disabled={moneyAmount <= 0 || depositOverMax}
             onPress={handleMoneySubmit}
           />
         </View>
