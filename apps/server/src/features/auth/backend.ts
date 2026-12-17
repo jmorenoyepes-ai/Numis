@@ -1,4 +1,4 @@
-import type { Profile, Session } from '@numis/shared';
+import type { PrivacyConsent, Profile, Session } from '@numis/shared';
 
 /**
  * What the auth endpoints need from Supabase. The real implementation lives in
@@ -9,8 +9,12 @@ export interface AuthBackend {
   findProfileByUsername(username: string): Promise<Profile | null>;
   getProfile(userId: string): Promise<Profile | null>;
   getEmail(userId: string): Promise<string | null>;
-  /** Creates a confirmed user. */
-  createUser(email: string, password: string): Promise<{ id: string } | 'EMAIL_TAKEN'>;
+  /** Creates a confirmed user, recording which privacy policy they accepted and when (RNF-18). */
+  createUser(
+    email: string,
+    password: string,
+    consent: PrivacyConsent,
+  ): Promise<{ id: string } | 'EMAIL_TAKEN'>;
   /** Cleanup of a half-created signup: logs errors, never throws. */
   deleteUser(userId: string): Promise<void>;
   /** RF-AUTH-09: deletes the Auth user; every table goes with it (on delete cascade). Throws on error. */

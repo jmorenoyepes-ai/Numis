@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { id } from './entities';
+import { PRIVACY_POLICY_VERSION } from '../legal/privacyPolicy';
 
 /** Error body returned by every endpoint (docs/07 › Convenciones). */
 export const apiErrorCode = z.enum([
@@ -46,6 +47,10 @@ export const signupRequestSchema = z.object({
   username: usernameSchema,
   password: passwordSchema,
   displayName: z.string().trim().min(1).max(40),
+  // RNF-18: the person ticked the box for the policy in force; an older version is refused.
+  acceptedPolicyVersion: z.literal(PRIVACY_POLICY_VERSION, {
+    error: 'Debes aceptar la política de privacidad vigente',
+  }),
 });
 export type SignupRequest = z.infer<typeof signupRequestSchema>;
 
@@ -69,7 +74,9 @@ export const changePasswordRequestSchema = z
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
 /** DELETE /me: the user types their username to confirm. */
-export const deleteAccountRequestSchema = z.object({ confirmUsername: z.string().trim().toLowerCase().min(1) });
+export const deleteAccountRequestSchema = z.object({
+  confirmUsername: z.string().trim().toLowerCase().min(1),
+});
 export type DeleteAccountRequest = z.infer<typeof deleteAccountRequestSchema>;
 
 export const sessionSchema = z.object({
@@ -155,7 +162,9 @@ export type PullResponse = z.infer<typeof pullResponseSchema>;
 // ── Foto de perfil (RF-SET-02) ───────────────────────────────────────────
 
 /** Storage path of a profile photo: "<user_id>/<uuid>.jpg", always in the owner's folder. */
-export const avatarPathSchema = z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/, 'Ruta de foto inválida');
+export const avatarPathSchema = z
+  .string()
+  .regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/, 'Ruta de foto inválida');
 
 /** `profiles.prefs.avatar`: travels with the sync so every phone knows which photo to show. */
 export const avatarPrefSchema = z.object({ path: avatarPathSchema });

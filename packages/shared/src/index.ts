@@ -12,3 +12,4 @@ export * from './calc/habits';
 export * from './calc/recurring';
 export * from './calc/smart';
 export * from './calc/csv';
+export * from './legal/privacyPolicy';

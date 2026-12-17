@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newId, recurringOccurrenceId } from '../ids';
+import { PRIVACY_POLICY_VERSION } from '../legal/privacyPolicy';
 import { pullQuerySchema, pushRequestSchema, signupRequestSchema } from './api';
 import { transactionSchema } from './entities';
 
@@ -63,7 +64,7 @@ describe('transactionSchema', () => {
 });
 
 describe('signupRequestSchema (RF-AUTH-02, 03)', () => {
-  const valid = { email: 'caro@example.com', username: 'Caro.92', password: 'clave1234', displayName: 'Caro' };
+  const valid = { email: 'caro@example.com', username: 'Caro.92', password: 'clave1234', displayName: 'Caro', acceptedPolicyVersion: PRIVACY_POLICY_VERSION };
 
   it('normalizes the username to lowercase', () => {
     const r = signupRequestSchema.parse(valid);

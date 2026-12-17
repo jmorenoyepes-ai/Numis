@@ -1,3 +1,4 @@
+import { PRIVACY_POLICY_VERSION } from '@numis/shared';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Check, CheckSquare, Square } from 'phosphor-react-native';
@@ -135,6 +136,8 @@ export default function SignupScreen() {
       username: username.trim().toLowerCase(),
       email: email.trim(),
       password,
+      // Only reached with the box ticked (just above): the server records this version (RNF-18).
+      acceptedPolicyVersion: PRIVACY_POLICY_VERSION,
     });
     setSubmitting(false);
 
@@ -228,13 +231,13 @@ export default function SignupScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={cid}
                       accessibilityState={{ selected }}
-                        style={[
-                          styles.colorDot,
-                          {
-                            backgroundColor: pair.fg,
-                            borderColor: selected ? colors.primary : 'transparent',
-                          },
-                        ]}
+                      style={[
+                        styles.colorDot,
+                        {
+                          backgroundColor: pair.fg,
+                          borderColor: selected ? colors.primary : 'transparent',
+                        },
+                      ]}
                     />
                   );
                 })}

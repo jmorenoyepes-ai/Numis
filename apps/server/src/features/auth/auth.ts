@@ -32,7 +32,10 @@ export async function signup(body: unknown, backend: AuthBackend): Promise<AuthR
     throw new ApiHttpError(409, 'USERNAME_TAKEN', 'Ese usuario ya está pedido');
   }
 
-  const created = await backend.createUser(input.email, input.password);
+  const created = await backend.createUser(input.email, input.password, {
+    version: input.acceptedPolicyVersion,
+    accepted_at: new Date().toISOString(),
+  });
   if (created === 'EMAIL_TAKEN') {
     throw new ApiHttpError(409, 'EMAIL_TAKEN', 'Ya existe una cuenta con ese correo');
   }

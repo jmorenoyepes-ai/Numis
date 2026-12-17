@@ -64,7 +64,7 @@ Equilibrio entre rapidez y privacidad: **se puede escribir, no se puede leer**.
 | Fuga de la service role | Solo en el servidor; revisar con `git-secrets`/escaneo de GitHub |
 
 ## Privacidad (Ley 1581 de 2012)
-- Pantalla de **política de privacidad** y casilla de aceptación en el registro.
+- Pantalla de **política de privacidad** y casilla de aceptación en el registro. El texto vive en `packages/shared/src/legal/privacyPolicy.ts` (lo usan la app y la web) con su versión `PRIVACY_POLICY_VERSION`; el registro solo acepta la versión vigente y el servidor guarda qué versión aceptó cada persona y cuándo (`app_metadata.privacy_policy`). Si el texto cambia en algo importante, se sube la versión y se vuelve a pedir la aceptación.
 - Datos mínimos: correo, usuario, nombre visible y los movimientos.
 - **Exportar** (CSV) y **eliminar la cuenta** desde Ajustes.
 - No hay analítica de terceros en la v1.

@@ -26,7 +26,11 @@ export const supabaseAuthBackend: AuthBackend = {
   },
 
   async getProfile(userId) {
-    const { data, error } = await supabaseAdmin().from('profiles').select('*').eq('id', userId).maybeSingle();
+    const { data, error } = await supabaseAdmin()
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
     if (error) throw error;
     return data ? toProfile(data) : null;
   },
@@ -37,11 +41,13 @@ export const supabaseAuthBackend: AuthBackend = {
     return data.user.email ?? null;
   },
 
-  async createUser(email, password) {
+  async createUser(email, password, consent) {
     const { data, error } = await supabaseAdmin().auth.admin.createUser({
       email,
       password,
       email_confirm: true,
+      // app_metadata only changes with the secret key: the person cannot rewrite their consent.
+      app_metadata: { privacy_policy: consent },
     });
     if (error) {
       if (error.code === 'email_exists' || error.status === 422) return 'EMAIL_TAKEN';
@@ -61,12 +67,18 @@ export const supabaseAuthBackend: AuthBackend = {
   },
 
   async updatePassword(userId, newPassword) {
-    const { error } = await supabaseAdmin().auth.admin.updateUserById(userId, { password: newPassword });
+    const { error } = await supabaseAdmin().auth.admin.updateUserById(userId, {
+      password: newPassword,
+    });
     if (error) throw error;
   },
 
   async insertProfile(profile) {
-    const { data, error } = await supabaseAdmin().from('profiles').insert(profile).select('*').single();
+    const { data, error } = await supabaseAdmin()
+      .from('profiles')
+      .insert(profile)
+      .select('*')
+      .single();
     if (error) {
       if (error.code === '23505') return 'USERNAME_TAKEN';
       throw error;

@@ -29,12 +29,13 @@ Los esquemas de entrada y salida están en `packages/shared/src/schemas/` (Zod);
 | Método y ruta | Auth | Cuerpo / query | Respuesta |
 |---|---|---|---|
 | `GET /auth/username-available?u=juanito` | No | | `{ available: boolean }` |
-| `POST /auth/signup` | No | `{ email, username, password, displayName }` | `201 { session, profile }` |
+| `POST /auth/signup` | No | `{ email, username, password, displayName, acceptedPolicyVersion }` | `201 { session, profile }` |
 | `POST /auth/login` | No | `{ identifier, password }` (correo **o** usuario) | `200 { session, profile }` |
 | `POST /auth/recover` | No | `{ email }` | `202` siempre (no revela si el correo existe) |
 
 - `session` = `{ access_token, refresh_token, expires_at }`. La app llama `supabase.auth.setSession(session)` y desde ahí **supabase-js refresca el token solo**.
 - `signup` crea el usuario en Supabase Auth y la fila de `profiles` en una sola operación; si falla la segunda, borra la primera.
+- `acceptedPolicyVersion` debe ser la versión vigente de la política de privacidad (`PRIVACY_POLICY_VERSION` de `shared`); si no, 400. El servidor guarda `{ version, accepted_at }` en `app_metadata.privacy_policy` del usuario de Supabase Auth, que solo se cambia con la clave secreta (RNF-18).
 - `login` con usuario: el servidor busca el correo por `username` (con la service role) e inicia sesión. Devuelve el mismo error para usuario inexistente o contraseña incorrecta.
 
 ### Perfil
