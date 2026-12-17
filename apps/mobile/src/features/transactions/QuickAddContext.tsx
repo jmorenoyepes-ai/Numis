@@ -72,7 +72,7 @@ export function QuickAddProvider({ children }: { children: React.ReactNode }) {
       setVisible(false);
       if (roundup) {
         showActionToast(roundup.text, 'Sí, mándalo', () => {
-          const sentMsg = sendRoundup(roundup);
+          const sentMsg = sendRoundup(roundup, id);
           showActionToast(sentMsg, es.common.undo, () => undo(id));
         });
         return;
