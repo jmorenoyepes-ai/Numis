@@ -145,17 +145,29 @@ export default function CategoriesScreen() {
                             setCreateOpen(true);
                           }}
                           hitSlop={8}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Editar ${cat.name}`}
                         >
                           <PencilSimple size={16} color={colors.inkMuted} />
                         </Pressable>
                         {cat.archived_at ? (
-                          <Pressable onPress={() => archive(cat.id, false)} hitSlop={8}>
+                          <Pressable
+                            onPress={() => archive(cat.id, false)}
+                            hitSlop={8}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Reactivar ${cat.name}`}
+                          >
                             <Text variant="caption" color="primary">
                               {es.settings.categories.unarchiveBtn}
                             </Text>
                           </Pressable>
                         ) : (
-                          <Pressable onPress={() => setArchiveTargetId(cat.id)} hitSlop={8}>
+                          <Pressable
+                            onPress={() => setArchiveTargetId(cat.id)}
+                            hitSlop={8}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Archivar ${cat.name}`}
+                          >
                             <Archive size={16} color={colors.inkMuted} />
                           </Pressable>
                         )}

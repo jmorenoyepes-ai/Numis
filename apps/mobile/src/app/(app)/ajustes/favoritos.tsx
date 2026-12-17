@@ -123,6 +123,8 @@ export default function FavoritesSettingsScreen() {
                       onPress={() => moveFavorite(idx, -1)}
                       disabled={idx === 0}
                       hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Subir ${fav.label}`}
                       style={{ opacity: idx === 0 ? 0.3 : 1 }}
                     >
                       <ArrowUp size={16} color={colors.inkMuted} />
@@ -131,11 +133,18 @@ export default function FavoritesSettingsScreen() {
                       onPress={() => moveFavorite(idx, 1)}
                       disabled={idx === favorites.length - 1}
                       hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Bajar ${fav.label}`}
                       style={{ opacity: idx === favorites.length - 1 ? 0.3 : 1 }}
                     >
                       <ArrowDown size={16} color={colors.inkMuted} />
                     </Pressable>
-                    <Pressable onPress={() => setDeleteTargetId(fav.id)} hitSlop={8}>
+                    <Pressable
+                      onPress={() => setDeleteTargetId(fav.id)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Eliminar ${fav.label}`}
+                    >
                       <Trash size={16} color={colors.danger} />
                     </Pressable>
                   </View>
