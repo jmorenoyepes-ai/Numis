@@ -1,4 +1,4 @@
-import { usernameSchema, type LoginRequest, type SignupRequest } from '@numis/shared';
+import { usernameSchema, type ChangePasswordRequest, type LoginRequest, type SignupRequest } from '@numis/shared';
 import { useMemo } from 'react';
 import { ZodError } from 'zod';
 
@@ -32,6 +32,7 @@ async function attempt(action: () => Promise<unknown>): Promise<AuthResult> {
 export function useAuthActions() {
   const signUp = useSession((s) => s.signUp);
   const signIn = useSession((s) => s.signIn);
+  const deleteAccount = useSession((s) => s.deleteAccount);
 
   return useMemo(
     () => ({
@@ -48,7 +49,11 @@ export function useAuthActions() {
       signup: (input: SignupRequest) => attempt(() => signUp(input)),
       login: (input: LoginRequest) => attempt(() => signIn(input)),
       recover: (email: string) => attempt(() => accountApi.requestPasswordRecovery(email)),
+      /** HU-62. Needs internet; a wrong current password answers "Tu contraseña actual no es correcta". */
+      changePassword: (input: ChangePasswordRequest) => attempt(() => accountApi.changePassword(input)),
+      /** HU-61. Needs internet; on success the app goes back to the welcome screen. */
+      deleteAccount: (confirmUsername: string) => attempt(() => deleteAccount(confirmUsername)),
     }),
-    [signUp, signIn],
+    [signUp, signIn, deleteAccount],
   );
 }

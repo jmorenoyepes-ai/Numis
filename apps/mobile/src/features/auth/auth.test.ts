@@ -5,7 +5,17 @@ import { createTestDb } from '@/db/testing/node-sqlite';
 import { ApiError, apiRequest, type ApiRequest } from '@/lib/api';
 import { deviceSettingsRepo } from '@/repos/deviceSettings';
 import { pocketsRepo } from '@/repos';
-import { currentUser, isUsernameAvailable, pendingChanges, signIn, signOut, signUp, type AuthDeps } from './auth';
+import {
+  changePassword,
+  currentUser,
+  deleteAccount,
+  isUsernameAvailable,
+  pendingChanges,
+  signIn,
+  signOut,
+  signUp,
+  type AuthDeps,
+} from './auth';
 
 const userId = newId();
 const response: AuthResponse = {
@@ -40,6 +50,7 @@ beforeEach(async () => {
     },
     storeSession: async (s) => void stored.push(s),
     clearSession: async () => void stored.splice(0),
+    accessToken: async () => (stored.length > 0 ? 'token-a' : null),
   };
 });
 
@@ -177,5 +188,46 @@ describe('onboarding only for new accounts (docs/06 › Primer inicio de sesión
     expect(deviceSettingsRepo.needsOnboarding(other)).toBe(false);
     await signOut(deps);
     expect(deviceSettingsRepo.needsOnboarding(db)).toBe(false);
+  });
+});
+
+describe('account settings (HU-61, HU-62)', () => {
+  it('changes the password with the session token and keeps the user signed in', async () => {
+    await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
+    await changePassword(deps, { currentPassword: 'clave1234', newPassword: 'nueva5678' });
+    const call = deps.calls.at(-1);
+    expect(call?.path).toBe('/me/password');
+    expect(call?.request).toMatchObject({ method: 'POST', token: 'token-a', body: { currentPassword: 'clave1234', newPassword: 'nueva5678' } });
+    expect(currentUser(db)?.id).toBe(userId);
+  });
+
+  it('checks the new password on the phone before calling the API', async () => {
+    await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
+    const before = deps.calls.length;
+    await expect(changePassword(deps, { currentPassword: 'clave1234', newPassword: 'corta' })).rejects.toThrow();
+    expect(deps.calls).toHaveLength(before);
+  });
+
+  it('asks to sign in again when there is no session token', async () => {
+    await expect(changePassword(deps, { currentPassword: 'clave1234', newPassword: 'nueva5678' })).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    });
+  });
+
+  it('deleting the account calls DELETE /me and then erases this phone, like signing out', async () => {
+    await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
+    await deleteAccount(deps, 'caro.92');
+    expect(deps.calls.at(-1)).toMatchObject({ path: '/me', request: { method: 'DELETE', token: 'token-a', body: { confirmUsername: 'caro.92' } } });
+    expect(currentUser(db)).toBeNull();
+    expect(deps.stored).toEqual([]);
+  });
+
+  it('keeps everything on the phone when the server refuses the deletion', async () => {
+    await signIn(deps, { identifier: 'caro.92', password: 'clave1234' });
+    deps.api = async () => {
+      throw new ApiError('VALIDATION_ERROR', 'El usuario no coincide', 400);
+    };
+    await expect(deleteAccount(deps, 'otra')).rejects.toThrow('El usuario no coincide');
+    expect(currentUser(db)?.id).toBe(userId);
   });
 });

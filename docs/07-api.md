@@ -42,8 +42,8 @@ Los esquemas de entrada y salida están en `packages/shared/src/schemas/` (Zod);
 |---|---|---|
 | `GET /me` | | `{ profile }` |
 | `PATCH /me` | `{ displayName?, avatarColor?, prefs? }` | `{ profile }` |
-| `POST /me/password` | `{ currentPassword, newPassword }` | `204` |
-| `DELETE /me` | `{ confirmUsername }` | `204` — borra todos los datos y el usuario de Auth |
+| `POST /me/password` | `{ currentPassword, newPassword }` | `204`. `401 INVALID_CREDENTIALS` si la actual no es correcta; la nueva debe ser distinta |
+| `DELETE /me` | `{ confirmUsername }` | `204` — borra el usuario de Auth y, en cascada, todos sus datos. `400` si el usuario no coincide. El celular luego borra sus datos locales, como al cerrar sesión |
 
 > Las preferencias también viajan por el sync como parte de `profiles`; `PATCH /me` existe para la web.
 
@@ -81,6 +81,12 @@ Ordenado por `server_version` ascendente, incluye filas con `deleted_at`.
 
 ### Exportación
 `GET /export.csv?from=2026-01-01&to=2026-12-31` → `text/csv` (lo usa la web; la app exporta localmente).
+
+Formato del archivo (RF-AUTH-10), el mismo en la app y la web: `movementsToCsv()` de `packages/shared/src/calc/csv.ts`.
+- Columnas: `Fecha` (AAAA-MM-DD), `Hora` (HH:mm, hora local), `Tipo` (Gasto, Ingreso, Traslado, Aporte a meta, Retiro de meta), `Monto` (pesos enteros, sin signo ni puntos), `Categoría`, `Bolsillo`, `Bolsillo destino`, `Meta`, `Nota`.
+- Separador `;` (Excel en español usa la coma para decimales), UTF-8 con BOM para las tildes, fin de línea CRLF, del más viejo al más nuevo, sin borrados.
+- Un texto que empieza con `=`, `+`, `-` o `@` lleva un `'` adelante, para que la hoja de cálculo nunca lo ejecute como fórmula.
+- Nombre: `numis-movimientos-AAAA-MM-DD.csv`. En el celular se comparte con la hoja del sistema (`expo-sharing`); si ese módulo falta en la APK, se comparte como texto.
 
 ### Para la web (Fase 7, se detallan al empezar esa fase)
 `GET/POST/PATCH/DELETE` sobre `/pockets`, `/categories`, `/goals`, `/transactions` y `GET /reports/summary?period=month&date=2026-12-01`. Escriben con las **mismas reglas** que el push (pasan `updated_at` del servidor), así lo que se edita en la web llega a la app por el pull.

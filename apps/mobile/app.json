@@ -44,7 +44,8 @@
           "faceIDPermission": "Numis usa Face ID para que solo tú veas tu plata."
         }
       ],
-      "expo-quick-actions"
+      "expo-quick-actions",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,6 +1,7 @@
-import { pocketBalances, totalBalance, transactionSchema, type Transaction } from '@numis/shared';
+import { pocketBalances, totalBalance, transactionSchema, type CsvMovement, type Transaction } from '@numis/shared';
 import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lt, max, or, sql } from 'drizzle-orm';
-import { goals, transactions } from '@/db/schema';
+import { alias } from 'drizzle-orm/sqlite-core';
+import { categories, goals, pockets, transactions } from '@/db/schema';
 import { deleteStamp, editStamp, newRowStamp, RepoError, type RepoContext } from './base';
 import { categoriesRepo } from './categories';
 import { pocketsRepo } from './pockets';
@@ -119,6 +120,39 @@ export const transactionsRepo = {
           lt(transactions.occurred_at, to),
         ),
       )
+      .all();
+  },
+
+  /**
+   * Every movement in [from, to) with the names the CSV shows (RF-AUTH-10). Archived pockets,
+   * categories and goals keep their name. Not paged: the file has everything in the range.
+   */
+  forExport(ctx: RepoContext, range: { from?: string; to?: string } = {}): CsvMovement[] {
+    const toPocket = alias(pockets, 'to_pocket');
+    return ctx.db
+      .select({
+        type: transactions.type,
+        amount: transactions.amount,
+        occurred_at: transactions.occurred_at,
+        note: transactions.note,
+        category: categories.name,
+        pocket: pockets.name,
+        to_pocket: toPocket.name,
+        goal: goals.name,
+      })
+      .from(transactions)
+      .innerJoin(pockets, eq(pockets.id, transactions.pocket_id))
+      .leftJoin(toPocket, eq(toPocket.id, transactions.to_pocket_id))
+      .leftJoin(categories, eq(categories.id, transactions.category_id))
+      .leftJoin(goals, eq(goals.id, transactions.goal_id))
+      .where(
+        and(
+          mine(ctx),
+          range.from ? gte(transactions.occurred_at, range.from) : undefined,
+          range.to ? lt(transactions.occurred_at, range.to) : undefined,
+        ),
+      )
+      .orderBy(transactions.occurred_at)
       .all();
   },
 

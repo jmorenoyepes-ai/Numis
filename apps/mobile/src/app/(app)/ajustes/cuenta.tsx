@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAuthActions } from '@/features/auth/useAuthActions';
 import { useSession } from '@/features/auth/useSession';
 import { useTheme } from '@/theme';
 import {
@@ -20,6 +21,7 @@ export default function AccountScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const profile = useSession((s) => s.profile);
+  const account = useAuthActions();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -35,18 +37,22 @@ export default function AccountScreen() {
   const canDelete =
     expectedUsername.length > 0 && usernameConfirm.trim() === expectedUsername;
 
-  const handlePasswordChange = () => {
+  const handlePasswordChange = async () => {
     if (!currentPassword || !passwordValid) return;
-    setPasswordNotice(
-      'Falta conectar el cambio de contraseña con el equipo de autenticación [L].',
-    );
+    const res = await account.changePassword({ currentPassword, newPassword });
+    if (res.ok) {
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    }
+    setPasswordNotice(res.ok ? 'Listo, cambiaste tu contraseña.' : res.message);
   };
 
-  const handleDeleteAccount = () => {
+  const handleDeleteAccount = async () => {
     setDeleteSheetOpen(false);
-    setDeleteNotice(
-      'Falta conectar la eliminación definitiva de cuenta con el backend [L].',
-    );
+    // On success the session closes and the app goes back to the welcome screen.
+    const res = await account.deleteAccount(usernameConfirm);
+    if (!res.ok) setDeleteNotice(res.message);
   };
 
   return (
@@ -101,7 +107,7 @@ export default function AccountScreen() {
             label="Actualizar contraseña"
             variant="primary"
             disabled={!currentPassword || !passwordValid}
-            onPress={handlePasswordChange}
+            onPress={() => void handlePasswordChange()}
           />
         </Card>
 
@@ -141,7 +147,7 @@ export default function AccountScreen() {
         description="No podremos recuperar tus movimientos ni tus metas después de confirmar."
         confirmLabel="Sí, eliminar cuenta"
         destructive
-        onConfirm={handleDeleteAccount}
+        onConfirm={() => void handleDeleteAccount()}
         onCancel={() => setDeleteSheetOpen(false)}
       />
     </View>

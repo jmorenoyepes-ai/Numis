@@ -55,6 +55,16 @@ export const supabaseAuthBackend: AuthBackend = {
     if (error) console.error('[auth] no se pudo borrar el usuario a medio crear', userId, error);
   },
 
+  async deleteAccount(userId) {
+    const { error } = await supabaseAdmin().auth.admin.deleteUser(userId);
+    if (error) throw error;
+  },
+
+  async updatePassword(userId, newPassword) {
+    const { error } = await supabaseAdmin().auth.admin.updateUserById(userId, { password: newPassword });
+    if (error) throw error;
+  },
+
   async insertProfile(profile) {
     const { data, error } = await supabaseAdmin().from('profiles').insert(profile).select('*').single();
     if (error) {
