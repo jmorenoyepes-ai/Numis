@@ -331,12 +331,32 @@ describe('sync_pull: cursor (RF-SYNC-03)', () => {
 describe('fotos de perfil (RF-SET-02)', () => {
   it('creates a private avatars bucket, only for small images, and running it again keeps it private', async () => {
     await db.exec(`update storage.buckets set public = true where id = 'avatars'`);
-    await db.exec(migrations.at(-1) ?? '');
+    await db.exec(migrations.find((sql) => sql.includes("'avatars'")) ?? '');
     const row = (await db.query<{ public: boolean; file_size_limit: string; allowed_mime_types: string[] }>(
       `select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'avatars'`,
     )).rows[0];
     expect(row?.public).toBe(false);
     expect(Number(row?.file_size_limit)).toBe(2_097_152);
     expect(row?.allowed_mime_types).toEqual(['image/jpeg', 'image/png']);
+  });
+});
+
+describe('tokens personales (HU-81)', () => {
+  const hash = 'a'.repeat(64);
+  const insert = (userId: string, tokenHash = hash) =>
+    db.query(`insert into personal_tokens (id, user_id, name, token_hash) values ($1, $2, 'Claude', $3)`, [newId(), userId, tokenHash]);
+
+  it('the server stores only a SHA-256 hash, unique', async () => {
+    await insert(userA);
+    await expect(insert(userB)).rejects.toThrow();
+    await expect(insert(userA, 'nmx_token_en_claro')).rejects.toThrow();
+  });
+
+  it('signed-in users cannot read nor create tokens directly (only the API can)', async () => {
+    await insert(userA);
+    await asUser(userA);
+    await expect(db.query('select * from personal_tokens')).rejects.toThrow();
+    await expect(insert(userA, 'b'.repeat(64))).rejects.toThrow();
+    await asUser(null);
   });
 });

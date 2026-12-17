@@ -56,6 +56,7 @@ Un servidor **MCP** le da a Claude herramientas nuevas. Útiles aquí:
 **Cómo:** corre en el computador (transporte `stdio`), llama a la API de Numis con un **token personal** que el usuario genera en la web, y reutiliza los cálculos de `shared`.
 **Resultado:** "Claude, ¿cuánto gasté en antojos este mes comparado con noviembre?"
 **Costo:** $ 0 (usa la suscripción de Claude que ya tengan).
+**Estado:** hecho en `apps/mcp` (léelo en su `README.md`). Además de las tres herramientas de arriba tiene `saldos()`. `registrar_gasto` queda para después: el token solo lee.
 
 ### B2 · "Pregúntale a Numis" con RAG (HU-82)
 Primero, una aclaración importante:
