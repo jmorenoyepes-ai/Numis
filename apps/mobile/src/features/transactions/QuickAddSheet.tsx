@@ -14,6 +14,7 @@ import {
 import { useFavorites } from '@/features/favorites/hooks';
 import { useQuickAdd } from '@/features/transactions/hooks';
 import { type MovementKind } from '@/features/transactions/service';
+import { type RoundupProposal } from '@/features/smart/service';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
 import {
@@ -31,7 +32,7 @@ export interface QuickAddSheetProps {
   visible: boolean;
   initialType?: MovementKind;
   onClose: () => void;
-  onSaved: (id: string, message: string) => void;
+  onSaved: (id: string, message: string, roundup: RoundupProposal | null) => void;
 }
 
 const KEYPAD_ROWS = [
@@ -120,7 +121,7 @@ export function QuickAddSheet({
       if (Platform.OS !== 'web') {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
-      onSaved(res.id, res.message);
+      onSaved(res.id, res.message, 'roundup' in res ? res.roundup : null);
     } catch (e) {
       setError(friendlyErrorMessage(e instanceof Error ? e.message : undefined) ?? 'No se pudo guardar');
     }
@@ -318,7 +319,7 @@ export function QuickAddSheet({
                     if (Platform.OS !== 'web') {
                       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                     }
-                    onSaved(res.id, res.message);
+                    onSaved(res.id, res.message, null);
                   }}
                 />
               ))}
