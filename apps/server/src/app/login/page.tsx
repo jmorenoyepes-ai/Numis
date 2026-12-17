@@ -167,8 +167,26 @@ export default function WebLoginPage() {
                 className="btn btn-primary"
                 style={{ padding: '14px 18px', marginTop: 4 }}
               >
-                Entrar al cockpit →
+                Entrar →
               </button>
+
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: 13,
+                  color: 'var(--ink-muted)',
+                  paddingTop: 2,
+                }}
+              >
+                <Link href="/recuperar" style={{ color: 'var(--ink-muted)' }}>
+                  ¿Olvidaste tu clave?
+                </Link>
+                <Link href="/registro" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+                  Crear cuenta
+                </Link>
+              </div>
             </form>
 
             <div

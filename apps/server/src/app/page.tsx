@@ -115,15 +115,15 @@ export default function LandingPage() {
           </Link>
 
           <nav style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <a href="#laboratorio" className="btn btn-ghost">
-              Calculadora hormiga
-            </a>
             <Link href="/panel" className="btn btn-ghost">
-              Panel web
+              Panel demo
             </Link>
             <ThemeToggle />
-            <Link href="/login" className="btn btn-primary">
-              Entrar →
+            <Link href="/login" className="btn btn-ghost">
+              Entrar
+            </Link>
+            <Link href="/registro" className="btn btn-primary">
+              Crear cuenta
             </Link>
           </nav>
         </header>
@@ -265,11 +265,11 @@ export default function LandingPage() {
               className="anim-fade-up"
               style={{ ['--delay' as string]: '280ms', display: 'flex', gap: 12, flexWrap: 'wrap' }}
             >
-              <Link href="/panel" className="btn btn-primary" style={{ padding: '14px 22px', fontSize: 15 }}>
-                Abrir Panel Web completo →
+              <Link href="/registro" className="btn btn-primary" style={{ padding: '14px 22px', fontSize: 15 }}>
+                Crear cuenta gratis →
               </Link>
-              <Link href="/login" className="btn btn-secondary" style={{ padding: '14px 22px', fontSize: 15 }}>
-                Iniciar sesión
+              <Link href="/panel" className="btn btn-secondary" style={{ padding: '14px 22px', fontSize: 15 }}>
+                Probar Panel Web
               </Link>
             </div>
           </div>
