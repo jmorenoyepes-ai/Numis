@@ -155,6 +155,17 @@ describe('redondeo a la meta (HU-53)', () => {
     expect(afterExpense(ctx, spend(5_000), clock).roundupSent).toBeNull(); // ya es redondo
   });
 
+  it('el automático avisa en el mismo mensaje y nunca pasa la meta (RF-GOAL-08)', () => {
+    const tenis = goalsRepo.create(ctx, { name: 'Tenis', target_amount: 1_000, icon: 'Sneaker', color: '#396354' });
+    setPrefs({ roundup: { mode: 'auto', step: 1000, goal_id: tenis.id } });
+    expect(afterExpense(ctx, spend(4_300), clock)).toMatchObject({ roundupSentText: '$ 700 a Tenis' });
+    // le faltan 300: manda 300 aunque el redondeo diera 800
+    expect(afterExpense(ctx, spend(4_200), clock).roundupSent).toMatchObject({ amount: 300 });
+    expect(goalsRepo.saved(ctx, tenis.id)).toBe(1_000);
+    // cumplida: ya no manda nada
+    expect(afterExpense(ctx, spend(4_300), clock).roundupSent).toBeNull();
+  });
+
   it('apagado o con la meta archivada no hace nada', () => {
     expect(afterExpense(ctx, spend(4_300), clock).roundup).toBeNull();
     const viaje = goalsRepo.create(ctx, { name: 'Viaje', target_amount: 1_000_000, icon: 'Airplane', color: '#396354' });

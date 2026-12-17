@@ -92,8 +92,17 @@ describe('goals (HU-32..35)', () => {
     const last = depositToGoal(ctx, { goalId: goal.id, pocketId: nequi.id, amount: 30_000 });
     expect(last).toMatchObject({ completed: true, message: '¡Lo lograste! Completaste Tenis' });
     expect(goalDetail(ctx, goal.id, clock)?.status).toBe('completed');
-    // more money after reaching it doesn't celebrate again
-    expect(depositToGoal(ctx, { goalId: goal.id, pocketId: nequi.id, amount: 1_000 }).completed).toBe(false);
+    // a completed goal takes no more money (RF-GOAL-08)
+    expect(() => depositToGoal(ctx, { goalId: goal.id, pocketId: nequi.id, amount: 1_000 })).toThrow('Tenis ya está cumplida');
+  });
+
+  it('a deposit never takes more than the pocket has nor more than the goal lacks (RF-GOAL-08)', () => {
+    const goal = goalsRepo.create(ctx, { name: 'Tenis', target_amount: 50_000, icon: 'Sneaker', color: '#B5562F' });
+    const pobre = pocketsRepo.create(ctx, { name: 'Alcancía', kind: 'cash', icon: 'Money', color: '#B5562F', initial_balance: 8_000 });
+    expect(() => depositToGoal(ctx, { goalId: goal.id, pocketId: pobre.id, amount: 9_000 })).toThrow('En Alcancía solo hay $ 8.000');
+    depositToGoal(ctx, { goalId: goal.id, pocketId: nequi.id, amount: 45_000 });
+    expect(() => depositToGoal(ctx, { goalId: goal.id, pocketId: nequi.id, amount: 6_000 })).toThrow('A Tenis solo le faltan $ 5.000');
+    expect(goalsRepo.room(ctx, goal.id, pobre.id)).toEqual({ pocket: 8_000, goal: 5_000, max: 5_000 });
   });
 
   it('an expired goal can extend its deadline or adjust its amount (HU-34)', () => {

@@ -203,17 +203,21 @@ export function roundupSettings(ctx: RepoContext): RoundupPrefs {
 export function roundupAfterExpense(
   ctx: RepoContext,
   tx: Pick<TransactionRow, 'type' | 'amount' | 'pocket_id' | 'source'>,
-): { proposal: RoundupProposal | null; sent: TransactionRow | null } {
-  const none = { proposal: null, sent: null };
+): { proposal: RoundupProposal | null; sent: TransactionRow | null; sentText: string | null } {
+  const none = { proposal: null, sent: null, sentText: null };
   if (tx.type !== 'expense' || tx.source === 'recurring') return none;
   const prefs = roundupSettings(ctx);
-  const amount = roundupFor(tx.amount, prefs);
   const goal = prefs.goalId ? goalsRepo.get(ctx, prefs.goalId) : undefined;
-  if (amount === 0 || !goal || goal.archived_at !== null) return none;
+  if (!goal || goal.archived_at !== null) return none;
+  // Never more than the pocket has left nor more than the goal lacks (RF-GOAL-08).
+  const amount = Math.min(roundupFor(tx.amount, prefs), goalsRepo.room(ctx, goal.id, tx.pocket_id).max);
+  if (amount <= 0) return none;
 
   const proposal = { amount, goalId: goal.id, goalName: goal.name, pocketId: tx.pocket_id, text: `¿Mandamos ${formatCOP(amount)} a ${goal.name}?` };
-  if (prefs.mode === 'auto') return { proposal: null, sent: sendRoundup(ctx, proposal) };
-  return { proposal, sent: null };
+  if (prefs.mode === 'auto') {
+    return { proposal: null, sent: sendRoundup(ctx, proposal), sentText: `${formatCOP(amount)} a ${goal.name}` };
+  }
+  return { proposal, sent: null, sentText: null };
 }
 
 export function sendRoundup(ctx: RepoContext, proposal: Pick<RoundupProposal, 'amount' | 'goalId' | 'pocketId'>): TransactionRow {
@@ -280,10 +284,12 @@ export interface AfterExpense {
   roundup: RoundupProposal | null;
   /** Mode `auto`: the deposit already made (undo it together with the expense). */
   roundupSent: TransactionRow | null;
+  /** Mode `auto`: "$ 800 a Viaje", added to the toast so the user sees it happened. */
+  roundupSentText: string | null;
 }
 
 /** What Fase 5 does right after an expense is saved (HU-50, HU-53). */
 export function afterExpense(ctx: RepoContext, tx: TransactionRow, now: Date): AfterExpense {
-  const { proposal, sent } = roundupAfterExpense(ctx, tx);
-  return { budgetNotice: budgetNoticeFor(ctx, tx, now), roundup: proposal, roundupSent: sent };
+  const { proposal, sent, sentText } = roundupAfterExpense(ctx, tx);
+  return { budgetNotice: budgetNoticeFor(ctx, tx, now), roundup: proposal, roundupSent: sent, roundupSentText: sentText };
 }

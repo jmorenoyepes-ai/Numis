@@ -6,7 +6,8 @@ import { transactionsRepo } from '@/repos';
 import { pocketModeOptions, registerFavoriteInPocketMode, savePocketMode } from './service';
 
 /**
- * The pocket mode screen (`src/app/bolsillo/registro.tsx`). Only names, never amounts.
+ * The pocket mode screen (`src/app/bolsillo/registro.tsx`). No balance, list or report: only
+ * names and the fixed price of each favorite.
  * Saving doesn't unlock: after "Listo ✓", "Desbloquear para ver más" opens the lock.
  */
 export function usePocketMode(type: MovementKind) {

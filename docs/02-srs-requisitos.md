@@ -43,6 +43,7 @@ Cada requisito tiene un ID estable. Los commits, PRs e historias lo citan (`RF-T
 | RF-POCKET-05 | El usuario **transfiere** dinero entre bolsillos (no cuenta como ingreso ni gasto en los reportes). | M | 1 |
 | RF-POCKET-06 | Cada bolsillo tiene la opción "Incluir en el saldo total" (por defecto sí). | C | 5 |
 | RF-POCKET-07 | No se puede archivar un bolsillo con saldo distinto de cero sin confirmación. | S | 1 |
+| RF-POCKET-08 | El usuario **elimina** un bolsillo solo si nunca se usó (sin saldo inicial, movimientos ni recurrentes), con confirmación. Si se usó, la app ofrece **archivarlo** para no cambiar los saldos pasados. | S | 1 |
 
 ### 1.4 Categorías (`CAT`)
 | ID | Requisito | Prio | Fase |
@@ -51,6 +52,7 @@ Cada requisito tiene un ID estable. Los commits, PRs e historias lo citan (`RF-T
 | RF-CAT-02 | En el onboarding se proponen categorías iniciales que el usuario puede quitar o editar (ver lista en [09-pantallas](09-pantallas-y-flujos.md)). | M | 1 |
 | RF-CAT-03 | El usuario crea, edita, archiva y reordena categorías. Archivar no borra los movimientos. | M | 1 |
 | RF-CAT-04 | Nombre único por tipo (ingreso/gasto) para el mismo usuario. | M | 1 |
+| RF-CAT-05 | Siempre existen **"Otros"** (gasto) y **"Otros ingresos"**, aunque se desmarquen en el onboarding. Se pueden renombrar como cualquier categoría. | M | 1 |
 
 ### 1.5 Movimientos (`TX`)
 | ID | Requisito | Prio | Fase |
@@ -58,11 +60,12 @@ Cada requisito tiene un ID estable. Los commits, PRs e historias lo citan (`RF-T
 | RF-TX-01 | El usuario registra un **gasto** o **ingreso** con: monto (obligatorio), categoría, bolsillo, fecha y hora (por defecto ahora) y descripción opcional (máx. 140 caracteres). | M | 1 |
 | RF-TX-02 | El registro **se guarda localmente al instante**, sin depender de internet. | M | 1 |
 | RF-TX-03 | El teclado precarga la **última categoría y bolsillo usados** y muestra las 6 categorías más usadas como chips. | M | 1 |
-| RF-TX-04 | El monto se escribe con teclado numérico propio, con separador de miles en vivo (`$ 12.500`) y atajos `+000`. Máximo $ 999.999.999.999. | M | 1 |
+| RF-TX-04 | El monto se escribe con teclado numérico propio, con separador de miles en vivo (`$ 12.500`) y atajos `+000`. Máximo $ 999.999.999.999. Ese teclado se usa en **todos** los campos de monto (registro, presupuestos, metas, recurrentes, saldo inicial): el del sistema no se abre para montos. | M | 1 |
 | RF-TX-05 | El usuario **edita** cualquier campo de un movimiento. | M | 1 |
 | RF-TX-06 | El usuario **borra** un movimiento y puede **deshacer** durante 5 s. | M | 1 |
 | RF-TX-07 | Lista de movimientos agrupada por día con total diario, búsqueda por descripción y filtros por tipo, categoría, bolsillo y rango de fechas. | M | 1 |
 | RF-TX-08 | Cada movimiento muestra un indicador discreto si aún **no se ha sincronizado**. | S | 2 |
+| RF-TX-09 | Toda fecha se elige con **atajos** (Hoy, Ayer, Esta semana, Este mes, según el caso) **y un mini calendario**, con el mismo componente en toda la app. | M | 1 |
 
 ### 1.6 Sincronización (`SYNC`) — detalle en [06-sincronizacion](06-sincronizacion.md)
 | ID | Requisito | Prio | Fase |
@@ -96,11 +99,12 @@ Cada requisito tiene un ID estable. Los commits, PRs e historias lo citan (`RF-T
 | RF-GOAL-05 | Al vencer la fecha sin cumplir la meta: la meta pasa a estado **vencida**, se notifica al usuario y se le ofrece **extender el plazo** (se recalcula el plan) o **ajustar el monto**. | M | 3 |
 | RF-GOAL-06 | Al completar la meta se muestra una celebración y la meta pasa a **cumplida**. El usuario decide si retira el dinero. | S | 3 |
 | RF-GOAL-07 | Al archivar o borrar una meta con dinero, la app obliga a retirarlo a un bolsillo primero. | M | 3 |
+| RF-GOAL-08 | Un aporte nunca supera **lo que tiene el bolsillo** ("En Nequi solo hay $ 8.000") ni **lo que le falta a la meta** ("A Tenis solo le faltan $ 5.000"); una meta cumplida no recibe más. El redondeo se ajusta solo a esos dos topes. | M | 3 |
 
 ### 1.9 Rapidez (`FAST`)
 | ID | Requisito | Prio | Fase |
 |---|---|---|---|
-| RF-FAST-01 | **Atajos favoritos**: plantillas (nombre, tipo, monto, categoría, bolsillo) que registran el movimiento con **un toque**. | S | 4 |
+| RF-FAST-01 | **Atajos favoritos**: plantillas (nombre, tipo, monto, categoría, bolsillo) que registran el movimiento con **un toque**. En el registro rápido solo se muestran los del tipo elegido (en Ingreso no salen los de gasto). Un favorito de gasto hace lo mismo que cualquier gasto: aviso de presupuesto y redondeo. | S | 4 |
 | RF-FAST-02 | **Acciones rápidas** al mantener presionado el ícono: "Nuevo gasto", "Nuevo ingreso" y los 2 primeros favoritos. | S | 4 |
 | RF-FAST-03 | **Widget de Android** con botones de gasto/ingreso y favoritos (sin mostrar saldos si el modo bolsillo está activo). | C | 4 |
 | RF-FAST-04 | Botón central **+** siempre visible en la barra de pestañas que abre el registro rápido. | M | 1 |
@@ -133,7 +137,7 @@ Cada requisito tiene un ID estable. Los commits, PRs e historias lo citan (`RF-T
 | RF-SET-01 | Tema **claro, oscuro o del sistema**. | M | 1 |
 | RF-SET-02 | Perfil: nombre visible, usuario, correo (solo lectura), foto/avatar (iniciales por defecto). | M | 1 |
 | RF-SET-03 | Cambiar contraseña (requiere internet). | S | 6 |
-| RF-SET-04 | Seguridad: tiempo de rebloqueo, modo bolsillo, ocultar montos en Inicio (mostrar `$ ••••`). | M | 4 |
+| RF-SET-04 | Seguridad: tiempo de rebloqueo, modo bolsillo y **ocultar montos**. El ojo de Inicio y el interruptor de Ajustes son el mismo ajuste, guardado en el celular: oculto, **ningún** monto se ve en ninguna pantalla (mostrar `$ ••••`). | M | 4 |
 
 ### 1.13 Web (`WEB`)
 | ID | Requisito | Prio | Fase |

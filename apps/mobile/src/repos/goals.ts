@@ -2,6 +2,7 @@ import { formatCOP, goalSchema, savedByGoal, type Goal } from '@numis/shared';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { goals, transactions } from '@/db/schema';
 import { deleteStamp, editStamp, newRowStamp, RepoError, type RepoContext } from './base';
+import { pocketsRepo } from './pockets';
 import { transactionsRepo, type TransactionRow } from './transactions';
 
 export type GoalRow = typeof goals.$inferSelect;
@@ -74,13 +75,39 @@ export const goalsRepo = {
   },
 
   /**
+   * How much can go into the goal from that pocket now: what the pocket has and what the goal
+   * still lacks, the smaller of the two (RF-GOAL-08). 0 when nothing fits.
+   */
+  room(ctx: RepoContext, goalId: string, pocketId: string): { pocket: number; goal: number; max: number } {
+    const goal = this.get(ctx, goalId);
+    const pocket = Math.max(0, transactionsRepo.balances(ctx).byPocket.get(pocketId) ?? 0);
+    const lacking = goal ? Math.max(0, goal.target_amount - this.saved(ctx, goal.id)) : 0;
+    return { pocket, goal: lacking, max: Math.min(pocket, lacking) };
+  },
+
+  /**
    * Puts money in the goal from a pocket (HU-33). `completed` is true when this deposit
    * reached the target, so the screen shows the celebration (HU-35).
+   * Never more than the pocket has nor more than the goal lacks (RF-GOAL-08).
    */
   deposit(ctx: RepoContext, input: GoalMoneyInput): { transaction: TransactionRow; completed: boolean } {
     const goal = this.get(ctx, input.goalId);
     if (!goal) throw new RepoError('NOT_FOUND', 'Esa meta no existe');
     if (goal.archived_at !== null) throw new RepoError('INVALID_REFERENCE', 'Esa meta está archivada');
+    const room = this.room(ctx, goal.id, input.pocketId);
+    if (input.amount > room.pocket) {
+      const pocketName = pocketsRepo.get(ctx, input.pocketId)?.name ?? 'ese bolsillo';
+      throw new RepoError(
+        'NOT_ENOUGH_MONEY',
+        room.pocket === 0 ? `${pocketName} no tiene plata` : `En ${pocketName} solo hay ${formatCOP(room.pocket)}`,
+      );
+    }
+    if (input.amount > room.goal) {
+      throw new RepoError(
+        'GOAL_EXCEEDED',
+        room.goal === 0 ? `${goal.name} ya está cumplida` : `A ${goal.name} solo le faltan ${formatCOP(room.goal)}`,
+      );
+    }
     const before = this.saved(ctx, goal.id);
     const transaction = transactionsRepo.create(ctx, {
       type: 'goal_deposit',

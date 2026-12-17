@@ -33,7 +33,7 @@ flowchart TD
 Equilibrio entre rapidez y privacidad: **se puede escribir, no se puede leer**.
 - Se entra solo desde acción rápida, widget o notificación de recordatorio, con la app bloqueada.
 - Ruta aislada `bolsillo/registro` que **no** está dentro del grupo `(app)`: no tiene pestañas ni navegación.
-- Muestra nombres de categorías, bolsillos y favoritos, pero **ningún monto existente** (ni saldos, ni historial, ni metas).
+- Muestra nombres de categorías, bolsillos y favoritos, y el **precio fijo de cada favorito** (lo puso el usuario en el atajo; no es un saldo). **Ningún otro monto existente**: ni saldos, ni historial, ni metas.
 - Al guardar: confirmación + "Desbloquear para ver más". Cualquier intento de navegar pide el desbloqueo.
 - Se puede desactivar en Ajustes › Seguridad; desactivado, los accesos directos piden desbloqueo primero.
 

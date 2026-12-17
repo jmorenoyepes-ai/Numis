@@ -36,7 +36,7 @@ describe('modo bolsillo (HU-42, RF-LOCK-06)', () => {
     expect(entryHref({ kind: 'new', type: 'expense' })).toBe('/bolsillo/registro?type=expense');
   });
 
-  it('shows names but no amount that already exists', () => {
+  it('shows names and favorite prices, but no balance, history or goal', () => {
     const nequi = pocketsRepo.create(ctx, { name: 'Nequi', kind: 'digital_wallet', icon: 'Wallet', color: '#396354', initial_balance: 987_654 });
     const comida = categoriesRepo.create(ctx, { name: 'Comida', kind: 'expense', icon: 'ForkKnife', color: '#B5562F' });
     transactionsRepo.create(ctx, { type: 'expense', amount: 45_678, pocket_id: nequi.id, category_id: comida.id, note: 'Almuerzo' });
@@ -46,10 +46,11 @@ describe('modo bolsillo (HU-42, RF-LOCK-06)', () => {
     const options = pocketModeOptions(ctx, 'expense');
     expect(options.pockets).toEqual([{ id: nequi.id, name: 'Nequi', icon: 'Wallet', color: '#396354' }]);
     expect(options.categories.map((c) => c.name)).toEqual(['Comida']);
-    expect(options.favorites).toEqual([expect.objectContaining({ label: 'Almuerzo', type: 'expense' })]);
+    expect(options.favorites).toEqual([expect.objectContaining({ label: 'Almuerzo', type: 'expense', amount: 13_579 })]);
+    expect(pocketModeOptions(ctx, 'income').favorites).toEqual([]);
     expect(options.last).toEqual({ categoryId: comida.id, pocketId: nequi.id });
     const text = JSON.stringify(options);
-    for (const amount of ['987654', '45678', '13579', '600000', 'Viaje']) expect(text).not.toContain(amount);
+    for (const amount of ['987654', '45678', '600000', 'Viaje']) expect(text).not.toContain(amount);
   });
 
   it('saves with source pocket_mode, also from a favorite', () => {

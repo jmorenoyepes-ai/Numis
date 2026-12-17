@@ -20,11 +20,40 @@ function load(): Promise<NotificationsModule | null> {
 
 const CHANNEL_ID = 'recordatorios';
 let channelReady = false;
+let handlerReady = false;
 
 async function ensureChannel(n: NotificationsModule) {
   if (channelReady || Platform.OS !== 'android') return;
-  await n.setNotificationChannelAsync(CHANNEL_ID, { name: 'Recordatorios y metas', importance: n.AndroidImportance.DEFAULT });
+  await n.setNotificationChannelAsync(CHANNEL_ID, { name: 'Recordatorios y metas', importance: n.AndroidImportance.HIGH });
   channelReady = true;
+}
+
+/**
+ * Call it when the app opens, before anything asks for permission:
+ * - Android 13+ only shows the permission prompt once a channel exists, so without this the
+ *   "Permitir" of Ajustes › Notificaciones never appeared and nothing was allowed.
+ * - Without a handler, a notice that arrives with the app open (the budget alert, which goes
+ *   out right after an expense) is dropped silently.
+ */
+export async function prepareNotifications(): Promise<void> {
+  try {
+    const n = await load();
+    if (!n) return;
+    if (!handlerReady) {
+      n.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        }),
+      });
+      handlerReady = true;
+    }
+    await ensureChannel(n);
+  } catch {
+    // The app keeps working without notices.
+  }
 }
 
 /** Asks for permission (call it when the user does something that needs notices, e.g. a goal with date). */
@@ -32,6 +61,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
   try {
     const n = await load();
     if (!n) return false;
+    await ensureChannel(n);
     const current = await n.getPermissionsAsync();
     if (current.granted) return true;
     if (!current.canAskAgain) return false;

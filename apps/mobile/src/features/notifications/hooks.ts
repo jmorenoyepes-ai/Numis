@@ -3,7 +3,7 @@ import { useLocalData, useLocalQuery, useLocalWrite, useRepoContext } from '@/fe
 import { GOAL_NOTICE_PREFIX, goalNoticesEnabled, planGoalNotices } from '@/features/goals/reminders';
 import { goalsOverview } from '@/features/goals/service';
 import { DAILY_REMINDER_PREFIX, habitFor, planDailyReminder } from '@/features/habits/service';
-import { deviceNotifier, listenNoticeTaps, requestNotificationPermission } from '@/lib/notifications';
+import { deviceNotifier, listenNoticeTaps, requestNotificationPermission, prepareNotifications } from '@/lib/notifications';
 import { profilesRepo } from '@/repos/profiles';
 import { ANT_NOTICE_PREFIX, antWeek, planAntNotices } from '@/features/smart/service';
 import { applyNotices, dailyReminderMinutes, noticeEnabled, noticesKey, type NoticeKind, type PlannedNotice } from './notices';
@@ -29,6 +29,11 @@ function keepScheduled(prefix: string, notices: PlannedNotice[]) {
 export function useLocalNotifications(onOpen?: (url: string) => void) {
   const ctx = useRepoContext();
   const version = useLocalData((s) => s.version);
+
+  // Handler + Android channel before any permission prompt or scheduled notice.
+  useEffect(() => {
+    void prepareNotifications();
+  }, []);
 
   useEffect(() => {
     if (!ctx) return;
