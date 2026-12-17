@@ -53,3 +53,8 @@ export function widgetState(favorites: readonly FavoriteView[]): WidgetState {
     })),
   };
 }
+
+/** Link the widget opens: `/bolsillo/registro?type=expense` → `numis://bolsillo/registro?type=expense`. */
+export function deepLink(href: string): string {
+  return `numis://${href.replace(/^\//, '')}`;
+}

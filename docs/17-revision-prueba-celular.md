@@ -26,11 +26,11 @@ Lista de ajustes que salió de probar la app en Android al terminar la Fase 5. C
 | 15 | Redondeo automático "no funciona" | 5 | L | **Hecho (L)**: ver abajo |
 | 16 | Metas: no aportar más de lo que hay ni pasarse del objetivo | 3 | L + D | **Lógica hecha (L)** · RF-GOAL-08. D: avisos |
 | 17 | Selector de fecha con atajos y mini calendario en toda la app | 1 y 3 | D | Por hacer (D) · RF-TX-09 |
-| 18 | Foto de perfil | 1 | L + D | **Siguiente bloque (L)**: necesita APK nueva |
+| 18 | Foto de perfil | 1 | L + D | **Lógica hecha (L)**: `useProfilePhoto()`, en la APK nueva. D: conectar el avatar |
 | 19 | Ojito de privacidad global | 4 | D | Lógica ya existía. Por hacer (D) · RF-SET-04 |
 | 20 | Notificaciones que nunca llegan | 3–5 | L + D | **Hecho (L)**. D: un arreglo en Ajustes › Notificaciones |
 | 21 | Exportar datos | **6** | L + D | **Agendado en Fase 6** |
-| 22 | Widget de registro rápido | 4 | L | **Siguiente bloque (L)**: necesita APK nueva |
+| 22 | Widget de registro rápido | 4 | L | **Hecho (L)**, en la APK nueva |
 
 No hubo puntos de fases 7 u 8: casi todo es de módulos que ya existen. Lo único de la fase siguiente es exportar (Fase 6).
 
@@ -108,11 +108,13 @@ Todas estas usan hooks que ya existen. Nada de esto necesita tocar `src/repos` n
 17. **Notificaciones:**
     - En `ajustes/notificaciones.tsx`, los interruptores de Presupuestos y Hormiga usan `useState`, así que no se guardan. Cámbialos por `useNotificationPrefs().budgets` / `.antWeekly` y `setEnabled('budgets' | 'ant_weekly', valor)`.
     - Para pedir el permiso usa `requestNotificationPermission()` de `@/lib/notifications` en lugar de `Notifications.requestPermissionsAsync()`, porque crea el canal primero.
-18. **Foto de perfil:** espera el contrato `useProfilePhoto()` del siguiente bloque de L. Mientras tanto deja el avatar con iniciales.
+18. **Foto de perfil:**
+    - En Ajustes › Perfil y en el avatar de Inicio usa `useProfilePhoto()` de `@/features/profile/useProfilePhoto`: muestra `uri` con `expo-image` (redonda) o las iniciales si es `null`.
+    - "Cambiar foto" llama `pick()` y "Quitar foto" llama `remove()`. Si `available` es falso (APK sin el módulo), oculta esos botones.
 
-## Siguiente bloque de L, antes de la Fase 6: APK nueva
+## Bloque de L antes de la Fase 6: APK nueva (hecho)
 
-Los dos puntos necesitan módulos nativos que la APK actual no trae, así que van juntos en una sola APK de desarrollo nueva:
+Los dos puntos necesitaban módulos nativos, así que fueron juntos en una APK de desarrollo nueva:
 
 - **Foto de perfil (RF-SET-02, Fase 1):**
   - Se elige con `expo-image-picker` y se guarda en el celular (`expo-file-system`), protegida con un chequeo para que no falle en una APK vieja.

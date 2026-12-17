@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocalQuery } from '@/features/data/useLocalData';
 import { favoritesList } from '@/features/favorites/service';
 import { listenQuickActions, publishQuickActions } from '@/lib/quickActions';
+import { publishWidgetState } from '@/widget/bridge';
 import { quickActionItems, widgetState } from './service';
 
 /**
@@ -23,4 +24,17 @@ export function useQuickActions(onOpen: (href: string) => void) {
 /** Buttons and favorites for the Android widget (HU-43). No amounts. */
 export function useWidgetState() {
   return useLocalQuery((ctx) => widgetState(favoritesList(ctx)), []);
+}
+
+/**
+ * Keeps the Android widget in step with the favorites (HU-43). Mount it once in the root layout;
+ * it does nothing where there is no widget (iPhone, Expo Go, an older APK).
+ */
+export function useWidgetSync() {
+  const state = useWidgetState();
+  const key = JSON.stringify(state);
+  useEffect(() => {
+    if (state) void publishWidgetState(state);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- publish again only when the state changes (`key`)
+  }, [key]);
 }

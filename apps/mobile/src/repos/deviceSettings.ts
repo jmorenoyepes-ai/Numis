@@ -22,6 +22,7 @@ const KEYS = {
   needsOnboarding: 'needs_onboarding',
   pocketMode: 'pocket_mode',
   hideAmounts: 'hide_amounts',
+  profilePhoto: 'profile_photo',
 } as const;
 
 function read(db: Db, key: string): string | undefined {
@@ -72,6 +73,10 @@ export const deviceSettingsRepo = {
   /** Show "$ ••••" instead of amounts in Inicio (RF-SET-04). Off by default. */
   hideAmounts: (db: Db): boolean => read(db, KEYS.hideAmounts) === '1',
   setHideAmounts: (db: Db, hide: boolean) => write(db, KEYS.hideAmounts, hide ? '1' : null),
+
+  /** Profile photo of that user on this phone (a file in the app's documents), or null (RF-SET-02). */
+  profilePhoto: (db: Db, userId: string): string | null => read(db, `${KEYS.profilePhoto}:${userId}`) ?? null,
+  setProfilePhoto: (db: Db, userId: string, uri: string | null) => write(db, `${KEYS.profilePhoto}:${userId}`, uri),
 
   /** Random id of this install, sent with each push (docs/07). Created the first time it is asked for. */
   deviceId: (db: Db): string => {

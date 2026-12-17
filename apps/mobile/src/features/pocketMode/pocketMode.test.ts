@@ -29,6 +29,15 @@ describe('modo bolsillo (HU-42, RF-LOCK-06)', () => {
     expect(deviceSettingsRepo.hideAmounts(ctx.db)).toBe(true);
   });
 
+  it('keeps a profile photo per user on this phone (RF-SET-02)', () => {
+    expect(deviceSettingsRepo.profilePhoto(ctx.db, ctx.userId)).toBeNull();
+    deviceSettingsRepo.setProfilePhoto(ctx.db, ctx.userId, 'file:///docs/perfil-1.jpg');
+    expect(deviceSettingsRepo.profilePhoto(ctx.db, ctx.userId)).toBe('file:///docs/perfil-1.jpg');
+    expect(deviceSettingsRepo.profilePhoto(ctx.db, 'otra-persona')).toBeNull();
+    deviceSettingsRepo.setProfilePhoto(ctx.db, ctx.userId, null);
+    expect(deviceSettingsRepo.profilePhoto(ctx.db, ctx.userId)).toBeNull();
+  });
+
   it('routes and params go and come back', () => {
     expect(parseEntry({ type: 'income' })).toEqual({ kind: 'new', type: 'income' });
     expect(parseEntry({ favorite: ['abc'] })).toEqual({ kind: 'favorite', id: 'abc' });
