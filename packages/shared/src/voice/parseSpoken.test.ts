@@ -63,6 +63,10 @@ describe('registro por voz: tipo, categoría y nota', () => {
     expect(parseSpokenMovement('40 mil del gimnasio', [cat('gym', 'Gimnasio')])).toMatchObject({ categoryId: 'gym', note: 'Gimnasio' });
   });
 
+  it('ignora el nombre de la app al principio', () => {
+    expect(parse('Numis, gasté 20 mil en almuerzo')).toEqual({ amount: 20_000, type: 'expense', categoryId: 'comida', note: 'Almuerzo' });
+  });
+
   it('sin pistas: gasto, sin categoría y sin nota', () => {
     expect(parse('gasté 3 mil')).toEqual({ amount: 3_000, type: 'expense', categoryId: null, note: null });
   });

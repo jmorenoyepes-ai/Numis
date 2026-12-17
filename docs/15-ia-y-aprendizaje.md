@@ -81,6 +81,12 @@ La voz se convierte a texto en el dispositivo y luego un **parser propio** (sin 
 - **Nota:** lo que queda sin verbos ni montos, con sus tildes ("Fotocopias clase cálculo").
 - **En el celular:** `voiceDraft()` y el hook `useVoiceDraft()` (`features/transactions`) devuelven el borrador para abrir la hoja de registro rápido. **Nunca guarda solo**: la persona confirma.
 - **De dónde sale el texto:** en Expo Go, del dictado del teclado (el micrófono de Gboard o del teclado de iPhone) en un campo de texto. En la APK se puede sumar un módulo de reconocimiento de voz nativo (`expo-speech-recognition`), protegido con un chequeo (regla 10). Falta (D): el botón de micrófono y la pantalla "Entendí: …".
+- **Sin abrir la app** (pedido en la prueba del 17 dic): Android no deja que una app escuche siempre una palabra propia como "Ok Google" u "Oye Siri"; eso está reservado para los asistentes del sistema y gastaría batería. Lo que sí hay:
+  - **Widget 🎤 (Android):** abre `bolsillo/voz`, escucha una frase, guarda y vuelve a la pantalla de inicio en 3,5 s ("Listo: −$ 20.000 en Comida" + **Deshacer**).
+  - **Acción rápida "Registrar por voz"** al mantener presionado el ícono (Android e iPhone).
+  - **Enlace `numis://bolsillo/voz?texto=…`**: guarda la frase sin escuchar. En iPhone se arma un atajo de Siri ("Oye Siri, Numis") que dicta el texto y abre ese enlace. En Android, apps como Tasker pueden hacer lo mismo con "Ok Google".
+  - **Guarda de una** cuando entendió el monto y la categoría (cambio en RF-FAST-06: antes siempre se confirmaba); si falta algo, pide solo eso o abre el registro a mano. Se guarda con `source` = `widget` o `shortcut`.
+  - El módulo `expo-speech-recognition` es nativo: funciona en la APK y no en Expo Go, donde la pantalla muestra un campo de texto para dictar con el teclado (regla 10). Ojo: `expo-image-picker` con `microphonePermission: false` **bloqueaba** `RECORD_AUDIO` en Android; se quitó esa opción.
 
 ---
 
