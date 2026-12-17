@@ -1,4 +1,5 @@
 import { formatCOP } from '@numis/shared';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import {
   ArrowRight,
@@ -16,6 +17,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/features/auth/useSession';
+import { useProfilePhoto } from '@/features/profile/useProfilePhoto';
 import { useLocalQuery } from '@/features/data/useLocalData';
 import { useGoals } from '@/features/goals/hooks';
 import { habitFor } from '@/features/habits/service';
@@ -52,6 +54,7 @@ export default function HomeScreen() {
   const { colors, radii, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const profile = useSession((s) => s.profile);
+  const { uri: photoUri } = useProfilePhoto();
   const home = useHome();
   const goalsOverview = useGoals();
   const habit = useLocalQuery((ctx) => habitFor(ctx, new Date()), []);
@@ -88,9 +91,11 @@ export default function HomeScreen() {
       >
         {/* Header: Greeting + Streak + Avatar */}
         <View style={styles.headerRow}>
-          <View style={{ gap: 2 }}>
+          <View style={{ gap: 2, flex: 1, paddingRight: spacing.sm }}>
             <View style={[styles.linkRow, { gap: 8 }]}>
-              <Text variant="heading">{es.home.greeting(firstName)}</Text>
+              <Text variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {es.home.greeting(firstName)}
+              </Text>
               {habit && habit.streak > 0 ? (
                 <View style={[styles.streakPill, { backgroundColor: colors.primarySoft }]}>
                   <Fire size={13} weight="fill" color={colors.primary} />
@@ -100,7 +105,7 @@ export default function HomeScreen() {
                 </View>
               ) : null}
             </View>
-            <Text variant="caption" color="inkMuted">
+            <Text variant="caption" color="inkMuted" numberOfLines={1}>
               @{profile?.username ?? 'usuario'}
             </Text>
           </View>
@@ -111,9 +116,17 @@ export default function HomeScreen() {
             accessibilityLabel={es.settings.title}
           >
             <GlassSurface borderRadius={22} interactive style={styles.avatar}>
-              <Text variant="label" color="primary">
-                {initialsOf(profile?.display_name)}
-              </Text>
+              {photoUri ? (
+                <Image
+                  source={{ uri: photoUri }}
+                  style={{ width: 42, height: 42, borderRadius: 21 }}
+                  contentFit="cover"
+                />
+              ) : (
+                <Text variant="label" color="primary">
+                  {initialsOf(profile?.display_name)}
+                </Text>
+              )}
             </GlassSurface>
           </Pressable>
         </View>

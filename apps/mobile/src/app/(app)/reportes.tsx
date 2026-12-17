@@ -434,7 +434,7 @@ export default function ReportsScreen() {
                             color={pair ? pair.fg : colors.inkMuted}
                           />
                         </View>
-                        <Text variant="label" numberOfLines={1}>
+                        <Text variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>
                           {catName}
                         </Text>
                       </View>

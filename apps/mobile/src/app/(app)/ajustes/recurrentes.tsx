@@ -31,6 +31,7 @@ import {
   TextField,
   friendlyErrorMessage,
   resolveCategoryPair,
+  usePrivacy,
 } from '@/ui';
 
 const CADENCE_LABELS: Record<RecurringFrequency, string> = {
@@ -46,6 +47,7 @@ export default function RecurringScreen() {
   const rules = useRecurring();
   const { create, update, pause, resume, remove } = useRecurringActions();
   const { items: pendingItems, confirm, dismiss } = usePendingConfirmations();
+  const hidden = usePrivacy((s) => s.hidden);
 
   const [open, setOpen] = useState(false);
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
@@ -152,7 +154,7 @@ export default function RecurringScreen() {
                 <View style={styles.flexOne}>
                   <Text variant="label">{p.rule.label}</Text>
                   <Text variant="caption" color="inkMuted" tabularNums>
-                    {formatCOP(p.rule.amount)} · {p.scheduled_for}
+                    {hidden ? '••••••' : formatCOP(p.rule.amount)} · {p.scheduled_for}
                   </Text>
                 </View>
                 <View style={[styles.row, { gap: spacing.xs }]}>

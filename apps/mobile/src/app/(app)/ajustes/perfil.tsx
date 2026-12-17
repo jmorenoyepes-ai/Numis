@@ -1,10 +1,12 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { UserCircle } from 'phosphor-react-native';
+import { Camera, Trash, UserCircle } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/features/auth/useSession';
+import { useProfilePhoto } from '@/features/profile/useProfilePhoto';
 import { useTheme } from '@/theme';
 import {
   Button,
@@ -19,6 +21,8 @@ export default function ProfileScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const profile = useSession((s) => s.profile);
+  const { uri: photoUri, available: photoAvailable, pick: pickPhoto, remove: removePhoto } =
+    useProfilePhoto();
 
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
@@ -62,7 +66,14 @@ export default function ProfileScreen() {
               { backgroundColor: profile?.avatar_color || colors.primarySoft },
             ]}
           >
-            {initials ? (
+            {photoUri ? (
+              <Image
+                source={{ uri: photoUri }}
+                style={styles.avatarImage}
+                contentFit="cover"
+                accessibilityLabel="Foto de perfil"
+              />
+            ) : initials ? (
               <Text variant="title" color="onPrimary">
                 {initials}
               </Text>
@@ -70,8 +81,30 @@ export default function ProfileScreen() {
               <UserCircle size={32} color={colors.onPrimary} />
             )}
           </View>
-          <Text variant="caption" color="inkMuted">
-            Tu avatar se sincroniza entre dispositivos
+          {photoAvailable ? (
+            <View style={[styles.photoActions, { gap: spacing.xs }]}>
+              <Button
+                label={photoUri ? 'Cambiar foto' : 'Elegir foto'}
+                size="sm"
+                variant="secondary"
+                icon={<Camera size={15} color={colors.ink} />}
+                onPress={() => void pickPhoto()}
+              />
+              {photoUri ? (
+                <Button
+                  label="Quitar"
+                  size="sm"
+                  variant="ghost"
+                  icon={<Trash size={15} color={colors.danger} />}
+                  onPress={removePhoto}
+                />
+              ) : null}
+            </View>
+          ) : null}
+          <Text variant="caption" color="inkMuted" style={styles.centered}>
+            {photoUri
+              ? 'Tu foto se guarda en este celular'
+              : 'Tu avatar con iniciales se sincroniza entre dispositivos'}
           </Text>
         </Card>
 
@@ -131,7 +164,22 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarImage: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+  },
+  photoActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+  centered: {
+    textAlign: 'center',
   },
 });
