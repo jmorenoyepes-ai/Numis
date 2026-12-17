@@ -22,6 +22,7 @@ import {
   DEMO_USER_ID,
 } from '@/components/web/demoData';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
+import { NumberTicker, SpotlightCard } from '@/components/web/MotionPrimitives';
 
 type SectionTab = 'overview' | 'movements' | 'goals' | 'categories';
 
@@ -269,31 +270,31 @@ export default function WebPanelPage() {
 
                 {/* KPI cards */}
                 <div className="stats-3">
-                  <div className="card anim-fade-up" style={{ ['--delay' as string]: '140ms' }}>
+                  <SpotlightCard glowColor="rgba(91, 107, 58, 0.22)" className="anim-fade-up" style={{ ['--delay' as string]: '140ms' }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}>Ingresos</div>
                     <div
                       className="font-display tabular-nums"
                       style={{ fontSize: 28, fontWeight: 600, color: 'var(--income)', marginTop: 6 }}
                     >
-                      {hidden ? '••••••' : formatCOP(report.income, 'plus')}
+                      {hidden ? '••••••' : <NumberTicker value={report.income} prefix="+$ " formatCop />}
                     </div>
-                  </div>
+                  </SpotlightCard>
 
-                  <div className="card anim-fade-up" style={{ ['--delay' as string]: '190ms' }}>
+                  <SpotlightCard className="anim-fade-up" style={{ ['--delay' as string]: '190ms' }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>Gastos</div>
                     <div className="font-display tabular-nums" style={{ fontSize: 28, fontWeight: 600, marginTop: 6 }}>
-                      {hidden ? '••••••' : formatCOP(report.expense, 'minus')}
+                      {hidden ? '••••••' : <NumberTicker value={report.expense} prefix="−$ " formatCop />}
                     </div>
-                  </div>
+                  </SpotlightCard>
 
-                  <div className="card anim-fade-up" style={{ ['--delay' as string]: '240ms' }}>
+                  <SpotlightCard className="anim-fade-up" style={{ ['--delay' as string]: '240ms' }}>
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>
                       Promedio diario gastos
                     </div>
                     <div className="font-display tabular-nums" style={{ fontSize: 28, fontWeight: 600, marginTop: 6 }}>
-                      {mask(formatCOP(report.dailyAverage.expense))}
+                      {hidden ? '$ ••••••' : <NumberTicker value={report.dailyAverage.expense} prefix="$ " formatCop />}
                     </div>
-                  </div>
+                  </SpotlightCard>
                 </div>
 
                 {/* Charts */}
