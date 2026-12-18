@@ -286,3 +286,16 @@ function noteOf(words: readonly string[]): string | null {
   const note = words.join(' ').slice(0, 80);
   return note.charAt(0).toUpperCase() + note.slice(1);
 }
+
+/**
+ * The category a free text talks about ("¿cuánto gasté en almuerzos?" → Comida), with the same
+ * rules as the voice parser: its own name first, then the words of its group. Used by the
+ * assistant (HU-90).
+ */
+export function findCategory(text: string, type: SpokenType, categories: readonly SpokenCategory[]): string | null {
+  const words = normalizeSpoken(text)
+    .replace(/[.,;:]/g, ' ')
+    .split(' ')
+    .filter((w) => w && !FILLER.has(w));
+  return guessCategory(words, type, categories);
+}

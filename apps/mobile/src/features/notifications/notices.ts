@@ -26,7 +26,8 @@ export interface Notifier {
 }
 
 /** Each kind of notice can be turned off on its own (RF-NOTIF-06): `prefs.notifications.<kind> = false`. */
-export type NoticeKind = 'goals' | 'daily_reminder' | 'budgets' | 'ant_weekly';
+/** 'email': emails from the server on incomes and recurring items (HU-91); the server reads it from prefs. */
+export type NoticeKind = 'goals' | 'daily_reminder' | 'budgets' | 'ant_weekly' | 'email';
 
 /** On by default; off only when the user turned it off. */
 export function noticeEnabled(prefs: Record<string, unknown> | undefined, kind: NoticeKind): boolean {

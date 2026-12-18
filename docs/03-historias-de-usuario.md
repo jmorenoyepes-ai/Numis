@@ -130,4 +130,9 @@ Estimación en **puntos** (1, 2, 3, 5, 8). Cada historia cita los requisitos que
 
 ## Épica E9 · Extras y aprendizaje IA (Fase 8)
 - **HU-80** · Registro por voz (`RF-FAST-06`)
-- **HU-82** · "Pregúntale a Numis" con RAG sobre consejos financieros
+- **HU-82** · "Pregúntale a Numis" con RAG: **reemplazada por HU-90** (asistente sin IA).
+
+## Épica E10 · Mejoras de la presentación (Fase 9)
+- **HU-90** · Preguntarle a Numis sin IA (`RF-ASK-01`, `RF-ASK-02`). *Como usuario quiero preguntar "¿cuánto gasté en comida este mes?" y que la app me responda al instante, sin internet.* Criterios: responde con los mismos números de Reportes; funciona en modo avión; si no entiende, sugiere preguntas; con "ocultar montos" no muestra cifras.
+- **HU-91** · Avisos por correo (`RF-MAIL-01..03`). *Como usuario quiero recibir en mi correo los ingresos y los cobros o pagos de mis recurrentes, y un recordatorio el día antes.* Criterios: llega un correo por ingreso o recurrente nuevo (no por ediciones); nunca dos veces el mismo; se puede apagar; sin configurar el correo del servidor la app sigue funcionando igual.
+- **HU-92** · Conectar un bolsillo de banco (simulado) (`RF-BANK-01..03`). *Como usuario quiero que conectar mi cuenta de banco se sienta seguro.* Criterios: formulario sin clave del banco; código de 6 dígitos al correo; vence en 10 min y bloquea tras 5 intentos; solo se guardan los últimos 4 dígitos; el bolsillo muestra "Conectado".

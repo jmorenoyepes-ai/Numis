@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowsClockwise,
   BugBeetle,
+  ChatCircleDots,
   Eye,
   EyeSlash,
   Fire,
@@ -113,6 +114,17 @@ export default function HomeScreen() {
             </Text>
           </View>
 
+          <View style={styles.headerActions}>
+          {/* Pregúntale a Numis (HU-90): free, offline assistant. */}
+          <Pressable
+            onPress={() => router.push('/(app)/asistente' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Pregúntale a Numis"
+          >
+            <GlassSurface borderRadius={22} interactive style={styles.avatar}>
+              <ChatCircleDots size={20} weight="duotone" color={colors.primary} />
+            </GlassSurface>
+          </Pressable>
           <Pressable
             onPress={() => router.push('/(app)/ajustes' as never)}
             accessibilityRole="button"
@@ -132,6 +144,7 @@ export default function HomeScreen() {
               )}
             </GlassSurface>
           </Pressable>
+          </View>
         </View>
 
         {/* First-pull progress */}
@@ -461,6 +474,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 999,
   },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   avatar: {
     width: 44,
     height: 44,

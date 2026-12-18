@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { Bell, BugBeetle, ChartPieSlice, ShieldWarning, Target } from 'phosphor-react-native';
+import { Bell, BugBeetle, ChartPieSlice, EnvelopeSimple, ShieldWarning, Target } from 'phosphor-react-native';
 import React, { useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, Switch, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,7 +29,7 @@ const REMINDER_TIMES = [
 export default function NotificationsSettingsScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const { ready, goals, budgets, antWeekly, reminderTime, setEnabled, setReminderTime } =
+  const { ready, goals, budgets, antWeekly, email, reminderTime, setEnabled, setReminderTime } =
     useNotificationPrefs();
 
   const [permStatus, setPermStatus] = useState<'granted' | 'denied' | 'undetermined'>('undetermined');
@@ -177,6 +177,22 @@ export default function NotificationsSettingsScreen() {
                       if (next) runWithPermission(() => setEnabled('ant_weekly', true));
                       else setEnabled('ant_weekly', false);
                     }}
+                  />
+                }
+              />
+            </Card>
+
+            {/* HU-91: the server emails incomes and recurring charges; no phone permission needed. */}
+            <Card style={{ gap: spacing.xs }}>
+              <ListRow
+                title="Avisos por correo"
+                subtitle="Ingresos, cobros y pagos recurrentes, y un recordatorio el día antes"
+                left={<EnvelopeSimple size={20} weight="duotone" color={colors.primary} />}
+                right={
+                  <Switch
+                    value={email}
+                    trackColor={{ false: colors.surface2, true: colors.primary }}
+                    onValueChange={(next) => setEnabled('email', next)}
                   />
                 }
               />

@@ -101,6 +101,8 @@ export function useNotificationPrefs() {
       budgets: noticeEnabled(prefs, 'budgets'),
       /** Sunday ant summary (RF-NOTIF-04). */
       antWeekly: noticeEnabled(prefs, 'ant_weekly'),
+      /** Emails on incomes and recurring charges (HU-91). */
+      email: noticeEnabled(prefs, 'email'),
       /** "HH:MM" or null when the daily reminder is off. */
       reminderTime: dailyReminderMinutes(prefs) === null ? null : (prefs?.reminder_time as string),
       setEnabled: (kind: NoticeKind, enabled: boolean) => {
@@ -110,7 +112,7 @@ export function useNotificationPrefs() {
             notifications: { ...current, [kind]: enabled },
           }),
         );
-        if (enabled) void requestNotificationPermission();
+        if (enabled && kind !== 'email') void requestNotificationPermission();
       },
       /** "20:00" turns the reminder on at that time; null turns it off. */
       setReminderTime: (time: string | null) => {

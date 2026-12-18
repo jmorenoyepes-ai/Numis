@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { connectionLabel } from '@/features/bank/service';
 import { useQuickAddModal } from '@/features/transactions/QuickAddContext';
 import { usePockets } from '@/features/transactions/hooks';
 import { es } from '@/i18n/es';
@@ -27,6 +28,22 @@ import {
   usePrivacy,
 } from '@/ui';
 
+type PocketKind = 'bank' | 'digital_wallet' | 'cash' | 'other';
+
+const KINDS: readonly { value: PocketKind; label: string }[] = [
+  { value: 'bank', label: 'Banco' },
+  { value: 'digital_wallet', label: 'Billetera digital' },
+  { value: 'cash', label: 'Efectivo' },
+  { value: 'other', label: 'Otro' },
+];
+
+const KIND_ICON: Record<PocketKind, string> = {
+  bank: 'Bank',
+  digital_wallet: 'DeviceMobile',
+  cash: 'Wallet',
+  other: 'Wallet',
+};
+
 export default function PocketsScreen() {
   const { colors, spacing } = useTheme();
   const insets = useSafeAreaInsets();
@@ -40,6 +57,8 @@ export default function PocketsScreen() {
   const [editingPocketId, setEditingPocketId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [initialBalance, setInitialBalance] = useState(0);
+  // HU-92: the simulated bank form only opens for bank pockets.
+  const [kind, setKind] = useState<PocketKind>('bank');
   const [createError, setCreateError] = useState<string | null>(null);
 
   const [transferOpen, setTransferOpen] = useState(false);
@@ -59,22 +78,26 @@ export default function PocketsScreen() {
   const handleCreateOrUpdate = () => {
     if (!name.trim() || duplicateName) return;
     try {
+      let connectId: string | null = null;
       if (editingPocketId) {
         update(editingPocketId, { name: name.trim() });
       } else {
-        create({
+        const created = create({
           name: name.trim(),
-          kind: 'bank',
-          icon: 'Wallet',
+          kind,
+          icon: KIND_ICON[kind],
           color: '#B5562F',
           initial_balance: initialBalance,
         });
+        if (kind === 'bank') connectId = created.id;
       }
       setName('');
       setInitialBalance(0);
       setEditingPocketId(null);
       setCreateError(null);
       setCreateOpen(false);
+      // The pocket already exists offline; connecting it is optional ("Ahora no").
+      if (connectId) router.push(`/(app)/ajustes/conectar-banco?bolsillo=${connectId}` as never);
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'No se pudo guardar';
       setCreateError(friendlyErrorMessage(msg) ?? msg);
@@ -123,6 +146,7 @@ export default function PocketsScreen() {
               setEditingPocketId(null);
               setName('');
               setInitialBalance(0);
+              setKind('bank');
               setCreateError(null);
               setCreateOpen(true);
             }}
@@ -166,9 +190,21 @@ export default function PocketsScreen() {
                 key={p.id}
                 left={<Wallet size={18} weight="duotone" color={colors.primary} />}
                 title={p.name}
-                subtitle={hidden ? '••••••' : formatCOP(p.balance)}
+                subtitle={[hidden ? '••••••' : formatCOP(p.balance), connectionLabel(p)].filter(Boolean).join(' · ')}
                 right={
                   <View style={[styles.rowLeft, { gap: spacing.sm }]}>
+                    {p.kind === 'bank' && !p.linked_at ? (
+                      <Pressable
+                        onPress={() => router.push(`/(app)/ajustes/conectar-banco?bolsillo=${p.id}` as never)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Conectar ${p.name} con tu banco`}
+                      >
+                        <Text variant="caption" color="primary">
+                          Conectar
+                        </Text>
+                      </Pressable>
+                    ) : null}
                     <Pressable
                       onPress={() => {
                         setEditingPocketId(p.id);
@@ -249,6 +285,18 @@ export default function PocketsScreen() {
                 : createError ?? undefined
             }
           />
+          {!editingPocketId ? (
+            <View style={[styles.chipsWrap, { gap: spacing.xs }]}>
+              {KINDS.map((k) => (
+                <Chip key={k.value} label={k.label} selected={kind === k.value} onPress={() => setKind(k.value)} />
+              ))}
+            </View>
+          ) : null}
+          {!editingPocketId && kind === 'bank' ? (
+            <Text variant="caption" color="inkMuted">
+              Después podrás conectarlo con tu banco (simulado) con un código que te llega al correo.
+            </Text>
+          ) : null}
           {!editingPocketId ? (
             <AmountField
               label="Saldo inicial"

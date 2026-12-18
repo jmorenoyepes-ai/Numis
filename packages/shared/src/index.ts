@@ -14,3 +14,5 @@ export * from './calc/smart';
 export * from './calc/csv';
 export * from './legal/privacyPolicy';
 export * from './voice/parseSpoken';
+export * from './assistant/parseQuestion';
+export * from './schemas/bank';

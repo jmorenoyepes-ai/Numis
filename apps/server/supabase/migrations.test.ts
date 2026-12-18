@@ -340,3 +340,23 @@ describe('fotos de perfil (RF-SET-02)', () => {
     expect(row?.allowed_mime_types).toEqual(['image/jpeg', 'image/png']);
   });
 });
+
+describe('correos y bancos (HU-91, HU-92)', () => {
+  it('un aviso solo se registra una vez y el usuario no puede leerlos', async () => {
+    const claim = () => db.query(`insert into email_events (user_id, kind, ref) values ($1, 'income', 'tx-1') on conflict do nothing returning ref`, [userA]);
+    expect((await claim()).rows).toHaveLength(1);
+    expect((await claim()).rows).toHaveLength(0);
+    await asUser(userA);
+    await expect(db.query('select * from email_events')).rejects.toThrow();
+    await expect(db.query('select * from bank_link_codes')).rejects.toThrow();
+    await asUser(null);
+  });
+
+  it('el bolsillo guarda solo los últimos 4 dígitos y la sincronización los lleva', async () => {
+    const pocket = await insertPocket(userA);
+    await expect(db.query(`update pockets set account_mask = '1234567890' where id = $1`, [pocket])).rejects.toThrow();
+    await db.query(`update pockets set bank_name = 'Bancolombia', account_mask = '•••• 1234', linked_at = now() where id = $1`, [pocket]);
+    const rows = (await db.query<{ rows: { table: string; row: { account_mask: string } }[] }>(`select sync_pull($1, 0, 50) as rows`, [userA])).rows[0]?.rows ?? [];
+    expect(JSON.stringify(rows)).toContain('•••• 1234');
+  });
+});
