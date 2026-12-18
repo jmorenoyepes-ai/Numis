@@ -45,6 +45,7 @@ export function WebGoalsPocketsSection({
   const mask = (formatted: string) => (hidden ? '$ ••••••' : formatted);
 
   // Goal form state
+  const [goalFormOpen, setGoalFormOpen] = useState(false);
   const [editingGoalId, setEditingGoalId] = useState<string | undefined>(undefined);
   const [goalName, setGoalName] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
@@ -59,6 +60,7 @@ export function WebGoalsPocketsSection({
   const [movePocketId, setMovePocketId] = useState('');
 
   // Pocket form state
+  const [pocketFormOpen, setPocketFormOpen] = useState(false);
   const [editingPocketId, setEditingPocketId] = useState<string | undefined>(undefined);
   const [pocketName, setPocketName] = useState('');
   const [pocketKind, setPocketKind] = useState<Pocket['kind']>('cash');
@@ -72,6 +74,7 @@ export function WebGoalsPocketsSection({
     : (activePockets[0]?.id ?? '');
 
   const resetGoalForm = () => {
+    setGoalFormOpen(false);
     setEditingGoalId(undefined);
     setGoalName('');
     setGoalTarget('');
@@ -114,6 +117,7 @@ export function WebGoalsPocketsSection({
   };
 
   const resetPocketForm = () => {
+    setPocketFormOpen(false);
     setEditingPocketId(undefined);
     setPocketName('');
     setPocketKind('cash');
@@ -141,20 +145,37 @@ export function WebGoalsPocketsSection({
     <div style={{ display: 'grid', gap: 18 }}>
       {/* Metas */}
       <div className="card anim-fade-up" style={{ display: 'grid', gap: 16 }}>
-        <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
-          Metas de ahorro
-        </h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
+            Metas de ahorro
+          </h2>
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ padding: '8px 14px', fontSize: 13 }}
+            onClick={() => {
+              if (goalFormOpen && !editingGoalId) setGoalFormOpen(false);
+              else {
+                resetGoalForm();
+                setGoalFormOpen(true);
+              }
+            }}
+          >
+            {goalFormOpen && !editingGoalId ? 'Cerrar' : '+ Nueva meta'}
+          </button>
+        </div>
 
-        <form
-          onSubmit={handleSaveGoal}
-          style={{
-            background: 'var(--surface-2)',
-            borderRadius: 16,
-            padding: 16,
-            display: 'grid',
-            gap: 10,
-          }}
-        >
+        {goalFormOpen ? (
+          <form
+            onSubmit={handleSaveGoal}
+            style={{
+              background: 'var(--surface-2)',
+              borderRadius: 16,
+              padding: 16,
+              display: 'grid',
+              gap: 10,
+            }}
+          >
           <div style={{ fontWeight: 700, fontSize: 14 }}>
             {editingGoalId ? 'Editar meta' : 'Nueva meta'}
           </div>
@@ -222,7 +243,8 @@ export function WebGoalsPocketsSection({
               </button>
             </div>
           </div>
-        </form>
+          </form>
+        ) : null}
 
         <div style={{ display: 'grid', gap: 12 }}>
           {goals.map((goal) => {
@@ -348,6 +370,7 @@ export function WebGoalsPocketsSection({
                       className="btn btn-ghost"
                       style={{ padding: '6px 10px', fontSize: 12 }}
                       onClick={() => {
+                        setGoalFormOpen(true);
                         setEditingGoalId(goal.id);
                         setGoalName(goal.name);
                         setGoalTarget(String(goal.target_amount));
@@ -412,20 +435,37 @@ export function WebGoalsPocketsSection({
 
       {/* Bolsillos */}
       <div className="card anim-fade-up" style={{ display: 'grid', gap: 16 }}>
-        <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
-          Bolsillos
-        </h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
+            Bolsillos
+          </h2>
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ padding: '8px 14px', fontSize: 13 }}
+            onClick={() => {
+              if (pocketFormOpen && !editingPocketId) setPocketFormOpen(false);
+              else {
+                resetPocketForm();
+                setPocketFormOpen(true);
+              }
+            }}
+          >
+            {pocketFormOpen && !editingPocketId ? 'Cerrar' : '+ Nuevo bolsillo'}
+          </button>
+        </div>
 
-        <form
-          onSubmit={handleSavePocket}
-          style={{
-            background: 'var(--surface-2)',
-            borderRadius: 16,
-            padding: 16,
-            display: 'grid',
-            gap: 10,
-          }}
-        >
+        {pocketFormOpen ? (
+          <form
+            onSubmit={handleSavePocket}
+            style={{
+              background: 'var(--surface-2)',
+              borderRadius: 16,
+              padding: 16,
+              display: 'grid',
+              gap: 10,
+            }}
+          >
           <div style={{ fontWeight: 700, fontSize: 14 }}>
             {editingPocketId ? 'Editar bolsillo' : 'Nuevo bolsillo'}
           </div>
@@ -499,7 +539,8 @@ export function WebGoalsPocketsSection({
               </button>
             </div>
           </div>
-        </form>
+          </form>
+        ) : null}
 
         <div className="stats-3">
           {pockets.map((p) => {
@@ -517,11 +558,15 @@ export function WebGoalsPocketsSection({
                   gap: 8,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}>
                     {kindLabel}
                   </span>
-                  {p.archived_at ? (
+                  {p.bank_name && p.account_mask ? (
+                    <span className="pill" style={{ background: 'var(--income-soft)', color: 'var(--income)', fontSize: 11 }}>
+                      {p.bank_name} •••• {p.account_mask}
+                    </span>
+                  ) : p.archived_at ? (
                     <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>Archivado</span>
                   ) : null}
                 </div>
@@ -548,6 +593,7 @@ export function WebGoalsPocketsSection({
                     className="btn btn-ghost"
                     style={{ padding: '4px 8px', fontSize: 12 }}
                     onClick={() => {
+                      setPocketFormOpen(true);
                       setEditingPocketId(p.id);
                       setPocketName(p.name);
                       setPocketKind(p.kind);

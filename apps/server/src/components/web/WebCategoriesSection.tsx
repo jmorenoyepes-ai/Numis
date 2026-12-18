@@ -13,12 +13,14 @@ interface Props {
 }
 
 export function WebCategoriesSection({ data, categories }: Props) {
+  const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
   const [color, setColor] = useState(COLOR_SWATCHES[0]);
 
   const resetForm = () => {
+    setFormOpen(false);
     setEditingId(undefined);
     setName('');
     setKind('expense');
@@ -39,20 +41,37 @@ export function WebCategoriesSection({ data, categories }: Props) {
 
   return (
     <div className="card anim-fade-up" style={{ display: 'grid', gap: 16 }}>
-      <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
-        Categorías
-      </h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
+          Categorías
+        </h2>
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ padding: '8px 14px', fontSize: 13 }}
+          onClick={() => {
+            if (formOpen && !editingId) setFormOpen(false);
+            else {
+              resetForm();
+              setFormOpen(true);
+            }
+          }}
+        >
+          {formOpen && !editingId ? 'Cerrar' : '+ Nueva categoría'}
+        </button>
+      </div>
 
-      <form
-        onSubmit={handleSave}
-        style={{
-          background: 'var(--surface-2)',
-          borderRadius: 16,
-          padding: 16,
-          display: 'grid',
-          gap: 10,
-        }}
-      >
+      {formOpen ? (
+        <form
+          onSubmit={handleSave}
+          style={{
+            background: 'var(--surface-2)',
+            borderRadius: 16,
+            padding: 16,
+            display: 'grid',
+            gap: 10,
+          }}
+        >
         <div style={{ fontWeight: 700, fontSize: 14 }}>
           {editingId ? 'Editar categoría' : 'Nueva categoría'}
         </div>
@@ -109,7 +128,8 @@ export function WebCategoriesSection({ data, categories }: Props) {
             </button>
           </div>
         </div>
-      </form>
+        </form>
+      ) : null}
 
       <div
         style={{
@@ -153,6 +173,7 @@ export function WebCategoriesSection({ data, categories }: Props) {
                 className="btn btn-ghost"
                 style={{ padding: '4px 8px', fontSize: 12 }}
                 onClick={() => {
+                  setFormOpen(true);
                   setEditingId(c.id);
                   setName(c.name);
                   setKind(c.kind);

@@ -167,12 +167,178 @@ a {
   animation-delay: var(--delay, 0ms);
 }
 
+@keyframes numisArcDraw {
+  0% {
+    stroke-dashoffset: 540;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes numisBarRise {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes numisTickOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes numisTrendDraw {
+  0% {
+    stroke-dashoffset: 140;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes numisDotPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes numisPrismFloat {
+  0%,
+  100% {
+    transform: perspective(560px) rotateY(-6deg) rotateX(4deg) translateY(0px);
+  }
+  50% {
+    transform: perspective(560px) rotateY(7deg) rotateX(-4deg) translateY(-4px);
+  }
+}
+
+@keyframes numisShadowPulse {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.16;
+  }
+  50% {
+    transform: scaleX(0.9);
+    opacity: 0.11;
+  }
+}
+
+@keyframes numisFacetEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.numis-logo-svg {
+  overflow: visible;
+  transform-style: preserve-3d;
+}
+
+.numis-prism-3d {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: numisPrismFloat 6s ease-in-out infinite;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.numis-logo-svg:hover .numis-prism-3d {
+  transform: perspective(560px) rotateY(14deg) rotateX(-8deg) scale(1.05);
+}
+
+.numis-shadow-3d {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: numisShadowPulse 6s ease-in-out infinite;
+}
+
+.numis-face-top,
+.numis-face-left,
+.numis-face-right {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: numisFacetEnter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.numis-face-left {
+  animation-delay: 0.08s;
+}
+
+.numis-face-right {
+  animation-delay: 0.14s;
+}
+
+.numis-n-left {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: numisBarRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+}
+
+.numis-n-right {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: numisBarRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+.numis-n-diag {
+  stroke-dasharray: 140;
+  animation: numisTrendDraw 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.38s both;
+}
+
+.numis-trend-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: numisDotPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.65s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-fade-up,
   .anim-scale-in,
   .anim-bar,
   .anim-progress,
-  .intro-stagger {
+  .intro-stagger,
+  .numis-prism-3d,
+  .numis-shadow-3d,
+  .numis-face-top,
+  .numis-face-left,
+  .numis-face-right,
+  .numis-n-left,
+  .numis-n-right,
+  .numis-n-diag,
+  .numis-trend-dot {
     animation: none !important;
   }
   .scroll-reveal {
@@ -373,6 +539,13 @@ a {
   gap: 12px;
 }
 
+.charts-2 {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 18px;
+  align-items: start;
+}
+
 .triptych-grid {
   display: grid;
   grid-template-columns: 1fr minmax(370px, 440px) 1fr;
@@ -402,7 +575,8 @@ a {
 @media (max-width: 960px) {
   .hero-grid,
   .auth-split,
-  .workspace-shell {
+  .workspace-shell,
+  .charts-2 {
     grid-template-columns: 1fr;
   }
   .bento-span-7,

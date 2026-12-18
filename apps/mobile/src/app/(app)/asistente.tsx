@@ -1,6 +1,6 @@
 import { SUGGESTED_QUESTIONS } from '@numis/shared';
 import { router } from 'expo-router';
-import { PaperPlaneRight } from 'phosphor-react-native';
+import { ChatCircleDots, PaperPlaneRight } from 'phosphor-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
@@ -33,7 +33,7 @@ interface Message {
 const WELCOME: Message = {
   id: 0,
   from: 'numis',
-  text: 'Hola 👋 Pregúntame por tus gastos, ingresos, metas o cuánto puedes gastar hoy. Respondo al instante y sin internet.',
+  text: 'Hola. Pregúntame por tus gastos, ingresos, metas o cuánto puedes gastar hoy. Respondo al instante con tus propios datos.',
 };
 
 export default function AssistantScreen() {
@@ -77,17 +77,29 @@ export default function AssistantScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={{ paddingTop: insets.top + spacing.lg, paddingHorizontal: spacing.screen }}>
+        <View style={{ paddingTop: insets.top + spacing.lg, paddingHorizontal: spacing.screen, gap: spacing.xs }}>
           <ScreenHeader title="Pregúntale a Numis" onBack={() => router.back()} />
-          <Text variant="caption" color="inkMuted">
-            Sin IA y sin internet: responde con tus propios datos.
-          </Text>
+          <View
+            style={[
+              styles.subtitlePill,
+              {
+                backgroundColor: colors.surface2,
+                borderColor: colors.border,
+                borderRadius: radii.chip,
+              },
+            ]}
+          >
+            <ChatCircleDots size={15} weight="duotone" color={colors.primary} />
+            <Text variant="caption" color="inkMuted">
+              Respuestas al instante con tus propios movimientos
+            </Text>
+          </View>
         </View>
 
         <ScrollView
           ref={scroll}
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: spacing.screen, gap: spacing.sm }}
+          contentContainerStyle={{ padding: spacing.screen, gap: spacing.md }}
           keyboardShouldPersistTaps="handled"
         >
           {messages.map((m) =>
@@ -99,7 +111,9 @@ export default function AssistantScreen() {
                   {
                     backgroundColor: colors.primary,
                     borderRadius: radii.card,
-                    padding: spacing.md,
+                    borderBottomRightRadius: 6,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: spacing.sm + 4,
                   },
                 ]}
               >
@@ -108,11 +122,33 @@ export default function AssistantScreen() {
                 </Text>
               </View>
             ) : (
-              <Card key={m.id} style={styles.theirs}>
-                <Text variant="body" tabularNums>
-                  {m.text}
-                </Text>
-              </Card>
+              <View key={m.id} style={[styles.theirsRow, { gap: spacing.xs }]}>
+                <View
+                  style={[
+                    styles.avatar,
+                    {
+                      backgroundColor: colors.surface2,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <ChatCircleDots size={16} weight="duotone" color={colors.primary} />
+                </View>
+                <Card
+                  style={[
+                    styles.theirs,
+                    {
+                      borderTopLeftRadius: 6,
+                      paddingHorizontal: spacing.md,
+                      paddingVertical: spacing.sm + 4,
+                    },
+                  ]}
+                >
+                  <Text variant="body" tabularNums>
+                    {m.text}
+                  </Text>
+                </Card>
+              </View>
             ),
           )}
         </ScrollView>
@@ -162,11 +198,21 @@ export default function AssistantScreen() {
               accessibilityRole="button"
               accessibilityLabel="Preguntar"
               style={({ pressed }) => ({
-                opacity: !draft.trim() ? 0.4 : pressed ? 0.7 : 1,
-                transform: [{ scale: pressed ? 0.96 : 1 }],
+                width: 34,
+                height: 34,
+                borderRadius: 17,
+                backgroundColor: draft.trim() ? colors.primary : colors.surface2,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: !draft.trim() ? 0.55 : pressed ? 0.8 : 1,
+                transform: [{ scale: pressed ? 0.95 : 1 }],
               })}
             >
-              <PaperPlaneRight size={22} weight="fill" color={colors.primary} />
+              <PaperPlaneRight
+                size={16}
+                weight="fill"
+                color={draft.trim() ? colors.onPrimary : colors.inkMuted}
+              />
             </Pressable>
           </View>
         </View>
@@ -176,12 +222,32 @@ export default function AssistantScreen() {
 }
 
 const styles = StyleSheet.create({
-  mine: { alignSelf: 'flex-end', maxWidth: '85%' },
-  theirs: { alignSelf: 'flex-start', maxWidth: '92%' },
+  subtitlePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  mine: { alignSelf: 'flex-end', maxWidth: '82%' },
+  theirsRow: { flexDirection: 'row', alignItems: 'flex-start', maxWidth: '92%' },
+  avatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  theirs: { flex: 1 },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
+    paddingLeft: 14,
+    paddingRight: 8,
     borderWidth: StyleSheet.hairlineWidth,
     minHeight: 48,
     gap: 8,

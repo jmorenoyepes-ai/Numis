@@ -157,24 +157,34 @@ function LaunchIntroOverlay() {
 
   const overlayOpacity = useSharedValue(1);
   const coinOpacity = useSharedValue(0);
-  const coinTranslateY = useSharedValue(14);
+  const coinScale = useSharedValue(0.9);
+  const textOpacity = useSharedValue(0);
+  const textTranslateY = useSharedValue(10);
 
   useEffect(() => {
     if (reducedMotion) return;
 
-    coinOpacity.value = withTiming(1, { duration: 550, easing: Easing.out(Easing.cubic) });
-    coinTranslateY.value = withSequence(
-      withTiming(0, { duration: 650, easing: Easing.out(Easing.cubic) }),
-      withDelay(800, withTiming(-8, { duration: 450, easing: Easing.in(Easing.cubic) })),
+    coinOpacity.value = withTiming(1, { duration: 500, easing: Easing.out(Easing.cubic) });
+    coinScale.value = withSequence(
+      withTiming(1.03, { duration: 600, easing: Easing.out(Easing.cubic) }),
+      withTiming(1, { duration: 400, easing: Easing.out(Easing.quad) }),
+    );
+    textOpacity.value = withDelay(
+      260,
+      withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) }),
+    );
+    textTranslateY.value = withDelay(
+      260,
+      withTiming(0, { duration: 480, easing: Easing.out(Easing.cubic) }),
     );
     overlayOpacity.value = withDelay(
-      1450,
-      withTiming(0, { duration: 500, easing: Easing.out(Easing.cubic) }),
+      1550,
+      withTiming(0, { duration: 480, easing: Easing.out(Easing.cubic) }),
     );
 
-    const timer = setTimeout(() => setDone(true), 2000);
+    const timer = setTimeout(() => setDone(true), 2080);
     return () => clearTimeout(timer);
-  }, [coinOpacity, coinTranslateY, overlayOpacity, reducedMotion]);
+  }, [coinOpacity, coinScale, overlayOpacity, reducedMotion, textOpacity, textTranslateY]);
 
   const overlayStyle = useAnimatedStyle(() => ({
     opacity: overlayOpacity.value,
@@ -182,7 +192,12 @@ function LaunchIntroOverlay() {
 
   const coinStyle = useAnimatedStyle(() => ({
     opacity: coinOpacity.value,
-    transform: [{ translateY: coinTranslateY.value }],
+    transform: [{ scale: coinScale.value }],
+  }));
+
+  const textStyle = useAnimatedStyle(() => ({
+    opacity: textOpacity.value,
+    transform: [{ translateY: textTranslateY.value }],
   }));
 
   if (done || reducedMotion) return null;
@@ -194,7 +209,9 @@ function LaunchIntroOverlay() {
     >
       <TerracotaBackdrop />
       <Animated.View style={[styles.introInner, coinStyle]}>
-        <NumisLogo size={84} />
+        <NumisLogo size={88} />
+      </Animated.View>
+      <Animated.View style={[styles.introInner, textStyle]}>
         <Text variant="title" style={{ marginTop: 14 }}>
           Numis
         </Text>
