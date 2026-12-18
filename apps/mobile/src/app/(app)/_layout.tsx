@@ -108,6 +108,8 @@ export default function AppTabsLayout() {
         <Tabs.Screen name="reportes" />
         <Tabs.Screen name="metas" />
         <Tabs.Screen name="ajustes" options={{ href: null }} />
+        {/* Pregúntale a Numis (HU-90): hidden route, opened from Inicio and Ajustes. */}
+        <Tabs.Screen name="asistente" options={{ href: null }} />
         <Tabs.Screen name="movimiento/[id]" options={{ href: null }} />
         <Tabs.Screen name="meta/[id]" options={{ href: null }} />
       </Tabs>
