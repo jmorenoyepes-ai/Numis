@@ -1,30 +1,30 @@
 import type { Metadata } from 'next';
-import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
+import { Bricolage_Grotesque, Plus_Jakarta_Sans } from 'next/font/google';
 import React from 'react';
 
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600'],
   variable: '--font-sans',
 });
 
-const fraunces = Fraunces({
+const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  weight: ['500', '600'],
   variable: '--font-display',
 });
 
 export const metadata: Metadata = {
-  title: 'Numis · Pagas, abres, anotas. Listo.',
+  title: 'Numis · Tus finanzas, claras',
   description:
-    'Gestor de finanzas personales offline-first. Controla tus gastos, metas, bolsillos y reportes desde tu celular y la web.',
+    'Anota tus gastos en segundos desde tu celular aunque no tengas señal y revisa tus metas y bolsillos desde la web.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${plusJakarta.variable} ${fraunces.variable}`}>
+    <html lang="es" className={`${plusJakarta.variable} ${bricolage.variable}`}>
       <body>{children}</body>
     </html>
   );

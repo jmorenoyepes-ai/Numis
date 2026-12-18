@@ -37,7 +37,7 @@ export default function ProfileScreen() {
 
   const handleSave = () => {
     setNotice(
-      'Cambios guardados en vista previa. Falta conectar el guardado de perfil con el equipo de datos [L].',
+      'Por ahora solo puedes cambiar tu foto desde aquí; pronto podrás actualizar tu nombre y usuario.',
     );
   };
 
@@ -123,12 +123,12 @@ export default function ProfileScreen() {
             placeholder="tu_usuario"
           />
           <TextField
-            label="Correo electrónico (solo lectura)"
+            label="Correo electrónico"
             value="Asociado a tu cuenta"
             editable={false}
           />
           <Text variant="micro" color="inkMuted">
-            El correo de acceso se consulta desde la sesión [L].
+            Tu correo está vinculado a tu cuenta y no se puede cambiar desde aquí.
           </Text>
         </Card>
 

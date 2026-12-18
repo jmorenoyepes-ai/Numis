@@ -347,21 +347,36 @@ export default function SignupScreen() {
               </View>
             ) : null}
 
-            <Pressable
-              onPress={() => setAcceptedPrivacy((v) => !v)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: acceptedPrivacy }}
-              style={styles.privacyRow}
-            >
-              {acceptedPrivacy ? (
-                <CheckSquare size={22} weight="fill" color={colors.primary} />
-              ) : (
-                <Square size={22} weight="regular" color={colors.inkMuted} />
-              )}
-              <Text variant="caption" color="inkMuted" style={styles.privacyText}>
-                {es.auth.signup.privacyLabel}
-              </Text>
-            </Pressable>
+            <View style={{ gap: spacing.xs }}>
+              <Pressable
+                onPress={() => setAcceptedPrivacy((v) => !v)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: acceptedPrivacy }}
+                style={styles.privacyRow}
+              >
+                {acceptedPrivacy ? (
+                  <CheckSquare size={22} weight="fill" color={colors.primary} />
+                ) : (
+                  <Square size={22} weight="regular" color={colors.inkMuted} />
+                )}
+                <Text variant="caption" color="inkMuted" style={styles.privacyText}>
+                  {es.auth.signup.privacyLabel}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/(auth)/privacidad' as never)}
+                accessibilityRole="link"
+                style={{ paddingLeft: 30, paddingVertical: 2 }}
+              >
+                <Text
+                  variant="caption"
+                  color="primary"
+                  style={{ textDecorationLine: 'underline' }}
+                >
+                  Leer política de privacidad
+                </Text>
+              </Pressable>
+            </View>
 
             {formError ? (
               <Text variant="caption" color="danger">
