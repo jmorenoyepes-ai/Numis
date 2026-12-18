@@ -149,8 +149,6 @@ create policy "solo_mis_filas" on public.transactions
 ```
 La API además filtra por el `user_id` del token (defensa en dos capas).
 
-**Excepción:** `personal_tokens` (tokens del servidor MCP, HU-81) no es sincronizable ni la lee el cliente: RLS activo **sin** políticas y sin permisos para `authenticated`/`anon`; solo la usa la API con `service_role`. Columnas: `id`, `user_id`, `name`, `token_hash` (SHA-256, único), `created_at`, `last_used_at`, `revoked_at`.
-
 ## Asignación de `server_version`
 ```sql
 create sequence public.sync_version_seq;

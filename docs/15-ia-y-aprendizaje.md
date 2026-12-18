@@ -1,4 +1,4 @@
-# 15 · IA y aprendizaje: SDD, skills, MCP y RAG
+# 15 · IA y aprendizaje: SDD, skills y RAG
 
 Uno de los objetivos del proyecto es aprender a trabajar con IA. Este documento separa **cómo usamos la IA para construir** Numis de **qué funciones de IA tendrá** Numis.
 
@@ -33,40 +33,19 @@ Una skill es una carpeta con un `SKILL.md`: instrucciones que Claude carga cuand
 
 Escribir estas skills es la mejor forma de entender cómo funcionan.
 
-### MCP para el desarrollo
-Un servidor **MCP** le da a Claude herramientas nuevas. Útiles aquí:
-| MCP | Para qué |
-|---|---|
-| **Supabase MCP** (oficial) | Que Claude consulte el esquema, corra SQL en `dev` y revise las políticas RLS. **Solo** con el proyecto `dev`, nunca con `prod` |
-| **GitHub MCP** (oficial) | Crear issues desde las historias, revisar PRs |
-| **Context7** | Documentación actualizada de Expo, Drizzle, Next y Supabase, para que no invente APIs viejas |
-| **Expo MCP** | Expo publica un servidor MCP para su documentación y EAS; verificar en docs.expo.dev si sigue disponible y en qué plan |
-
 ---
 
 ## Parte B · IA dentro de Numis (Fase 8)
 
-### B1 · Servidor MCP de Numis (HU-81)
-**Qué:** un servidor MCP propio (TypeScript, `@modelcontextprotocol/sdk`) que expone las finanzas del usuario a Claude Desktop o Claude Code:
-- `resumen_periodo(periodo, fecha)` → ingresos, gastos, promedio, top categorías.
-- `buscar_movimientos(texto?, categoria?, desde?, hasta?)`
-- `estado_metas()` → progreso y plan.
-- *(después)* `registrar_gasto(monto, categoria, nota)`.
-
-**Cómo:** corre en el computador (transporte `stdio`), llama a la API de Numis con un **token personal** que el usuario genera en la web, y reutiliza los cálculos de `shared`.
-**Resultado:** "Claude, ¿cuánto gasté en antojos este mes comparado con noviembre?"
-**Costo:** $ 0 (usa la suscripción de Claude que ya tengan).
-**Estado:** hecho en `apps/mcp` (léelo en su `README.md`). Además de las tres herramientas de arriba tiene `saldos()`. `registrar_gasto` queda para después: el token solo lee.
-
 ### B2 · "Pregúntale a Numis" con RAG (HU-82)
 Primero, una aclaración importante:
-- Para preguntas sobre **los datos del usuario** ("¿cuánto gasté en comida?"), **no** se usa RAG: los datos son una tabla y la respuesta exacta sale de una consulta. Para eso sirve *tool use* (que el modelo llame a funciones como las del MCP).
+- Para preguntas sobre **los datos del usuario** ("¿cuánto gasté en comida?"), **no** se usa RAG: los datos son una tabla y la respuesta exacta sale de una consulta. Eso ya lo hacen los reportes de la app.
 - **RAG** sirve para buscar en **texto no estructurado**. En Numis, eso es una **base de conocimiento de educación financiera**: artículos cortos escritos por el equipo, como "cómo armar un fondo de emergencia", "qué es la regla 50/30/20", "cómo ahorrar para la prima".
 
 **Arquitectura propuesta:**
 1. Los artículos se escriben en Markdown en `apps/server/knowledge/`.
 2. Un script los parte en fragmentos y calcula *embeddings* con el modelo **gte-small** de las Edge Functions de Supabase (gratis), y los guarda en Postgres con **pgvector**.
-3. Pregunta del usuario → embedding → los 4 fragmentos más parecidos → se envían al modelo **junto con** un resumen de sus datos (obtenido con *tool use*) → respuesta con citas del artículo.
+3. Pregunta del usuario → embedding → los 4 fragmentos más parecidos → se envían al modelo **junto con** un resumen de sus datos → respuesta con citas del artículo.
 
 **Costo:** los embeddings y pgvector son gratis. El modelo de lenguaje (Claude por API) **no** es gratis. Para respetar el presupuesto $ 0, el asistente queda detrás de un interruptor, con un límite de preguntas por día y una cuenta de API con tope de gasto. También se puede empezar solo con la búsqueda semántica (mostrar el artículo relevante sin generar texto), que sí es $ 0.
 
@@ -83,10 +62,13 @@ La voz se convierte a texto en el dispositivo y luego un **parser propio** (sin 
 - **En el celular:** `voiceDraft()` y el hook `useVoiceDraft()` (`features/transactions`) devuelven el borrador para abrir la hoja de registro rápido. **Nunca guarda solo**: la persona confirma.
 - **De dónde sale el texto:** en Expo Go, del dictado del teclado (el micrófono de Gboard o del teclado de iPhone) en un campo de texto. En la APK se puede sumar un módulo de reconocimiento de voz nativo (`expo-speech-recognition`), protegido con un chequeo (regla 10). Falta (D): el botón de micrófono y la pantalla "Entendí: …".
 - **Sin abrir la app** (pedido en la prueba del 17 dic): Android no deja que una app escuche siempre una palabra propia como "Ok Google" u "Oye Siri"; eso está reservado para los asistentes del sistema y gastaría batería. Lo que sí hay:
+  - **Widget (Android):** la barra larga de abajo es "🎤 Registrar por voz"; arriba quedan Gasto, Ingreso y el primer favorito.
   - **Widget 🎤 (Android):** abre `bolsillo/voz`, escucha una frase, guarda y vuelve a la pantalla de inicio en 3,5 s ("Listo: −$ 20.000 en Comida" + **Deshacer**).
   - **Acción rápida "Registrar por voz"** al mantener presionado el ícono (Android e iPhone).
   - **Enlace `numis://bolsillo/voz?texto=…`**: guarda la frase sin escuchar. En iPhone se arma un atajo de Siri ("Oye Siri, Numis") que dicta el texto y abre ese enlace. En Android, apps como Tasker pueden hacer lo mismo con "Ok Google".
   - **Guarda de una** cuando entendió el monto y la categoría (cambio en RF-FAST-06: antes siempre se confirmaba); si falta algo, pide solo eso o abre el registro a mano. Se guarda con `source` = `widget` o `shortcut`.
+  - **Completar a mano** abre el registro con el monto, la categoría y la nota que ya entendió (`/bolsillo/registro?type=…&monto=…&categoria=…&nota=…`): no se empieza desde $ 0.
+  - **Categorías renombradas:** si tu categoría se llama "Alimentación", "Restaurantes" o "Movilidad", el parser la reconoce como del grupo Comida o Transporte (alias en `CATEGORY_ALIASES`), así "almuerzo" o "taxi" la encuentran. También lee los miles separados con espacio ("20 000"), como a veces los escribe el reconocedor.
   - El módulo `expo-speech-recognition` es nativo: funciona en la APK y no en Expo Go, donde la pantalla muestra un campo de texto para dictar con el teclado (regla 10). Ojo: `expo-image-picker` con `microphonePermission: false` **bloqueaba** `RECORD_AUDIO` en Android; se quitó esa opción.
 
 ---
@@ -94,7 +76,6 @@ La voz se convierte a texto en el dispositivo y luego un **parser propio** (sin 
 ## Ruta de aprendizaje sugerida
 | Momento | Aprenden |
 |---|---|
-| Sprint 0 | `CLAUDE.md`, flujo SDD, Context7 y GitHub MCP |
+| Sprint 0 | `CLAUDE.md` y flujo SDD |
 | Fase 1 | Crear sus primeras skills de proyecto |
-| Fase 2 | Supabase MCP para depurar la sincronización |
-| Fase 8 | Construir un servidor MCP propio, embeddings, pgvector y RAG |
+| Fase 8 | Parser de voz; embeddings, pgvector y RAG si se decide hacer el asistente |

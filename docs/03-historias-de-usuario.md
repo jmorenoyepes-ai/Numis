@@ -130,5 +130,4 @@ Estimación en **puntos** (1, 2, 3, 5, 8). Cada historia cita los requisitos que
 
 ## Épica E9 · Extras y aprendizaje IA (Fase 8)
 - **HU-80** · Registro por voz (`RF-FAST-06`)
-- **HU-81** · Servidor MCP de Numis (consultar mis finanzas desde Claude)
 - **HU-82** · "Pregúntale a Numis" con RAG sobre consejos financieros

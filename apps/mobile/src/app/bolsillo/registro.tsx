@@ -7,6 +7,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePocketMode } from '@/features/pocketMode/hooks';
+import { parsePrefill } from '@/features/pocketMode/service';
 import { type MovementKind } from '@/features/transactions/service';
 import { useTheme } from '@/theme';
 import {
@@ -38,15 +39,18 @@ interface SessionEntry {
  * while clearly displaying the amounts registered during the current session.
  */
 export default function PocketModeRegisterScreen() {
-  const { type: rawType } = useLocalSearchParams<{ type?: string }>();
+  const { type: rawType, ...params } = useLocalSearchParams<{ type?: string; monto?: string; categoria?: string; nota?: string }>();
+  // From "Completar a mano" in the voice screen: start with what was already heard (HU-80).
+  const [prefill] = useState(() => parsePrefill(params));
   const initialKind: MovementKind = rawType === 'income' ? 'income' : 'expense';
   const { colors, isDark, radii, spacing } = useTheme();
   const insets = useSafeAreaInsets();
 
   const [kind, setKind] = useState<MovementKind>(initialKind);
   const { options, save, registerFavorite } = usePocketMode(kind);
-  const [digits, setDigits] = useState('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [digits, setDigits] = useState(prefill.amount ? String(prefill.amount) : '');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(prefill.categoryId);
+  const [pendingNote, setPendingNote] = useState(prefill.note);
   const [selectedPocketId, setSelectedPocketId] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [sessionEntries, setSessionEntries] = useState<SessionEntry[]>([]);
@@ -54,7 +58,9 @@ export default function PocketModeRegisterScreen() {
   const categories = options?.categories ?? [];
   const pockets = options?.pockets ?? [];
   const favorites = options?.favorites ?? [];
-  const activeCategoryId = selectedCategoryId ?? categories[0]?.id ?? null;
+  const activeCategoryId = categories.some((c) => c.id === selectedCategoryId)
+    ? selectedCategoryId
+    : (categories[0]?.id ?? null);
   const activePocketId = selectedPocketId ?? pockets[0]?.id ?? null;
   const amount = Number(digits) || 0;
 
@@ -78,7 +84,9 @@ export default function PocketModeRegisterScreen() {
       amount,
       categoryId: activeCategoryId,
       pocketId: activePocketId,
+      note: pendingNote,
     });
+    setPendingNote(null);
     if (Platform.OS !== 'web') {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }

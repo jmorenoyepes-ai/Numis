@@ -32,6 +32,34 @@ export function voiceHref(from: 'widget' | 'shortcut', text?: string): string {
   return `${VOICE_ROUTE}?${query}`;
 }
 
+/** What the voice screen already understood, so "Completar a mano" doesn't start from $ 0. */
+export interface EntryPrefill {
+  amount: number | null;
+  categoryId: string | null;
+  note: string | null;
+}
+
+/** `/bolsillo/registro?type=expense&monto=20000&categoria=<id>&nota=Almuerzo` (only what is known). */
+export function prefilledEntryHref(type: MovementKind, prefill: EntryPrefill): string {
+  const query = [`type=${type}`];
+  if (prefill.amount !== null && prefill.amount > 0) query.push(`monto=${prefill.amount}`);
+  if (prefill.categoryId) query.push(`categoria=${encodeURIComponent(prefill.categoryId)}`);
+  if (prefill.note) query.push(`nota=${encodeURIComponent(prefill.note)}`);
+  return `${POCKET_MODE_ROUTE}?${query.join('&')}`;
+}
+
+/** Reads that prefill back. A bad amount is ignored (whole positive pesos, max 10 digits). */
+export function parsePrefill(params: {
+  monto?: string | string[];
+  categoria?: string | string[];
+  nota?: string | string[];
+}): EntryPrefill {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || null;
+  const raw = one(params.monto);
+  const amount = raw && /^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : null;
+  return { amount, categoryId: one(params.categoria), note: one(params.nota)?.slice(0, 140) ?? null };
+}
+
 /** Reads the params of that route (what expo-router gives the screen). Null if they make no sense. */
 export function parseEntry(params: { type?: string | string[]; favorite?: string | string[] }): EntryIntent | null {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

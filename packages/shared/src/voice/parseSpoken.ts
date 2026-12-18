@@ -184,7 +184,45 @@ const CATEGORY_HINTS: Record<string, readonly string[]> = {
 
 const stem = (word: string) => word.replace(/(es|s)$/, '');
 
-/** Picks a category of `type`: by its own name first, then by the hints. */
+/**
+ * Other names people give these categories ("Alimentación", "Restaurantes", "Movilidad"…). A
+ * category belongs to a group if any word of its name is the group's name, an alias or a hint,
+ * so "almuerzo" also finds a category the user renamed (bug of the 17 Dec test).
+ */
+const CATEGORY_ALIASES: Record<string, readonly string[]> = {
+  comida: ['alimentacion', 'alimento', 'alimentos', 'comidas', 'restaurante', 'restaurantes', 'almuerzos', 'comer', 'almorce', 'almorzar', 'desayune', 'cene', 'comi', 'onces', 'comidita'],
+  transporte: ['movilidad', 'pasajes', 'carro', 'vehiculo', 'gasolina', 'tanquee'],
+  mercado: ['supermercado', 'viveres', 'despensa', 'compras', 'merque', 'mercar'],
+  antojos: ['mecato', 'gustos', 'caprichos', 'golosinas', 'onces'],
+  hogar: ['vivienda', 'casa', 'arriendo'],
+  servicios: ['facturas', 'cuentas', 'recibos', 'publicos'],
+  salud: ['medicina', 'farmacia', 'drogueria'],
+  entretenimiento: ['ocio', 'diversion', 'salidas', 'planes', 'diversiones'],
+  ropa: ['vestuario', 'moda', 'calzado'],
+  educacion: ['estudio', 'estudios', 'universidad', 'colegio'],
+  celular: ['telefono', 'internet', 'plan'],
+  salario: ['sueldo', 'nomina', 'pago'],
+  ventas: ['negocio', 'vendi'],
+  'trabajos extra': ['freelance', 'extras', 'trabajos'],
+  regalos: ['regalo', 'aguinaldo'],
+};
+
+const GROUPS = Object.entries(CATEGORY_HINTS).map(([name, hints]) => {
+  const words = [...name.split(' '), ...(CATEGORY_ALIASES[name] ?? []), ...hints].map(stem);
+  return { name, words: new Set(words) };
+});
+
+/** Words a category of this name answers to: its group's words, or none. */
+function categoryWords(categoryName: string): ReadonlySet<string> {
+  const key = normalizeSpoken(categoryName);
+  const parts = key.split(' ').filter((p) => p.length > 2).map(stem);
+  const group =
+    GROUPS.find((g) => key === g.name || key.startsWith(`${g.name} `)) ??
+    GROUPS.find((g) => parts.some((p) => g.words.has(p)));
+  return group?.words ?? new Set();
+}
+
+/** Picks a category of `type`: by its own name first, then by the hints of its group. */
 function guessCategory(words: readonly string[], type: SpokenType, categories: readonly SpokenCategory[]): string | null {
   const candidates = categories.filter((c) => c.kind === type);
   const stems = new Set(words.map(stem));
@@ -195,9 +233,8 @@ function guessCategory(words: readonly string[], type: SpokenType, categories: r
   );
   if (byName) return byName.id;
   for (const category of candidates) {
-    const key = normalizeSpoken(category.name);
-    const hints = Object.entries(CATEGORY_HINTS).find(([name]) => key === name || key.startsWith(`${name} `))?.[1];
-    if (hints?.some((hint) => stems.has(stem(hint)))) return category.id;
+    const known = categoryWords(category.name);
+    if ([...stems].some((s) => known.has(s))) return category.id;
   }
   return null;
 }
@@ -206,6 +243,8 @@ function guessCategory(words: readonly string[], type: SpokenType, categories: r
 export function parseSpokenMovement(text: string, categories: readonly SpokenCategory[] = []): SpokenMovement {
   // Same tokens twice: normalized to understand, original to keep the accents in the note.
   const original = text
+    // "20 000": the recognizer may group thousands with spaces.
+    .replace(/(\d) (?=\d{3}(?!\d))/g, '$1')
     .replace(/[¿?¡!"“”$]/g, ' ')
     .split(/\s+/)
     .map((t) => t.replace(/[.,;:]+$/, ''))

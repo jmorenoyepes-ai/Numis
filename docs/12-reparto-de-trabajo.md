@@ -36,7 +36,7 @@ Así D no espera a que la base de datos esté lista y L no espera a que la panta
 | 5 | Recurrentes, cálculos de presupuestos/hormiga/disponible | Pantallas y tarjetas de Inicio de cada función |
 | 6 | SQLCipher, exportar, eliminar cuenta, Maestro | Pulido, `break-ui`, accesibilidad, ícono y pantalla de inicio |
 | 7 | Endpoints web, auth web | Diseño e implementación de la web |
-| 8 | MCP, RAG, parser de voz | Interfaz del asistente y de la voz |
+| 8 | Parser de voz y registro por voz | Interfaz del asistente y de la voz |
 
 ## Rotación para aprender
 Cada **3 sprints**, cada uno toma **una** historia del área del otro (con el otro como revisor). Así los dos entienden toda la app, y nadie queda como el único que sabe cómo funciona el sync.

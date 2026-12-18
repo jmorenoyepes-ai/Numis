@@ -91,13 +91,14 @@ describe('acciones rápidas y widget (HU-41, HU-43)', () => {
     ]);
   });
 
-  it('the widget has the two buttons and up to 4 favorites, without any amount', () => {
+  it('the widget has the two buttons, the first favorite and the long voice button, without any amount', () => {
     for (const label of ['A', 'B', 'C', 'D', 'E']) {
       quickTemplatesRepo.create(ctx, { label, type: 'expense', amount: 1_000, category_id: transporte.id, pocket_id: efectivo.id });
     }
     const state = widgetState(favoritesList(ctx));
     expect(state.buttons.map((b) => b.title)).toEqual(['Gasto', 'Ingreso']);
-    expect(state.favorites.map((f) => f.title)).toEqual(['A', 'B', 'C', 'D']);
+    expect(state.favorites.map((f) => f.title)).toEqual(['A']);
+    expect(state.voice.title).toBe('Registrar por voz');
     expect(JSON.stringify(state)).not.toMatch(/\$|1000|1\.000/);
   });
 
