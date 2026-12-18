@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import {
   ArrowsClockwise,
   Bell,
+  ChatCircleDots,
   ChartPieSlice,
   DownloadSimple,
   LockKey,
@@ -81,6 +82,17 @@ export default function SettingsIndexScreen() {
             subtitle={profile ? `@${profile.username}` : 'Nombre y avatar'}
             showChevron
             onPress={() => router.push('/(app)/ajustes/perfil' as never)}
+          />
+        </Card>
+
+        {/* HU-90: second way into the assistant, besides the chat button on Inicio. */}
+        <Card style={{ paddingVertical: spacing.xs }}>
+          <ListRow
+            left={<ChatCircleDots size={22} weight="duotone" color={colors.primary} />}
+            title="Pregúntale a Numis"
+            subtitle="Respuestas sobre tu plata, sin internet"
+            showChevron
+            onPress={() => router.push('/(app)/asistente' as never)}
           />
         </Card>
 
