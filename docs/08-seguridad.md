@@ -52,6 +52,8 @@ Equilibrio entre rapidez y privacidad: **se puede escribir, no se puede leer**.
 - `SUPABASE_SERVICE_ROLE_KEY` solo en `apps/server` (variables de entorno de Vercel). Nunca en el repo ni en la app.
 - Validación Zod de todo lo que entra.
 - Mensajes de error que no revelan si un correo o usuario existe (login, recuperar).
+- **Correos (Fase 9):** se envían por SMTP con una contraseña de aplicación que vive solo en las variables del servidor. Nunca incluyen saldos totales; avisan solo del movimiento.
+- **Banco simulado (HU-92):** nunca se pide la clave del banco; del número de cuenta solo viajan y se guardan los últimos 4 dígitos. El código de 6 dígitos se guarda como HMAC-SHA256, vence en 10 min, admite 5 intentos y hay máx. 5 códigos por usuario cada 10 min.
 
 ## Amenazas consideradas
 | Amenaza | Mitigación |

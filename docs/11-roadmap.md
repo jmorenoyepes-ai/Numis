@@ -14,7 +14,8 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
 | **5 · Inteligencia financiera** | S10–S11 | Presupuestos, hormiga, disponible hoy, redondeo, recurrentes |
 | **6 · Entrega v1.0** | S12 | Exportar, eliminar cuenta, cifrado, pulido, **APK v1.0** |
 | **7 · Web** | S13–S15 | Panel web en Next |
-| **8 · Extras e IA** | S16+ | Voz, asistente con RAG (por decidir) |
+| **8 · Extras e IA** | S16+ | Voz |
+| **9 · Mejoras de la presentación** | S17 | Asistente sin IA, avisos por correo, conexión simulada de banco |
 
 ## Fase 0 · Sprint 0 — Cimientos
 | Tarea | Quién |

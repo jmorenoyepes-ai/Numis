@@ -147,6 +147,20 @@ Cada requisito tiene un ID estable. Los commits, PRs e historias lo citan (`RF-T
 | RF-WEB-03 | Gestión de categorías, bolsillos y metas; lista y edición de movimientos. | S | 7 |
 | RF-WEB-04 | Exportar CSV. | S | 7 |
 
+### 1.14 Mejoras de la presentación (Fase 9)
+Pedidas en la presentación del proyecto (dic 2026).
+
+| ID | Requisito | Prio | Fase |
+|---|---|---|---|
+| RF-ASK-01 | **Asistente "Pregúntale a Numis" sin IA**: el usuario escribe o toca una pregunta ("¿cuánto gasté en comida este mes?", "¿cómo voy con mis metas?") y la app responde con los mismos cálculos de los reportes. **Gratis y sin internet**: no usa ningún modelo de lenguaje ni envía la pregunta a ningún servidor. | S | 9 |
+| RF-ASK-02 | Entiende: gastos e ingresos de un periodo (hoy, ayer, esta semana, la semana pasada, este mes, el mes pasado), gastos de una categoría, saldo total y de un bolsillo, metas, presupuestos, disponible hoy, gastos hormiga, el gasto más grande y la comparación con el periodo anterior. Si no entiende, dice qué puede responder y muestra sugerencias. Respeta "ocultar montos". | S | 9 |
+| RF-MAIL-01 | **Avisos por correo** al correo de la cuenta, además de las notificaciones del celular: cuando se registra un **ingreso**, y cuando se registra un **cobro o pago de un recurrente**. | S | 9 |
+| RF-MAIL-02 | **Recordatorio por correo** el día antes de un cobro o pago recurrente ("Mañana se paga Netflix: $ 26.900"). Se envía una vez al día desde el servidor. | S | 9 |
+| RF-MAIL-03 | Los correos se activan o desactivan en Ajustes › Notificaciones (activados por defecto). Nunca se envía el mismo aviso dos veces, ni avisos de movimientos de más de 2 días (al iniciar sesión en otro celular). | S | 9 |
+| RF-BANK-01 | Al crear un bolsillo de tipo **banco**, la app ofrece **conectarlo** (simulado): pide banco, tipo de cuenta, número de cuenta y titular. Numis **nunca** pide la clave del banco y solo guarda los **últimos 4 dígitos**. | S | 9 |
+| RF-BANK-02 | Para confirmar, el servidor envía al correo de la cuenta un **código de 6 dígitos** que vence en 10 minutos (máximo 5 intentos). Con el código correcto el bolsillo queda "Conectado · Bancolombia •••• 1234". | S | 9 |
+| RF-BANK-03 | La pantalla y el correo dicen claramente que la conexión es **simulada**: no se leen movimientos del banco. Requiere internet; si no hay, el bolsillo se crea igual y se puede conectar después. | S | 9 |
+
 ---
 
 ## 2. Requisitos no funcionales

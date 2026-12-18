@@ -237,6 +237,12 @@ El método fue **SDD** (desarrollo guiado por especificaciones): primero se escr
   - el botón largo del widget ahora es el micrófono.
 - Se probó un **servidor MCP** (para consultar las finanzas desde Claude), pero **se decidió no incluirlo** y se quitó del proyecto.
 
+### Fase 9 · Mejoras de la presentación (18 dic)
+Después de presentar el proyecto pidieron dos mejoras, y se sumó el asistente:
+- **Pregúntale a Numis sin IA:** responde preguntas como "¿cuánto gasté en comida este mes?" con reglas, gratis y sin internet.
+- **Avisos por correo:** además de las notificaciones del celular, el servidor envía un correo cuando entra un ingreso, cuando se cobra o paga un recurrente y el día antes de un recurrente.
+- **Conexión simulada de banco:** al crear un bolsillo de banco, un formulario (sin clave del banco) y un código de 6 dígitos al correo para confirmar.
+
 ---
 
 ## 7. Cómo funciona cada funcionalidad
@@ -257,6 +263,9 @@ El método fue **SDD** (desarrollo guiado por especificaciones): primero se escr
 | **Foto de perfil** | Se sube a Storage (bucket privado `avatars`) por la API y se baja con un enlace firmado. | `features/profile`, `api/v1/me/avatar` |
 | **CSV** | `movementsToCsv()` arma el archivo (en el celular o en el navegador, con la hora local). | `shared/calc/csv.ts` |
 | **Web** | Login → cookies `httpOnly` → `/web/data` (lectura) y `/web/changes` (escritura) con las mismas reglas que el celular. | `apps/server/src/features/web` |
+| **Pregúntale a Numis** | `parseQuestion()` clasifica la pregunta con reglas (palabras clave, periodo, categoría); `answerQuestion()` responde con los mismos cálculos de reportes, metas y presupuestos, leyendo SQLite. Sin IA, sin internet, $ 0. | `shared/assistant`, `features/assistant`, `app/(app)/asistente.tsx` |
+| **Avisos por correo** | Al recibir un push (o un cambio de la web), el servidor ve los ingresos y recurrentes nuevos y, después de responder, envía el correo por SMTP. `email_events` evita repetirlos. Un cron diario de Vercel avisa los recurrentes de mañana. | `apps/server/src/features/notify`, `lib/mailer.ts`, `api/v1/cron` |
+| **Conectar banco (simulado)** | Formulario → la app sincroniza → `POST /bank-links` crea un código de 6 dígitos (se guarda solo su HMAC) y lo envía al correo → `POST /bank-links/verify` lo comprueba (10 min, 5 intentos) y marca el bolsillo "Conectado · Banco •••• 1234", que vuelve al celular por el pull. | `features/bank`, `api/v1/bank-links`, `app/(app)/ajustes/conectar-banco.tsx` |
 
 ---
 
@@ -267,6 +276,8 @@ El método fue **SDD** (desarrollo guiado por especificaciones): primero se escr
 - **Usuario:** la API usa el del token y **RLS** lo vuelve a comprobar en Postgres.
 - **Datos en el celular:** base local cifrada (SQLCipher), bloqueo con huella y ocultar montos en segundo plano.
 - **Intentos de login:** límite por IP.
+- **Banco simulado:** nunca se pide la clave del banco, solo se guardan los últimos 4 dígitos y el código del correo se guarda cifrado (HMAC), vence en 10 minutos y admite 5 intentos.
+- **Correo:** la contraseña de aplicación de Gmail vive solo en las variables del servidor.
 
 Detalle: [08-seguridad](08-seguridad.md).
 
@@ -274,7 +285,7 @@ Detalle: [08-seguridad](08-seguridad.md).
 
 ## 9. Pruebas y calidad
 
-- **≈385 pruebas automáticas** con Vitest:
+- **≈420 pruebas automáticas** con Vitest:
   - cálculos (`shared`);
   - repositorios y servicios del celular, con SQLite real en Node;
   - rutas de la API;
@@ -304,5 +315,6 @@ pnpm --filter @numis/mobile start:dev-client   # Metro para la APK de desarrollo
 ## 11. Qué falta
 
 - **(D)** Pantallas de gestión en la web (HU-72) y pulir el diseño de la pantalla de voz.
-- **Por decidir:** el asistente "Pregúntale a Numis" (HU-82).
-- **Al final:** APK normal, versión final de esta guía y paso a `numis-prod`.
+- **(D)** Pulir el diseño de las pantallas nuevas: Pregúntale a Numis y Conectar tu banco.
+- **(L, una vez)** Correr la migración `20261218120000_correos_y_bancos.sql` en Supabase y poner las variables SMTP y `CRON_SECRET` en Vercel.
+- **Al final:** APK normal, versión final de esta guía y lanzamiento con la base **limpia**: `numis-prod` vacío con todas las migraciones (sin datos de prueba de `numis-dev`), y Vercel y la APK apuntando a prod.

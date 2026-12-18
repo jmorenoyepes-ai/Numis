@@ -36,6 +36,10 @@ export const pocketSchema = syncedRowBase.extend({
   include_in_total: z.boolean(),
   sort_order: z.int(),
   archived_at: isoDateTime.nullable(),
+  // Simulated bank connection (HU-92). Only the API sets it, after the email code; never the full number.
+  bank_name: z.string().min(1).max(40).nullable().default(null),
+  account_mask: z.string().regex(/^•••• \d{4}$/).nullable().default(null),
+  linked_at: isoDateTime.nullable().default(null),
 });
 export type Pocket = z.infer<typeof pocketSchema>;
 

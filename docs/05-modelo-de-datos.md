@@ -63,6 +63,9 @@ erDiagram
 | include_in_total | boolean default true | |
 | sort_order | int | |
 | archived_at | timestamptz null | |
+| bank_name | text null | conexión **simulada** (HU-92): nombre del banco. Lo pone solo la API tras el código del correo |
+| account_mask | text null | `•••• 1234`: solo los **últimos 4 dígitos**, nunca el número completo |
+| linked_at | timestamptz null | cuándo se confirmó la conexión; null = sin conectar |
 
 ### `categories`
 | Columna | Tipo | Notas |
@@ -139,6 +142,14 @@ Restricciones (`CHECK` en PG y validación Zod en `shared`): la combinación de 
 | `sync_state` | `last_pull_cursor`, `last_sync_at`, `last_error` |
 | `device_settings` | clave/valor del dispositivo |
 | `pending_confirmations` | ocurrencias recurrentes por confirmar (`auto_confirm = false`) |
+
+### Tablas solo del servidor (Fase 9)
+No se sincronizan ni las lee el celular: RLS activo **sin políticas** y sin permisos para `authenticated`/`anon`; solo la API (service role).
+
+| Tabla | Uso |
+|---|---|
+| `email_events` | `(user_id, kind, ref)` único: un aviso por correo se registra antes de enviarse, así nunca se repite (HU-91). `kind`: `income`, `recurring_income`, `recurring_expense`, `recurring_due`; `ref`: id del movimiento o `regla:fecha`. |
+| `bank_link_codes` | Códigos de la conexión simulada (HU-92): `bank_name`, `account_mask`, `code_hash` (HMAC-SHA256, nunca el código), `attempts` (máx. 5), `expires_at` (10 min), `verified_at`. |
 
 ## Seguridad en Postgres (RLS)
 En **todas** las tablas:

@@ -50,6 +50,10 @@ export const pockets = sqliteTable(
     include_in_total: bool('include_in_total').notNull().default(true),
     sort_order: integer('sort_order').notNull().default(0),
     archived_at: text('archived_at'),
+    // Simulated bank connection (HU-92): set by the API and pulled; never the full number.
+    bank_name: text('bank_name'),
+    account_mask: text('account_mask'),
+    linked_at: text('linked_at'),
   },
   (t) => [index('pockets_user_idx').on(t.user_id, t.sort_order)],
 );

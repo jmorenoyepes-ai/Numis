@@ -37,19 +37,15 @@ Escribir estas skills es la mejor forma de entender cómo funcionan.
 
 ## Parte B · IA dentro de Numis (Fase 8)
 
-### B2 · "Pregúntale a Numis" con RAG (HU-82)
-Primero, una aclaración importante:
-- Para preguntas sobre **los datos del usuario** ("¿cuánto gasté en comida?"), **no** se usa RAG: los datos son una tabla y la respuesta exacta sale de una consulta. Eso ya lo hacen los reportes de la app.
-- **RAG** sirve para buscar en **texto no estructurado**. En Numis, eso es una **base de conocimiento de educación financiera**: artículos cortos escritos por el equipo, como "cómo armar un fondo de emergencia", "qué es la regla 50/30/20", "cómo ahorrar para la prima".
+### B2 · "Pregúntale a Numis" sin IA (HU-90, antes HU-82)
+Se decidió **no** usar un modelo de lenguaje ni RAG: costaría plata por pregunta, necesitaría internet y mandaría datos del usuario a un tercero. Las preguntas que la gente le hace a una app de finanzas son pocas y predecibles, y la respuesta exacta ya sale de los datos.
 
-**Arquitectura propuesta:**
-1. Los artículos se escriben en Markdown en `apps/server/knowledge/`.
-2. Un script los parte en fragmentos y calcula *embeddings* con el modelo **gte-small** de las Edge Functions de Supabase (gratis), y los guarda en Postgres con **pgvector**.
-3. Pregunta del usuario → embedding → los 4 fragmentos más parecidos → se envían al modelo **junto con** un resumen de sus datos → respuesta con citas del artículo.
+**Cómo funciona** (gratis, instantáneo y sin internet):
+1. `parseQuestion(texto, {categorías, bolsillos, metas}, hoy)` en `packages/shared/src/assistant/` normaliza el texto (minúsculas, sin tildes) y lo clasifica con reglas: palabras clave ("gasté", "ingresos", "saldo", "meta", "presupuesto", "hormiga", "puedo gastar", "compara", "más grande"), el periodo ("hoy", "ayer", "esta semana", "el mes pasado", "en noviembre") y, si aparece, la categoría (con los mismos sinónimos que la voz), el bolsillo o la meta.
+2. `answerQuestion` en `apps/mobile/src/features/assistant/` responde con los cálculos que ya existen (`buildReport`, saldos, metas, presupuestos, disponible hoy, hormiga) leyendo SQLite.
+3. Si no entiende, lo dice y sugiere preguntas que sí sabe responder. Respeta "ocultar montos".
 
-**Costo:** los embeddings y pgvector son gratis. El modelo de lenguaje (Claude por API) **no** es gratis. Para respetar el presupuesto $ 0, el asistente queda detrás de un interruptor, con un límite de preguntas por día y una cuenta de API con tope de gasto. También se puede empezar solo con la búsqueda semántica (mostrar el artículo relevante sin generar texto), que sí es $ 0.
-
-**Siempre en línea:** el asistente necesita internet; si no hay, la app lo dice y todo lo demás sigue funcionando.
+Se prueba con Vitest como todo lo de `shared/calc` (`parseQuestion.test.ts`, `assistant.test.ts`).
 
 ### B3 · Registro por voz (HU-80)
 La voz se convierte a texto en el dispositivo y luego un **parser propio** (sin IA, funciona offline) entiende "gasté 5 mil en empanadas", "20 lucas de mercado" o "una luca de chicle". Es un buen ejercicio de pruebas unitarias. Más adelante se puede comparar contra un modelo de lenguaje para aprender la diferencia.
@@ -78,4 +74,5 @@ La voz se convierte a texto en el dispositivo y luego un **parser propio** (sin 
 |---|---|
 | Sprint 0 | `CLAUDE.md` y flujo SDD |
 | Fase 1 | Crear sus primeras skills de proyecto |
-| Fase 8 | Parser de voz; embeddings, pgvector y RAG si se decide hacer el asistente |
+| Fase 8 | Parser de voz |
+| Fase 9 | Asistente con reglas (sin IA), correos desde el servidor, códigos de verificación |

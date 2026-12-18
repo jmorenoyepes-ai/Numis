@@ -18,8 +18,10 @@ Los esquemas de entrada y salida están en `packages/shared/src/schemas/` (Zod);
 | 403 | `FORBIDDEN` |
 | 404 | `NOT_FOUND` |
 | 409 | `USERNAME_TAKEN`, `EMAIL_TAKEN` |
+| 400 / 410 | `CODE_INVALID`, `CODE_EXPIRED` (código del banco, HU-92) |
 | 429 | `RATE_LIMITED` |
 | 500 | `INTERNAL` |
+| 503 | `EMAIL_UNAVAILABLE` (el servidor no tiene SMTP) |
 
 ## Endpoints
 
@@ -104,6 +106,15 @@ La web no usa el token `Bearer`: la sesión vive en **cookies `httpOnly`** (`num
 | `POST /web/changes` | `{ changes: [{ table, row }] }` (máx. 50) para `pockets`, `categories`, `goals` y `transactions`. Crear, editar o borrar (con `deleted_at`). El servidor pone `user_id` de la sesión y `updated_at` con su reloj, y guarda con el mismo `sync_push`: lo que se edita en la web llega a los celulares por el pull. Un cambio inválido solo → `400` con el motivo. |
 
 Los reportes se calculan **en el navegador** con `buildReport` de `shared/calc` (los mismos números que la app), y el CSV también se arma en el navegador con `movementsToCsv()`. Por eso no hacen falta `/reports/summary` ni `/export.csv`, que se habían previsto antes: el servidor corre en UTC y la hora del CSV debe ser la local de quien descarga.
+
+### Fase 9: avisos por correo y conexión simulada de banco (HU-91, HU-92)
+| Método y ruta | Qué hace |
+|---|---|
+| `POST /bank-links` | Cuerpo `{ pocketId, bank, accountType: "savings"\|"checking", last4, holder }` (`bankLinkStartSchema`). El bolsillo debe existir en el servidor (la app sincroniza antes) y ser de tipo `bank`. Crea un código de 6 dígitos, guarda solo su HMAC y lo envía al correo de la cuenta → `201 { linkId, expiresAt, emailHint }`. Máx. 5 códigos por usuario cada 10 min. Sin SMTP → `503 EMAIL_UNAVAILABLE` (en desarrollo el código sale en la consola del servidor). |
+| `POST /bank-links/verify` | `{ linkId, code }`. Vence a los 10 min (`410 CODE_EXPIRED`), máx. 5 intentos (`400 CODE_INVALID` con `details.attemptsLeft`, luego `429`). Si es correcto pone `bank_name`, `account_mask` ("•••• 1234") y `linked_at` en el bolsillo (sube `server_version`, así llega a los celulares por el pull) → `{ pocketId, bank_name, account_mask, linked_at }`. |
+| `GET /cron/recordatorios` | Solo Vercel Cron, con `Authorization: Bearer $CRON_SECRET` (`vercel.json`, todos los días 13:00 UTC = 8 a. m. en Colombia). Envía el recordatorio de los recurrentes de **mañana** → `{ sent }`. |
+
+Además, `POST /sync/push` y `POST /web/changes`, **después de responder** (`after()` de Next), envían un correo por cada **ingreso** nuevo y por cada movimiento de un **recurrente** (cobro o pago), si el usuario no apagó "Avisos por correo" (`profiles.prefs.notifications.email`). Cada aviso se registra en `email_events` (`user_id, kind, ref` único): un push repetido nunca manda el mismo correo dos veces. Movimientos de hace más de 2 días no se avisan. Un fallo del correo nunca rompe la sincronización.
 
 
 ## Límites

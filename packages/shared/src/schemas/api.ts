@@ -12,6 +12,9 @@ export const apiErrorCode = z.enum([
   'USERNAME_TAKEN',
   'EMAIL_TAKEN',
   'RATE_LIMITED',
+  'CODE_INVALID',
+  'CODE_EXPIRED',
+  'EMAIL_UNAVAILABLE',
   'INTERNAL',
 ]);
 export type ApiErrorCode = z.infer<typeof apiErrorCode>;

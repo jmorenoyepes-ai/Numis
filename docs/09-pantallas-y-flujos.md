@@ -18,9 +18,11 @@ flowchart TD
   subgraph App["(app) — desbloqueada"]
     T{{Pestañas}} --> H[Inicio] & M[Movimientos] & RP[Reportes] & G[Metas]
     T -. botón + .-> Q[Registro rápido · modal]
+    H --> AS[Pregúntale a Numis]
     H --> AJ[Ajustes] --> AJ2[Perfil · Seguridad · Categorías · Bolsillos ·<br/>Favoritos · Recurrentes · Presupuestos · Notificaciones ·<br/>Sincronización · Exportar · Cuenta]
     G --> GD[Detalle de meta] --> GA[Aportar / Retirar]
     M --> TD[Detalle / edición]
+    AJ2 -. bolsillo de banco .-> CB[Conectar banco · código al correo]
   end
   SC[Acción rápida · widget · notificación] --> PB[Modo bolsillo<br/>registro sin desbloquear]
 ```
@@ -96,6 +98,16 @@ Logo, saludo "Hola de nuevo, Caro" y botón **Desbloquear** (lanza la huella aut
 
 ### Modo bolsillo
 El mismo teclado del registro rápido, **sin** saldo, sin pestañas y con la leyenda "Modo bolsillo · no se muestran tus saldos". Al guardar: "Listo ✓ · Desbloquear para ver más".
+
+### Pregúntale a Numis (Fase 9, HU-90)
+Se abre con el botón de chat junto al avatar en Inicio. Lista tipo chat: burbuja propia a la derecha (primario) y la de Numis a la izquierda (tarjeta). Abajo, chips con preguntas sugeridas (cambian según la última respuesta) y un campo "Escribe tu pregunta…". Leyenda: "Sin IA y sin internet: responde con tus propios datos". *Pantalla funcional de L; D la reviste.*
+
+### Conectar tu banco (Fase 9, HU-92)
+Al crear un bolsillo de tipo **Banco** (en Ajustes › Bolsillos ahora se elige el tipo: Banco, Billetera digital, Efectivo u Otro), se abre este flujo; también desde "Conectar" en la fila del bolsillo.
+1. **Formulario:** aviso "Numis nunca te pide la clave de tu banco" + "Conexión simulada". Banco (chips), tipo de cuenta (Ahorros/Corriente), número de cuenta ("Solo guardamos los últimos 4 dígitos") y titular. [Enviarme el código] · [Ahora no].
+2. **Código:** "Revisa tu correo · Te enviamos un código de 6 números a ca•••@gmail.com. Vence en 10 minutos." Campo de 6 dígitos · [Confirmar conexión] · [Enviar otro código] · [Cambiar los datos]. Errores: "Código incorrecto. Te quedan 4 intentos", "El código venció".
+3. **Listo:** "¡Cuenta conectada! · Bancolombia •••• 1234". En la lista de bolsillos: "$ 1.450.000 · Conectado · Bancolombia •••• 1234".
+*Pantallas funcionales de L; D las reviste.*
 
 ### Onboarding
 1. **Desbloqueo:** "Protege tu plata con tu huella". Si el celular no tiene bloqueo: "Tu celular no tiene bloqueo. Te recomendamos activarlo para que nadie vea tus finanzas" · [Abrir ajustes] · [Seguir sin bloqueo].

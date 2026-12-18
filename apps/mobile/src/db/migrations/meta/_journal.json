@@ -15,6 +15,13 @@
       "when": 1797438527081,
       "tag": "0001_errores_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797606983548,
+      "tag": "0002_esquema_local",
+      "breakpoints": true
     }
   ]
 }
