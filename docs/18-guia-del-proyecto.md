@@ -317,4 +317,4 @@ pnpm --filter @numis/mobile start:dev-client   # Metro para la APK de desarrollo
 - **(D)** Pantallas de gestión en la web (HU-72) y pulir el diseño de la pantalla de voz.
 - **(D)** Pulir el diseño de las pantallas nuevas: Pregúntale a Numis y Conectar tu banco.
 - **(L, una vez)** Correr la migración `20261218120000_correos_y_bancos.sql` en Supabase y poner las variables SMTP y `CRON_SECRET` en Vercel.
-- **Al final:** APK normal, versión final de esta guía y paso a `numis-prod`.
+- **Al final:** APK normal, versión final de esta guía y lanzamiento con la base **limpia**: `numis-prod` vacío con todas las migraciones (sin datos de prueba de `numis-dev`), y Vercel y la APK apuntando a prod.

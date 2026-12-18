@@ -1,9 +1,9 @@
 import nodemailer from 'nodemailer';
 
 /*
- * Email (HU-91, HU-92). Any SMTP server works; the team uses a Gmail account of Numis with an
- * app password (docs/04 › Correo). Without SMTP_* variables nothing is sent: the app keeps
- * working and the server only logs that an email was skipped.
+ * Email (HU-91, HU-92). Any SMTP server works: Gmail with an app password, or Brevo's SMTP relay
+ * (smtp-relay.brevo.com:587) with the same code, only other variables (docs/04). Without SMTP_* variables nothing
+ * is sent: the app keeps working and the server only logs that an email was skipped.
  */
 
 export interface MailMessage {
