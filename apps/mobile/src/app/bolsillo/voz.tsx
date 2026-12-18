@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { parseVoiceParams, type VoiceOutcome } from '@/features/voice/service';
+import { handEntryHref, parseVoiceParams, type VoiceOutcome } from '@/features/voice/service';
 import { useVoiceRegister } from '@/features/voice/hooks';
 import { listenOnce, speechSupported, type Listening } from '@/lib/speech';
 import { useTheme } from '@/theme';
@@ -199,9 +199,7 @@ export default function VoiceEntryScreen() {
               label="Completar a mano"
               variant="secondary"
               onPress={() =>
-                router.replace(
-                  `/bolsillo/registro?type=${phase.outcome.kind === 'needs-input' ? phase.outcome.draft.type : 'expense'}` as never,
-                )
+                router.replace(handEntryHref(phase.outcome.draft) as never)
               }
             />
           </Card>

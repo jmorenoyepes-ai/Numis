@@ -14,7 +14,7 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
 | **5 · Inteligencia financiera** | S10–S11 | Presupuestos, hormiga, disponible hoy, redondeo, recurrentes |
 | **6 · Entrega v1.0** | S12 | Exportar, eliminar cuenta, cifrado, pulido, **APK v1.0** |
 | **7 · Web** | S13–S15 | Panel web en Next |
-| **8 · Extras e IA** | S16+ | Voz, servidor MCP de Numis, asistente con RAG |
+| **8 · Extras e IA** | S16+ | Voz, asistente con RAG (por decidir) |
 
 ## Fase 0 · Sprint 0 — Cimientos
 | Tarea | Quién |
@@ -75,8 +75,7 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
 - Registro por voz con parser de expresiones colombianas.
   - **Hecho (L):** parser de voz `parseSpokenMovement` en `shared` y `voiceDraft`/`useVoiceDraft` en el celular (docs/15 › B3). **Falta (D):** botón de micrófono y pantalla de confirmación.
   - **Hecho (L):** voz sin abrir la app: botón 🎤 en el widget, acción rápida "Registrar por voz", enlace `numis://bolsillo/voz?texto=…` y pantalla funcional `bolsillo/voz` (guarda de una con Deshacer). Necesita una APK nueva (módulo nativo de voz).
-- Servidor **MCP de Numis** y asistente con **RAG** (ver [15-ia-y-aprendizaje](15-ia-y-aprendizaje.md)).
-  - **Hecho (L):** servidor MCP `apps/mcp` (HU-81) con `resumen_periodo`, `buscar_movimientos`, `estado_metas` y `saldos`; tokens personales en la API (`/web/tokens`, `/mcp/data`) y migración `20261218100000_tokens_personales.sql`. **Falta (D):** pantalla "Conectar con Claude" en la web para crear, copiar y revocar tokens. **Falta (L):** RAG "Pregúntale a Numis" (HU-82).
+- Asistente "Pregúntale a Numis" (HU-82): **por decidir**.
 
 ## Ritual semanal
 - **Lunes (30 min):** planear el sprint. Mover historias a "Por hacer", dividir en tareas de máximo 1 día.

@@ -1,9 +1,9 @@
 import { newId } from '@numis/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createTestDb } from '@/db/testing/node-sqlite';
-import { voiceHref } from '@/features/pocketMode/service';
+import { parsePrefill, voiceHref } from '@/features/pocketMode/service';
 import { categoriesRepo, setupRepo, SUGGESTED_CATEGORIES, transactionsRepo, type RepoContext } from '@/repos';
-import { parseVoiceParams, registerByVoice } from './service';
+import { handEntryHref, parseVoiceParams, registerByVoice } from './service';
 
 let ctx: RepoContext;
 const clock = new Date(2026, 11, 17, 12, 0);
@@ -48,5 +48,17 @@ describe('registro por voz sin abrir la app (HU-80)', () => {
     const query = Object.fromEntries(new URLSearchParams(href.split('?')[1]));
     expect(parseVoiceParams(query)).toEqual({ from: 'shortcut', text: 'gasté 5 mil en empanadas' });
     expect(parseVoiceParams({ from: 'widget' })).toEqual({ from: 'widget', text: null });
+  });
+
+  it('completar a mano lleva el monto, la categoría y la nota que ya escuchó (prueba del 17 dic)', () => {
+    const outcome = registerByVoice(ctx, 'gasté 20 mil en algo raro', 'widget');
+    if (outcome.kind !== 'needs-input') throw new Error('no debía guardar');
+    const href = handEntryHref(outcome.draft);
+    expect(href).toMatch(/^\/bolsillo\/registro\?type=expense&monto=20000/);
+    const prefill = parsePrefill(Object.fromEntries(new URLSearchParams(href.split('?')[1])));
+    expect(prefill.amount).toBe(20_000);
+    expect(prefill.note).toBe(outcome.draft.note);
+    expect(parsePrefill({ monto: '-5' }).amount).toBeNull();
+    expect(parsePrefill({ monto: '0' }).amount).toBeNull();
   });
 });

@@ -70,4 +70,19 @@ describe('registro por voz: tipo, categoría y nota', () => {
   it('sin pistas: gasto, sin categoría y sin nota', () => {
     expect(parse('gasté 3 mil')).toEqual({ amount: 3_000, type: 'expense', categoryId: null, note: null });
   });
+
+  it('encuentra la categoría aunque el usuario la haya renombrado (prueba del 17 dic)', () => {
+    const renamed = [cat("a", "Alimentación"), cat("m", "Movilidad"), cat("r", "Restaurantes"), cat("o", "Otros")];
+    expect(parseSpokenMovement("gasté 20 mil en almuerzo", renamed).categoryId).toBe("a");
+    expect(parseSpokenMovement("almorcé 15 mil", renamed).categoryId).toBe("a");
+    expect(parseSpokenMovement("10 mil de taxi", renamed).categoryId).toBe("m");
+    expect(parseSpokenMovement("40 mil de pizza", [cat("r", "Restaurantes")]).categoryId).toBe("r");
+    expect(parseSpokenMovement("gasté 3 mil en chicle", [cat("o", "Otros")]).categoryId).toBeNull();
+  });
+
+  it('lee los miles separados con espacio o coma, como los escribe el reconocedor', () => {
+    expect(parse("Gasté 20 000 en almuerzo").amount).toBe(20_000);
+    expect(parse("gasté $20,000 en almuerzo").amount).toBe(20_000);
+    expect(parse("me pagaron 1 250 000").amount).toBe(1_250_000);
+  });
 });

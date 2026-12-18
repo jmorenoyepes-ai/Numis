@@ -17,7 +17,7 @@ Los esquemas de entrada y salida están en `packages/shared/src/schemas/` (Zod);
 | 401 | `UNAUTHORIZED`, `INVALID_CREDENTIALS` |
 | 403 | `FORBIDDEN` |
 | 404 | `NOT_FOUND` |
-| 409 | `USERNAME_TAKEN`, `EMAIL_TAKEN`, `LIMIT_REACHED` |
+| 409 | `USERNAME_TAKEN`, `EMAIL_TAKEN` |
 | 429 | `RATE_LIMITED` |
 | 500 | `INTERNAL` |
 
@@ -105,15 +105,6 @@ La web no usa el token `Bearer`: la sesión vive en **cookies `httpOnly`** (`num
 
 Los reportes se calculan **en el navegador** con `buildReport` de `shared/calc` (los mismos números que la app), y el CSV también se arma en el navegador con `movementsToCsv()`. Por eso no hacen falta `/reports/summary` ni `/export.csv`, que se habían previsto antes: el servidor corre en UTC y la hora del CSV debe ser la local de quien descarga.
 
-### Para Claude: servidor MCP (Fase 8, HU-81)
-El servidor MCP de Numis (`apps/mcp`) corre en el computador del usuario y lee con un **token personal** (`nmx_…`) que el usuario crea en la web. Solo se guarda el hash SHA-256 del token; el token se muestra una vez. Máximo 5 activos.
-
-| Método y ruta | Qué hace |
-|---|---|
-| `GET /web/tokens` | Sesión web (cookies). `{ tokens: [{ id, name, created_at, last_used_at }] }`, sin el secreto. |
-| `POST /web/tokens` | `{ name }` (1–40) → `201 { id, name, created_at, last_used_at, token }`. Exige mismo `Origin`. Con 5 activos → `409 LIMIT_REACHED`. |
-| `DELETE /web/tokens/:id` | Revoca el token (deja de servir de inmediato) → `204`. Si no es tuyo o ya estaba revocado → `404`. |
-| `GET /mcp/data` | `Authorization: Bearer nmx_…`. Lo mismo que `GET /web/data`, **solo lectura**. Token malo o revocado → `401`, y cuenta contra el límite por IP del login. Guarda `last_used_at`. |
 
 ## Límites
 - `signup`, `login`, `recover`: además de los límites de Supabase, máx. 10 intentos por IP cada 10 min (en memoria o con Upstash gratis).

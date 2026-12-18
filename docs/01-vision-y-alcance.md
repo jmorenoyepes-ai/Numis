@@ -47,7 +47,7 @@ Cualquier persona puede usarla. El idioma es español (Colombia) y la moneda pes
 - Publicación en tiendas (se entrega **APK**; iOS se prueba en Expo Go).
 
 ## Objetivo de aprendizaje
-El proyecto es propio y para aprender. Además del producto, el equipo quiere dominar: **SDD** (desarrollo guiado por especificaciones), React Native con Expo, offline-first y sincronización, Next.js con TypeScript, Supabase, y el uso de **Claude Code con skills, MCP y RAG** (ver [15-ia-y-aprendizaje](15-ia-y-aprendizaje.md)).
+El proyecto es propio y para aprender. Además del producto, el equipo quiere dominar: **SDD** (desarrollo guiado por especificaciones), React Native con Expo, offline-first y sincronización, Next.js con TypeScript, Supabase, y el uso de **Claude Code con skills y RAG** (ver [15-ia-y-aprendizaje](15-ia-y-aprendizaje.md)).
 
 ## Métricas de éxito
 | Métrica | Meta |

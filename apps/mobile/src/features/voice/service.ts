@@ -1,3 +1,4 @@
+import { prefilledEntryHref } from '@/features/pocketMode/service';
 import { saveQuickAdd, voiceDraft, type VoiceDraft } from '@/features/transactions/service';
 import type { RepoContext } from '@/repos';
 
@@ -42,4 +43,12 @@ export function parseVoiceParams(params: { from?: string | string[]; texto?: str
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const text = one(params.texto)?.trim();
   return { from: one(params.from) === 'widget' ? 'widget' : 'shortcut', text: text ? text.slice(0, 200) : null };
+}
+
+/**
+ * "Completar a mano": opens pocket-mode registration with what was already understood (amount,
+ * category, note), so nothing heard has to be typed again (pedido en la prueba del 17 dic).
+ */
+export function handEntryHref(draft: VoiceDraft): string {
+  return prefilledEntryHref(draft.type, { amount: draft.amount, categoryId: draft.categoryId, note: draft.note });
 }

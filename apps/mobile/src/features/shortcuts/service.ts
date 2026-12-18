@@ -35,7 +35,7 @@ export function quickActionItems(favorites: readonly FavoriteView[]): ShortcutIt
   ];
 }
 
-/** What the Android widget draws: the two buttons and up to 4 favorites. Never balances. */
+/** What the Android widget draws: Gasto, Ingreso and the first favorite on top, and the long microphone button below. Never balances. */
 export interface WidgetState {
   buttons: ShortcutItem[];
   /** The microphone button (HU-80): listens, saves and goes back to the home screen. */
@@ -49,8 +49,8 @@ export function widgetState(favorites: readonly FavoriteView[]): WidgetState {
       { id: 'new-expense', title: 'Gasto', href: entryHref(NEW_EXPENSE) },
       { id: 'new-income', title: 'Ingreso', href: entryHref(NEW_INCOME) },
     ],
-    voice: { id: 'voice', title: 'Voz', href: voiceHref('widget') },
-    favorites: firstFavorites(favorites, 4).map((f) => ({
+    voice: { id: 'voice', title: 'Registrar por voz', href: voiceHref('widget') },
+    favorites: firstFavorites(favorites, 1).map((f) => ({
       id: `favorite:${f.id}`,
       title: f.label,
       href: entryHref({ kind: 'favorite', id: f.id }),

@@ -340,23 +340,3 @@ describe('fotos de perfil (RF-SET-02)', () => {
     expect(row?.allowed_mime_types).toEqual(['image/jpeg', 'image/png']);
   });
 });
-
-describe('tokens personales (HU-81)', () => {
-  const hash = 'a'.repeat(64);
-  const insert = (userId: string, tokenHash = hash) =>
-    db.query(`insert into personal_tokens (id, user_id, name, token_hash) values ($1, $2, 'Claude', $3)`, [newId(), userId, tokenHash]);
-
-  it('the server stores only a SHA-256 hash, unique', async () => {
-    await insert(userA);
-    await expect(insert(userB)).rejects.toThrow();
-    await expect(insert(userA, 'nmx_token_en_claro')).rejects.toThrow();
-  });
-
-  it('signed-in users cannot read nor create tokens directly (only the API can)', async () => {
-    await insert(userA);
-    await asUser(userA);
-    await expect(db.query('select * from personal_tokens')).rejects.toThrow();
-    await expect(insert(userA, 'b'.repeat(64))).rejects.toThrow();
-    await asUser(null);
-  });
-});
