@@ -1,6 +1,6 @@
 import { formatCOP } from '@numis/shared';
 import * as Haptics from 'expo-haptics';
-import { Backspace, CaretDown, Check, PencilSimple, Star, X } from 'phosphor-react-native';
+import { Backspace, CaretDown, Check, Microphone, PencilSimple, Star, X } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import {
   Platform,
@@ -12,8 +12,8 @@ import {
 } from 'react-native';
 
 import { useFavorites } from '@/features/favorites/hooks';
-import { useQuickAdd } from '@/features/transactions/hooks';
-import { type MovementKind } from '@/features/transactions/service';
+import { useQuickAdd, useVoiceDraft } from '@/features/transactions/hooks';
+import { type MovementKind, type VoiceDraft } from '@/features/transactions/service';
 import { type RoundupProposal } from '@/features/smart/service';
 import { es } from '@/i18n/es';
 import { useTheme } from '@/theme';
@@ -58,6 +58,7 @@ export function QuickAddSheet({
   const { colors, isDark, radii, spacing, typography } = useTheme();
   const [kind, setKind] = useState<MovementKind>(initialType);
   const { ready, pockets = [], categories = [], topCategories = [], last, save } = useQuickAdd(kind);
+  const parseVoiceDraft = useVoiceDraft();
   const { favorites = [], register: registerFavorite } = useFavorites(kind);
 
   const [digits, setDigits] = useState('');
@@ -65,6 +66,9 @@ export function QuickAddSheet({
   const [selectedPocketId, setSelectedPocketId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [showNoteInput, setShowNoteInput] = useState(false);
+  const [showVoiceInput, setShowVoiceInput] = useState(false);
+  const [voiceText, setVoiceText] = useState('');
+  const [voicePreview, setVoicePreview] = useState<VoiceDraft | null>(null);
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showPockets, setShowPockets] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -164,8 +168,120 @@ export function QuickAddSheet({
             />
           </View>
 
-          <View style={styles.closeBtn} />
+          <Pressable
+            onPress={() => {
+              triggerSelectionHaptic();
+              setShowVoiceInput((v) => !v);
+              setVoicePreview(null);
+            }}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Dictar movimiento por voz"
+            style={styles.closeBtn}
+          >
+            <Microphone
+              size={20}
+              weight={showVoiceInput ? 'fill' : 'regular'}
+              color={showVoiceInput ? colors.primary : colors.inkMuted}
+            />
+          </Pressable>
         </View>
+
+        {showVoiceInput ? (
+          <View
+            style={{
+              backgroundColor: colors.surface2,
+              borderRadius: radii.card,
+              padding: spacing.sm,
+              gap: spacing.xs,
+            }}
+          >
+            <Text variant="caption" color="inkMuted">
+              Toca el micrófono de tu teclado o escribe lo que gastaste o recibiste:
+            </Text>
+            <View style={{ flexDirection: 'row', gap: spacing.xs, alignItems: 'center' }}>
+              <TextInput
+                value={voiceText}
+                onChangeText={(t) => {
+                  setVoiceText(t);
+                  setVoicePreview(null);
+                }}
+                placeholder='Ej: "Gasté 20 mil en almuerzo"'
+                placeholderTextColor={colors.inkMuted}
+                returnKeyType="done"
+                onSubmitEditing={() => setVoicePreview(parseVoiceDraft(voiceText))}
+                style={{
+                  flex: 1,
+                  color: colors.ink,
+                  backgroundColor: colors.surface,
+                  borderRadius: radii.button,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  paddingHorizontal: spacing.sm,
+                  paddingVertical: spacing.xs,
+                  fontSize: 14,
+                }}
+              />
+              <Button
+                label="Entender"
+                size="sm"
+                variant="secondary"
+                disabled={!voiceText.trim()}
+                onPress={() => setVoicePreview(parseVoiceDraft(voiceText))}
+              />
+            </View>
+            {voicePreview ? (
+              <View
+                style={{
+                  backgroundColor: colors.surface,
+                  borderRadius: radii.button,
+                  padding: spacing.sm,
+                  gap: spacing.xs,
+                  borderWidth: 1,
+                  borderColor: colors.primary,
+                }}
+              >
+                <Text variant="label" color="primary">
+                  Entendí: &ldquo;{voicePreview.heard}&rdquo;
+                </Text>
+                <Text variant="caption" color="ink">
+                  {voicePreview.type === 'income' ? 'Ingreso' : 'Gasto'}
+                  {voicePreview.amount ? ` · ${formatCOP(voicePreview.amount)}` : ' · Falta el monto'}
+                  {voicePreview.note ? ` · ${voicePreview.note}` : ''}
+                </Text>
+                <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+                  <Button
+                    label="Aplicar"
+                    size="sm"
+                    variant="primary"
+                    onPress={() => {
+                      setKind(voicePreview.type);
+                      if (voicePreview.amount) setDigits(String(voicePreview.amount));
+                      if (voicePreview.categoryId) setSelectedCategoryId(voicePreview.categoryId);
+                      if (voicePreview.pocketId) setSelectedPocketId(voicePreview.pocketId);
+                      if (voicePreview.note) {
+                        setNote(voicePreview.note);
+                        setShowNoteInput(true);
+                      }
+                      setShowVoiceInput(false);
+                      setVoicePreview(null);
+                      setVoiceText('');
+                    }}
+                  />
+                  <Button
+                    label="Limpiar"
+                    size="sm"
+                    variant="ghost"
+                    onPress={() => {
+                      setVoiceText('');
+                      setVoicePreview(null);
+                    }}
+                  />
+                </View>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
         {/* Big tabular amount + separate Pocket & Date chips */}
         <View style={styles.amountBlock}>

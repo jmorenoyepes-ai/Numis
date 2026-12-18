@@ -10,6 +10,15 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { getDb } from '@/db/client';
@@ -22,7 +31,7 @@ import { useQuickActions, useWidgetSync } from '@/features/shortcuts/hooks';
 import { useRecurringRunner } from '@/features/smart/hooks';
 import { useOnboarding } from '@/features/transactions/hooks';
 import { startSync } from '@/sync/useSync';
-import { NetworkBanner, NumisLogo, TerracotaBackdrop } from '@/ui';
+import { NetworkBanner, NumisLogo, TerracotaBackdrop, Text } from '@/ui';
 import { ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -140,6 +149,62 @@ function NativeRootNavigator() {
   );
 }
 
+function LaunchIntroOverlay() {
+  const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const [done, setDone] = useState(false);
+
+  const overlayOpacity = useSharedValue(1);
+  const coinOpacity = useSharedValue(0);
+  const coinTranslateY = useSharedValue(14);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+
+    coinOpacity.value = withTiming(1, { duration: 550, easing: Easing.out(Easing.cubic) });
+    coinTranslateY.value = withSequence(
+      withTiming(0, { duration: 650, easing: Easing.out(Easing.cubic) }),
+      withDelay(800, withTiming(-8, { duration: 450, easing: Easing.in(Easing.cubic) })),
+    );
+    overlayOpacity.value = withDelay(
+      1450,
+      withTiming(0, { duration: 500, easing: Easing.out(Easing.cubic) }),
+    );
+
+    const timer = setTimeout(() => setDone(true), 2000);
+    return () => clearTimeout(timer);
+  }, [coinOpacity, coinTranslateY, overlayOpacity, reducedMotion]);
+
+  const overlayStyle = useAnimatedStyle(() => ({
+    opacity: overlayOpacity.value,
+  }));
+
+  const coinStyle = useAnimatedStyle(() => ({
+    opacity: coinOpacity.value,
+    transform: [{ translateY: coinTranslateY.value }],
+  }));
+
+  if (done || reducedMotion) return null;
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.privacyCover, { backgroundColor: colors.bg }, overlayStyle]}
+    >
+      <TerracotaBackdrop />
+      <Animated.View style={[styles.introInner, coinStyle]}>
+        <NumisLogo size={84} />
+        <Text variant="title" style={{ marginTop: 14 }}>
+          Numis
+        </Text>
+        <Text variant="caption" color="inkMuted" style={{ marginTop: 4 }}>
+          Tus finanzas, claras
+        </Text>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
@@ -163,6 +228,7 @@ export default function RootLayout() {
         <ThemeProvider>
           {Platform.OS === 'web' ? <WebRootNavigator /> : <NativeRootNavigator />}
           <NetworkBanner />
+          <LaunchIntroOverlay />
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -182,5 +248,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 999,
+  },
+  introInner: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

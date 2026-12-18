@@ -4,23 +4,33 @@ import {
   buildReport,
   csvFileName,
   formatCOP,
-  goalStatus,
   movementsToCsv,
   pocketBalances,
   savedByGoal,
   type Period,
+  type Transaction,
 } from '@numis/shared';
 import Link from 'next/link';
-import React, { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import { useNumisData } from '@/components/web/useNumisData';
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
+import { WebCategoriesSection } from '@/components/web/WebCategoriesSection';
+import { WebGoalsPocketsSection } from '@/components/web/WebGoalsPocketsSection';
 
-type SectionTab = 'overview' | 'movements' | 'goals' | 'categories';
+type SectionTab = 'overview' | 'movements' | 'goals' | 'categories' | 'account';
 
 export default function WebPanelPage() {
-  // Real data with a web session (HU-70), the demo without one.
+  const router = useRouter();
   const data = useNumisData();
+
+  useEffect(() => {
+    if (data.mode === 'demo') {
+      router.replace('/login');
+    }
+  }, [data.mode, router]);
+
   const { pockets, categories, goals, transactions, now: REF_NOW } = data;
   const [section, setSection] = useState<SectionTab>('overview');
   const [period, setPeriod] = useState<Period>('week');
@@ -30,12 +40,20 @@ export default function WebPanelPage() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income'>('all');
 
-  // Quick add web form
+  // Quick add / edit web form
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [newAmount, setNewAmount] = useState('');
   const [newNote, setNewNote] = useState('');
-  const [newKind, setNewKind] = useState<'expense' | 'income'>('expense');
+  const [newKind, setNewKind] = useState<'expense' | 'income' | 'transfer'>('expense');
   const [newCategoryId, setNewCategoryId] = useState('');
   const [newPocketId, setNewPocketId] = useState('');
+  const [newToPocketId, setNewToPocketId] = useState('');
+
+  // Account password form
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [accountMsg, setAccountMsg] = useState<string | null>(null);
+  const [accountErr, setAccountErr] = useState<string | null>(null);
 
   const catById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const pocketById = useMemo(() => new Map(pockets.map((p) => [p.id, p])), [pockets]);
@@ -115,124 +133,145 @@ export default function WebPanelPage() {
   };
 
   // Categories of the kind chosen in the quick form; first ones selected until the user picks.
-  const formCategories = categories.filter((c) => c.kind === newKind && c.archived_at === null);
+  const formCategories =
+    newKind === 'transfer'
+      ? []
+      : categories.filter((c) => c.kind === newKind && c.archived_at === null);
   const formCategoryId = formCategories.some((c) => c.id === newCategoryId)
     ? newCategoryId
     : (formCategories[0]?.id ?? '');
   const formPocketId = pockets.some((p) => p.id === newPocketId)
     ? newPocketId
     : (pockets[0]?.id ?? '');
+  const formToPocketId = pockets.some((p) => p.id === newToPocketId && p.id !== formPocketId)
+    ? newToPocketId
+    : (pockets.find((p) => p.id !== formPocketId)?.id ?? '');
 
-  const handleAddDemoMovement = async (e: React.FormEvent) => {
+  const handleSaveMovement = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = Number(newAmount.replaceAll(/\D/g, ''));
     if (!parsed || parsed <= 0 || !formPocketId) return;
-    const saved = await data.addMovement({
-      type: newKind,
-      amount: parsed,
-      pocketId: formPocketId,
-      categoryId: formCategoryId || null,
-      note: newNote.trim() || null,
-    });
-    if (!saved) return;
+    if (newKind === 'transfer' && (!formToPocketId || formToPocketId === formPocketId)) return;
+
+    const ok = editingTx
+      ? await data.updateMovement({
+          ...editingTx,
+          type: newKind,
+          amount: parsed,
+          pocket_id: formPocketId,
+          to_pocket_id: newKind === 'transfer' ? formToPocketId : null,
+          category_id: newKind === 'transfer' ? null : formCategoryId || null,
+          note: newNote.trim() || null,
+        })
+      : await data.addMovement({
+          type: newKind,
+          amount: parsed,
+          pocketId: formPocketId,
+          toPocketId: newKind === 'transfer' ? formToPocketId : null,
+          categoryId: newKind === 'transfer' ? null : formCategoryId || null,
+          note: newNote.trim() || null,
+        });
+    if (!ok) return;
+    setEditingTx(null);
     setNewAmount('');
     setNewNote('');
   };
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAccountMsg(null);
+    setAccountErr(null);
+    if (!currentPassword || !newPassword) {
+      setAccountErr('Completa tu contraseña actual y la nueva.');
+      return;
+    }
+    try {
+      const response = await fetch('/api/v1/me/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        setAccountErr(body?.error?.message ?? 'No se pudo cambiar la contraseña.');
+        return;
+      }
+      setCurrentPassword('');
+      setNewPassword('');
+      setAccountMsg('Listo, tu contraseña quedó actualizada.');
+    } catch {
+      setAccountErr('Sin conexión. Intenta de nuevo.');
+    }
+  };
+
   const mask = (formatted: string) => (hidden ? '$ ••••••' : formatted);
+
+  if (data.mode !== 'live') {
+    return (
+      <div
+        className="terracota-backdrop"
+        style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}
+      >
+        <div className="card" style={{ padding: 28, textAlign: 'center', display: 'grid', gap: 12 }}>
+          <div className="font-display" style={{ fontSize: 20 }}>
+            {data.mode === 'loading' ? 'Abriendo tu cuenta…' : 'Necesitas iniciar sesión'}
+          </div>
+          <Link href="/login" className="btn btn-primary">
+            Ir a iniciar sesión
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="terracota-backdrop" style={{ paddingBottom: 64 }}>
-      <div style={{ padding: '16px 24px 0' }}>
-        <header className="nav-sticky anim-fade-up">
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <NumisLogoMark size={36} />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 15 }}>Numis Web</div>
-              <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
-                {data.mode === 'live' && data.profile
-                  ? `@${data.profile.username}`
-                  : 'Panel de control'}
-              </div>
-            </div>
-          </Link>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => setHidden((v) => !v)}
-              className="btn btn-secondary"
-              style={{ padding: '10px 14px' }}
-            >
-              {hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
-            </button>
-            <ThemeToggle />
-            <button type="button" onClick={handleExportCsv} className="btn btn-primary">
-              Exportar CSV
-            </button>
-            {data.mode === 'live' ? (
-              <button
-                type="button"
-                onClick={() => void data.signOut()}
-                className="btn btn-secondary"
-              >
-                Cerrar sesión
-              </button>
-            ) : null}
-          </div>
-        </header>
-        {data.mode === 'demo' ? (
-          <div
-            className="card"
-            role="status"
-            style={{
-              marginTop: 12,
-              padding: '12px 16px',
-              fontSize: 13,
-              display: 'flex',
-              gap: 12,
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-            }}
-          >
-            <span>Estás viendo datos de ejemplo. Lo que agregues aquí no se guarda.</span>
-            <Link href="/login" className="btn btn-primary" style={{ padding: '8px 14px' }}>
-              Entrar con mi cuenta
-            </Link>
-          </div>
-        ) : null}
+      <main className="container" style={{ paddingTop: 24, display: 'grid', gap: 16 }}>
         {data.error ? (
           <div
             className="card"
             role="alert"
             style={{
-              marginTop: 12,
               padding: '12px 16px',
               fontSize: 13,
               color: 'var(--danger)',
-              fontWeight: 600,
+              fontWeight: 500,
             }}
           >
             {data.error}
           </div>
         ) : null}
-      </div>
 
-      <main className="container" style={{ paddingTop: 28 }}>
-        <div className="panel-grid">
-          {/* Sidebar */}
+        <div className="workspace-shell">
+          {/* Workspace Rail */}
           <aside
             className="card anim-fade-up"
-            style={{ ['--delay' as string]: '60ms', display: 'grid', gap: 10 }}
+            style={{ ['--delay' as string]: '40ms', display: 'grid', gap: 14, padding: 18 }}
           >
-            <div style={{ padding: '4px 8px 8px', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <NumisLogoMark size={32} />
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 15 }}>Numis</div>
+                  <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                    {data.mode === 'live' && data.profile
+                      ? `@${data.profile.username}`
+                      : 'Datos de ejemplo'}
+                  </div>
+                </div>
+              </Link>
+              <ThemeToggle />
+            </div>
+
+            <div style={{ padding: '12px 10px', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 500 }}>
                 Saldo total
               </div>
               <div
                 className="font-display tabular-nums"
-                style={{ fontSize: 26, fontWeight: 600, marginTop: 2 }}
+                style={{ fontSize: 24, marginTop: 2 }}
               >
                 {mask(formatCOP(totalBalance))}
               </div>
@@ -244,6 +283,7 @@ export default function WebPanelPage() {
                 ['movements', 'Movimientos'],
                 ['goals', 'Metas y bolsillos'],
                 ['categories', 'Categorías'],
+                ['account', 'Cuenta'],
               ] as const
             ).map(([key, label]) => {
               const active = section === key;
@@ -262,16 +302,38 @@ export default function WebPanelPage() {
 
             <div
               style={{
-                marginTop: 8,
-                padding: 12,
-                borderRadius: 14,
-                background: 'var(--surface-2)',
-                fontSize: 12,
-                color: 'var(--ink-muted)',
-                lineHeight: 1.45,
+                borderTop: '1px solid var(--border)',
+                paddingTop: 12,
+                display: 'grid',
+                gap: 8,
               }}
             >
-              Cálculos compartidos con la app móvil via <code>@numis/shared</code>.
+              <button
+                type="button"
+                onClick={() => setHidden((v) => !v)}
+                className="btn btn-secondary"
+                style={{ width: '100%', justifyContent: 'flex-start', padding: '9px 12px', fontSize: 13 }}
+              >
+                {hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="btn btn-secondary"
+                style={{ width: '100%', justifyContent: 'flex-start', padding: '9px 12px', fontSize: 13 }}
+              >
+                Descargar movimientos
+              </button>
+              {data.mode === 'live' ? (
+                <button
+                  type="button"
+                  onClick={() => void data.signOut()}
+                  className="btn btn-ghost"
+                  style={{ width: '100%', justifyContent: 'flex-start', padding: '9px 12px', fontSize: 13, color: 'var(--danger)' }}
+                >
+                  Cerrar sesión
+                </button>
+              ) : null}
             </div>
           </aside>
 
@@ -513,12 +575,28 @@ export default function WebPanelPage() {
             {section === 'movements' ? (
               <div style={{ display: 'grid', gap: 18 }}>
                 <form
-                  onSubmit={handleAddDemoMovement}
+                  onSubmit={handleSaveMovement}
                   className="card anim-fade-up"
                   style={{ display: 'grid', gap: 12 }}
                 >
-                  <div style={{ fontWeight: 700, fontSize: 16 }}>
-                    Anotar movimiento (vista previa)
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ fontWeight: 700, fontSize: 16 }}>
+                      {editingTx ? 'Editar movimiento' : 'Anotar movimiento'}
+                    </div>
+                    {editingTx ? (
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        style={{ padding: '4px 10px', fontSize: 12 }}
+                        onClick={() => {
+                          setEditingTx(null);
+                          setNewAmount('');
+                          setNewNote('');
+                        }}
+                      >
+                        Cancelar edición
+                      </button>
+                    ) : null}
                   </div>
                   <div
                     style={{
@@ -530,28 +608,47 @@ export default function WebPanelPage() {
                     <select
                       className="input"
                       value={newKind}
-                      onChange={(e) => setNewKind(e.target.value as 'expense' | 'income')}
+                      onChange={(e) =>
+                        setNewKind(e.target.value as 'expense' | 'income' | 'transfer')
+                      }
                     >
                       <option value="expense">Gasto</option>
                       <option value="income">Ingreso</option>
+                      <option value="transfer">Transferencia</option>
                     </select>
                     <input
                       className="input"
-                      placeholder="Monto en COP (ej. 25000)"
+                      placeholder="Monto en pesos (ej. 25000)"
                       value={newAmount}
                       onChange={(e) => setNewAmount(e.target.value)}
                     />
-                    <select
-                      className="input"
-                      value={formCategoryId}
-                      onChange={(e) => setNewCategoryId(e.target.value)}
-                    >
-                      {formCategories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                    {newKind === 'transfer' ? (
+                      <select
+                        className="input"
+                        value={formToPocketId}
+                        onChange={(e) => setNewToPocketId(e.target.value)}
+                      >
+                        {pockets
+                          .filter((p) => p.id !== formPocketId)
+                          .map((p) => (
+                            <option key={p.id} value={p.id}>
+                              Hacia: {p.name}
+                            </option>
+                          ))}
+                      </select>
+                    ) : (
+                      <select
+                        className="input"
+                        value={formCategoryId}
+                        onChange={(e) => setNewCategoryId(e.target.value)}
+                      >
+                        {formCategories.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                     <select
                       className="input"
                       value={formPocketId}
@@ -559,7 +656,7 @@ export default function WebPanelPage() {
                     >
                       {pockets.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name}
+                          {newKind === 'transfer' ? `Desde: ${p.name}` : p.name}
                         </option>
                       ))}
                     </select>
@@ -570,7 +667,7 @@ export default function WebPanelPage() {
                       onChange={(e) => setNewNote(e.target.value)}
                     />
                     <button type="submit" className="btn btn-primary">
-                      Agregar
+                      {editingTx ? 'Guardar cambios' : 'Agregar'}
                     </button>
                   </div>
                 </form>
@@ -633,14 +730,50 @@ export default function WebPanelPage() {
                               {pocket} · {tx.occurred_at.slice(0, 10)}
                             </div>
                           </div>
-                          <div
-                            className="tabular-nums"
-                            style={{
-                              fontWeight: 700,
-                              color: tx.type === 'income' ? 'var(--income)' : 'var(--ink)',
-                            }}
-                          >
-                            {hidden ? '••••••' : formatCOP(tx.amount, sign)}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <div
+                              className="tabular-nums"
+                              style={{
+                                fontWeight: 700,
+                                color: tx.type === 'income' ? 'var(--income)' : 'var(--ink)',
+                              }}
+                            >
+                              {hidden ? '••••••' : formatCOP(tx.amount, sign)}
+                            </div>
+                            {tx.type === 'expense' ||
+                            tx.type === 'income' ||
+                            tx.type === 'transfer' ? (
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                style={{ padding: '4px 8px', fontSize: 12 }}
+                                onClick={() => {
+                                  setEditingTx(tx);
+                                  setNewKind(
+                                    tx.type === 'income'
+                                      ? 'income'
+                                      : tx.type === 'transfer'
+                                        ? 'transfer'
+                                        : 'expense',
+                                  );
+                                  setNewAmount(String(tx.amount));
+                                  setNewPocketId(tx.pocket_id);
+                                  setNewToPocketId(tx.to_pocket_id ?? '');
+                                  setNewCategoryId(tx.category_id ?? '');
+                                  setNewNote(tx.note ?? '');
+                                }}
+                              >
+                                Editar
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              style={{ padding: '4px 8px', fontSize: 12, color: 'var(--danger)' }}
+                              onClick={() => void data.deleteMovement(tx.id)}
+                            >
+                              Borrar
+                            </button>
                           </div>
                         </div>
                       );
@@ -651,163 +784,79 @@ export default function WebPanelPage() {
             ) : null}
 
             {section === 'goals' ? (
-              <div style={{ display: 'grid', gap: 18 }}>
-                <div className="card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
-                  <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
-                    Metas de ahorro
-                  </h2>
-                  <div style={{ display: 'grid', gap: 12 }}>
-                    {goals.map((goal) => {
-                      const saved = savedMap.get(goal.id) ?? 0;
-                      const status = goalStatus(
-                        {
-                          targetAmount: goal.target_amount,
-                          saved,
-                          deadline: goal.deadline,
-                          archivedAt: goal.archived_at,
-                        },
-                        REF_NOW,
-                      );
-                      const pct = Math.min(100, Math.round((saved / goal.target_amount) * 100));
-                      return (
-                        <div
-                          key={goal.id}
-                          style={{
-                            background: 'var(--surface-2)',
-                            borderRadius: 16,
-                            padding: 16,
-                            display: 'grid',
-                            gap: 8,
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                            }}
-                          >
-                            <span style={{ fontWeight: 700 }}>{goal.name}</span>
-                            <span
-                              className="pill"
-                              style={{ background: 'var(--income-soft)', color: 'var(--income)' }}
-                            >
-                              {status === 'completed' ? 'Cumplida' : `${pct}%`}
-                            </span>
-                          </div>
-                          <div
-                            style={{
-                              height: 10,
-                              borderRadius: 999,
-                              background: 'var(--border)',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div
-                              className="anim-progress"
-                              style={{
-                                width: `${pct}%`,
-                                height: '100%',
-                                borderRadius: 999,
-                                background: goal.color,
-                              }}
-                            />
-                          </div>
-                          <div
-                            className="tabular-nums"
-                            style={{ fontSize: 13, color: 'var(--ink-muted)' }}
-                          >
-                            {hidden
-                              ? '•••••• de ••••••'
-                              : `${formatCOP(saved)} de ${formatCOP(goal.target_amount)}`}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
-                  <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
-                    Bolsillos
-                  </h2>
-                  <div className="stats-3">
-                    {pockets.map((p) => {
-                      const bal = balances.get(p.id) ?? 0;
-                      const active = pocketFilter === p.id;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => setPocketFilter(active ? undefined : p.id)}
-                          className="card card-interactive"
-                          style={{
-                            textAlign: 'left',
-                            cursor: 'pointer',
-                            borderColor: active ? 'var(--primary)' : 'var(--border)',
-                          }}
-                        >
-                          <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}>
-                            {p.kind.toUpperCase()}
-                          </div>
-                          <div style={{ fontWeight: 700, fontSize: 16, marginTop: 4 }}>
-                            {p.name}
-                          </div>
-                          <div
-                            className="font-display tabular-nums"
-                            style={{ fontSize: 22, marginTop: 8 }}
-                          >
-                            {mask(formatCOP(bal))}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+              <WebGoalsPocketsSection
+                data={data}
+                goals={goals}
+                pockets={pockets}
+                savedMap={savedMap}
+                balances={balances}
+                pocketFilter={pocketFilter}
+                setPocketFilter={setPocketFilter}
+                hidden={hidden}
+                refNow={REF_NOW}
+              />
             ) : null}
 
             {section === 'categories' ? (
-              <div className="card anim-fade-up" style={{ display: 'grid', gap: 14 }}>
-                <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
-                  Categorías configuradas
-                </h2>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                    gap: 12,
-                  }}
-                >
-                  {categories.map((c) => (
-                    <div
-                      key={c.id}
-                      style={{
-                        background: 'var(--surface-2)',
-                        borderRadius: 16,
-                        padding: 14,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontWeight: 700 }}>{c.name}</div>
-                        <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-                          {c.kind === 'income' ? 'Ingreso' : 'Gasto'}
-                        </div>
-                      </div>
-                      <span
-                        style={{
-                          width: 14,
-                          height: 14,
-                          borderRadius: 7,
-                          background: c.color,
-                        }}
-                      />
-                    </div>
-                  ))}
+              <WebCategoriesSection data={data} categories={categories} />
+            ) : null}
+
+            {section === 'account' ? (
+              <div style={{ display: 'grid', gap: 18 }}>
+                <div className="card anim-fade-up" style={{ display: 'grid', gap: 12 }}>
+                  <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
+                    Tu cuenta
+                  </h2>
+                  <p style={{ fontSize: 14, color: 'var(--ink-muted)', margin: 0 }}>
+                    {data.profile
+                      ? `Sesión iniciada como ${data.profile.display_name} (@${data.profile.username}).`
+                      : 'Sesión iniciada.'}
+                  </p>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <Link href="/privacidad" className="btn btn-secondary">
+                      Leer política de privacidad
+                    </Link>
+                  </div>
                 </div>
+
+                {data.mode === 'live' ? (
+                  <form
+                    onSubmit={handleChangePassword}
+                    className="card anim-fade-up"
+                    style={{ display: 'grid', gap: 12, maxWidth: 460 }}
+                  >
+                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
+                      Cambiar contraseña
+                    </h3>
+                    <input
+                      className="input"
+                      type="password"
+                      placeholder="Contraseña actual"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                    />
+                    <input
+                      className="input"
+                      type="password"
+                      placeholder="Nueva contraseña (mín. 8 caracteres, letra y número)"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                    {accountErr ? (
+                      <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>
+                        {accountErr}
+                      </div>
+                    ) : null}
+                    {accountMsg ? (
+                      <div style={{ fontSize: 13, color: 'var(--income)', fontWeight: 600 }}>
+                        {accountMsg}
+                      </div>
+                    ) : null}
+                    <button type="submit" className="btn btn-primary">
+                      Actualizar contraseña
+                    </button>
+                  </form>
+                ) : null}
               </div>
             ) : null}
           </section>

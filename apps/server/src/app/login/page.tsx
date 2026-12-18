@@ -4,17 +4,21 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
+import { QrQuickLogin, type QrAuthState } from '@/components/web/QrQuickLogin';
+import { WebAuthShell } from '@/components/web/WebAuthShell';
 
 export default function WebLoginPage() {
   const router = useRouter();
+  const [authTab, setAuthTab] = useState<'password' | 'qr'>('password');
+  const [qrState, setQrState] = useState<QrAuthState>('qr_ready');
+  const [qrSeed, setQrSeed] = useState(1);
+  const [confirmLoading, setConfirmLoading] = useState(false);
+
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-
   const [sending, setSending] = useState(false);
 
-  // HU-70: same account as the phone; the session stays in httpOnly cookies.
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!identifier.trim() || !password.trim()) {
@@ -45,130 +49,140 @@ export default function WebLoginPage() {
   };
 
   return (
-    <div
-      className="terracota-backdrop"
-      style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
+    <WebAuthShell
+      badge="Tu misma cuenta del celular"
+      headline="Bienvenido de vuelta a tu libreta"
+      description="Entra con tu usuario y clave, o escanea el código QR desde la app en tu celular."
+      highlights={[
+        'Tus bolsillos, metas y movimientos siempre al día',
+        'Confirmación obligatoria antes de entrar con QR',
+        'Tus datos se mantienen cifrados y sincronizados',
+      ]}
+      topActionHref="/registro"
+      topActionLabel="Crear cuenta"
     >
-      <div style={{ padding: '16px 24px 0' }}>
-        <header className="nav-sticky anim-fade-up">
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <NumisLogoMark size={36} />
-            <span style={{ fontWeight: 700, fontSize: 16 }}>Numis</span>
-          </Link>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <ThemeToggle />
-            <Link href="/panel" className="btn btn-secondary">
-              Ver demo sin clave
-            </Link>
-          </div>
-        </header>
-      </div>
-
-      <main
-        className="container"
+      <div
         style={{
-          flex: 1,
-          display: 'grid',
-          placeItems: 'center',
-          paddingTop: 32,
-          paddingBottom: 48,
+          display: 'flex',
+          background: 'var(--surface-2)',
+          borderRadius: 14,
+          padding: 4,
+          gap: 4,
         }}
       >
-        <div
-          className="card anim-scale-in"
-          style={{
-            width: '100%',
-            maxWidth: 440,
-            padding: 32,
-            boxShadow: 'var(--shadow-hero)',
-            display: 'grid',
-            gap: 20,
-          }}
+        <button
+          type="button"
+          onClick={() => setAuthTab('password')}
+          className={authTab === 'password' ? 'btn btn-primary' : 'btn btn-ghost'}
+          style={{ flex: 1, padding: '8px 12px', fontSize: 13 }}
         >
-          <div style={{ display: 'grid', gap: 6 }}>
-            <span
-              className="pill"
-              style={{
-                justifySelf: 'start',
-                background: 'var(--primary-soft)',
-                color: 'var(--primary)',
-              }}
-            >
-              Acceso Web · Fase 7
-            </span>
-            <h1
-              className="font-display"
-              style={{ margin: 0, fontSize: 30, letterSpacing: '-0.02em' }}
-            >
-              Bienvenido de vuelta
-            </h1>
-            <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-muted)', lineHeight: 1.5 }}>
-              Usa la misma cuenta de tu celular para consultar tus reportes, metas y exportar tus
-              movimientos.
-            </p>
-          </div>
+          Usuario y clave
+        </button>
+        <button
+          type="button"
+          onClick={() => setAuthTab('qr')}
+          className={authTab === 'qr' ? 'btn btn-primary' : 'btn btn-ghost'}
+          style={{ flex: 1, padding: '8px 12px', fontSize: 13 }}
+        >
+          Con código QR
+        </button>
+      </div>
 
-          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 14 }}>
-            <label style={{ display: 'grid', gap: 6 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>
-                Usuario o correo
-              </span>
-              <input
-                className="input"
-                type="text"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="@marlon o correo@ejemplo.com"
-                autoComplete="username"
-              />
-            </label>
-
-            <label style={{ display: 'grid', gap: 6 }}>
-              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink-muted)' }}>
-                Contraseña
-              </span>
-              <input
-                className="input"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="current-password"
-              />
-            </label>
-
-            {error ? (
-              <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 600 }}>{error}</div>
-            ) : null}
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ padding: '14px 18px', marginTop: 4 }}
-              disabled={sending}
-            >
-              {sending ? 'Entrando…' : 'Entrar al panel'}
-            </button>
-          </form>
-
-          <div
-            style={{
-              background: 'var(--surface-2)',
-              borderRadius: 14,
-              padding: 12,
-              fontSize: 12,
-              color: 'var(--ink-muted)',
-              lineHeight: 1.5,
+      {authTab === 'qr' ? (
+        <div style={{ display: 'grid', gap: 12 }}>
+          <QrQuickLogin
+            compact
+            state={qrState}
+            qrPayload={`numis://qr?c=A74${qrSeed}`}
+            confirmLoading={confirmLoading}
+            onConfirm={() => {
+              setConfirmLoading(true);
+              setTimeout(() => {
+                setConfirmLoading(false);
+                setQrState('confirmed');
+              }, 500);
             }}
-          >
-            ¿Solo quieres mirar? Abre el{' '}
-            <Link href="/panel" style={{ color: 'var(--primary)', fontWeight: 600 }}>
-              panel demo
-            </Link>{' '}
-            con datos de ejemplo.
-          </div>
+            onCancel={() => setQrState('cancelled')}
+            onRefreshQr={() => {
+              setQrSeed((s) => s + 1);
+              setQrState('qr_ready');
+            }}
+            onFallbackLogin={() => setAuthTab('password')}
+          />
+          {qrState === 'qr_ready' ? (
+            <button
+              type="button"
+              onClick={() => setQrState('awaiting_confirmation')}
+              className="btn btn-ghost"
+              style={{ justifySelf: 'end', padding: '4px 8px', fontSize: 12 }}
+            >
+              Probar confirmación
+            </button>
+          ) : null}
         </div>
-      </main>
-    </div>
+      ) : (
+        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 14 }}>
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink-muted)' }}>
+              Usuario o correo
+            </span>
+            <input
+              className="input"
+              type="text"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="tu.usuario o correo@ejemplo.com"
+              autoComplete="username"
+            />
+          </label>
+
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--ink-muted)' }}>
+              Contraseña
+            </span>
+            <input
+              className="input"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="current-password"
+            />
+          </label>
+
+          {error ? (
+            <div style={{ fontSize: 13, color: 'var(--danger)', fontWeight: 500 }}>{error}</div>
+          ) : null}
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            style={{ padding: '13px 18px', marginTop: 4 }}
+            disabled={sending}
+          >
+            {sending ? 'Entrando…' : 'Entrar al panel'}
+          </button>
+        </form>
+      )}
+
+      <div
+        style={{
+          borderTop: '1px solid var(--border)',
+          paddingTop: 14,
+          display: 'flex',
+          justifyContent: 'space-between',
+          gap: 12,
+          fontSize: 13,
+          flexWrap: 'wrap',
+        }}
+      >
+        <Link href="/recuperar" style={{ color: 'var(--ink-muted)', fontWeight: 500 }}>
+          ¿Olvidaste tu contraseña?
+        </Link>
+        <Link href="/registro" style={{ color: 'var(--primary)', fontWeight: 600 }}>
+          Crear cuenta nueva
+        </Link>
+      </div>
+    </WebAuthShell>
   );
 }
