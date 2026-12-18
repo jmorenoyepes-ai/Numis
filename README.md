@@ -31,6 +31,7 @@ Expo (React Native) + Expo Router · SQLite + Drizzle · Next.js (TypeScript) ·
 | 15 | [IA y aprendizaje](docs/15-ia-y-aprendizaje.md) | SDD con Claude Code, skills, RAG |
 | 16 | [Sprint 0](docs/16-sprint-0.md) | Quién hace qué en el Sprint 0 e instrucciones para el agente de D |
 | 17 | [Revisión en el celular](docs/17-revision-prueba-celular.md) | Ajustes de la prueba de diciembre 2026, por fase y rol, con instrucciones para D |
+| 18 | [Guía del proyecto](docs/18-guia-del-proyecto.md) | Qué es, cómo se hizo paso a paso, tecnologías y cómo funciona cada parte |
 
 ## Estructura prevista
 ```
