@@ -4,15 +4,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
-import { QrQuickLogin, type QrAuthState } from '@/components/web/QrQuickLogin';
+import { QrQuickLogin } from '@/components/web/QrQuickLogin';
+import { useQrLogin } from '@/components/web/useQrLogin';
 import { WebAuthShell } from '@/components/web/WebAuthShell';
 
 export default function WebLoginPage() {
   const router = useRouter();
   const [authTab, setAuthTab] = useState<'password' | 'qr'>('password');
-  const [qrState, setQrState] = useState<QrAuthState>('qr_ready');
-  const [qrSeed, setQrSeed] = useState(1);
-  const [confirmLoading, setConfirmLoading] = useState(false);
+  // Sign in with the phone, like WhatsApp Web (HU-93).
+  const qr = useQrLogin(authTab === 'qr', () => router.push('/panel'));
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -89,37 +89,16 @@ export default function WebLoginPage() {
       </div>
 
       {authTab === 'qr' ? (
-        <div style={{ display: 'grid', gap: 12 }}>
-          <QrQuickLogin
-            compact
-            state={qrState}
-            qrPayload={`numis://qr?c=A74${qrSeed}`}
-            confirmLoading={confirmLoading}
-            onConfirm={() => {
-              setConfirmLoading(true);
-              setTimeout(() => {
-                setConfirmLoading(false);
-                setQrState('confirmed');
-              }, 500);
-            }}
-            onCancel={() => setQrState('cancelled')}
-            onRefreshQr={() => {
-              setQrSeed((s) => s + 1);
-              setQrState('qr_ready');
-            }}
-            onFallbackLogin={() => setAuthTab('password')}
-          />
-          {qrState === 'qr_ready' ? (
-            <button
-              type="button"
-              onClick={() => setQrState('awaiting_confirmation')}
-              className="btn btn-ghost"
-              style={{ justifySelf: 'end', padding: '4px 8px', fontSize: 12 }}
-            >
-              Probar confirmación
-            </button>
-          ) : null}
-        </div>
+        <QrQuickLogin
+          compact
+          state={qr.state}
+          qrPayload={qr.payload}
+          expiresLabel={qr.expiresLabel}
+          manualCode={qr.code}
+          onCancel={qr.cancel}
+          onRefreshQr={qr.refresh}
+          onFallbackLogin={() => setAuthTab('password')}
+        />
       ) : (
         <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 14 }}>
           <label style={{ display: 'grid', gap: 6 }}>

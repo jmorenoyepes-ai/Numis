@@ -160,6 +160,10 @@ Pedidas en la presentación del proyecto (dic 2026).
 | RF-BANK-01 | Al crear un bolsillo de tipo **banco**, la app ofrece **conectarlo** (simulado): pide banco, tipo de cuenta, número de cuenta y titular. Numis **nunca** pide la clave del banco y solo guarda los **últimos 4 dígitos**. | S | 9 |
 | RF-BANK-02 | Para confirmar, el servidor envía al correo de la cuenta un **código de 6 dígitos** que vence en 10 minutos (máximo 5 intentos). Con el código correcto el bolsillo queda "Conectado · Bancolombia •••• 1234". | S | 9 |
 | RF-BANK-03 | La pantalla y el correo dicen claramente que la conexión es **simulada**: no se leen movimientos del banco. Requiere internet; si no hay, el bolsillo se crea igual y se puede conectar después. | S | 9 |
+| RF-QR-01 | **Entrar a la web con el celular, como WhatsApp Web:** la web muestra un QR (y un código de 6 dígitos) que vence en 3 minutos. En el celular, Ajustes › **Vincular dispositivo** abre la cámara y lo lee; también sirve la cámara del propio celular (`numis://vincular`) o escribir el código. | S | 10 |
+| RF-QR-02 | Antes de abrir la sesión, el celular muestra **qué navegador** la pide ("Chrome en Windows") y el mismo código que se ve en la web, con [Sí, iniciar sesión] y [No fui yo]. Nada pasa en la web hasta que el celular confirma. | S | 10 |
+| RF-QR-03 | Solo el navegador que pidió el QR recibe la sesión (secreto en una cookie `httpOnly`), **una sola vez**. Un QR ya escaneado no lo puede usar otra cuenta. Requiere internet en ambos. | S | 10 |
+| RF-QR-04 | El QR **Descargar app** de la web lleva a `/app`, que redirige a la APK vigente (`APP_DOWNLOAD_URL` en Vercel) o, si aún no hay, a `/descargar` ("llega pronto"). | S | 10 |
 
 ---
 

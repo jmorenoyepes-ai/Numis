@@ -46,6 +46,13 @@
         }
       ],
       "expo-quick-actions",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Numis usa la cámara solo para leer el código QR de la web y abrir tu sesión allá.",
+          "recordAudioAndroid": false
+        }
+      ],
       "expo-sharing",
       [
         "expo-image-picker",

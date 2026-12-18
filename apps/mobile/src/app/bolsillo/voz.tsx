@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Microphone } from 'phosphor-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { handEntryHref, parseVoiceParams, type VoiceOutcome } from '@/features/voice/service';
@@ -113,12 +113,21 @@ export default function VoiceEntryScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.bg }]}>
+    // When typing instead of speaking, the field rises above the keyboard.
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.bg }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <TerracotaBackdrop />
       <View
         style={[
           styles.content,
-          { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.lg, paddingHorizontal: spacing.screen, gap: spacing.lg },
+          {
+            paddingTop: insets.top + spacing.xl,
+            paddingBottom: insets.bottom + spacing.lg,
+            paddingHorizontal: spacing.screen,
+            gap: spacing.lg,
+          },
         ]}
       >
         <Text variant="title" accessibilityRole="header">
@@ -135,7 +144,11 @@ export default function VoiceEntryScreen() {
               Di algo como «gasté 20 mil en almuerzo» o «me pagaron un palo».
             </Text>
             {phase.kind === 'listening' ? (
-              <Button label="Ya terminé" variant="secondary" onPress={() => listening.current?.stop()} />
+              <Button
+                label="Ya terminé"
+                variant="secondary"
+                onPress={() => listening.current?.stop()}
+              />
             ) : null}
           </Card>
         ) : null}
@@ -143,7 +156,8 @@ export default function VoiceEntryScreen() {
         {phase.kind === 'denied' ? (
           <Card style={{ gap: spacing.md }}>
             <Text variant="body">
-              Numis necesita el micrófono para esto. Actívalo en los ajustes del celular, o escribe lo que gastaste.
+              Numis necesita el micrófono para esto. Actívalo en los ajustes del celular, o escribe
+              lo que gastaste.
             </Text>
             <Button label="Escribirlo" onPress={() => setPhase({ kind: 'typing' })} />
           </Card>
@@ -162,7 +176,9 @@ export default function VoiceEntryScreen() {
               onSubmitEditing={submitTyped}
             />
             <Button label="Registrar" onPress={submitTyped} disabled={!typed.trim()} />
-            {speechSupported() ? <Button label="Decirlo otra vez" variant="ghost" onPress={listen} /> : null}
+            {speechSupported() ? (
+              <Button label="Decirlo otra vez" variant="ghost" onPress={listen} />
+            ) : null}
           </Card>
         ) : null}
 
@@ -180,7 +196,9 @@ export default function VoiceEntryScreen() {
               <Button
                 label="Deshacer"
                 variant="secondary"
-                onPress={() => phase.outcome.kind === 'saved' && handleUndo(phase.outcome.transactionId)}
+                onPress={() =>
+                  phase.outcome.kind === 'saved' && handleUndo(phase.outcome.transactionId)
+                }
                 style={styles.flex}
               />
               <Button label="Listo" onPress={close} style={styles.flex} />
@@ -198,14 +216,12 @@ export default function VoiceEntryScreen() {
             <Button
               label="Completar a mano"
               variant="secondary"
-              onPress={() =>
-                router.replace(handEntryHref(phase.outcome.draft) as never)
-              }
+              onPress={() => router.replace(handEntryHref(phase.outcome.draft) as never)}
             />
           </Card>
         ) : null}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

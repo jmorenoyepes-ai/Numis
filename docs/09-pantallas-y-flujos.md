@@ -109,6 +109,14 @@ Al crear un bolsillo de tipo **Banco** (en Ajustes › Bolsillos ahora se elige 
 3. **Listo:** "¡Cuenta conectada! · Bancolombia •••• 1234". En la lista de bolsillos: "$ 1.450.000 · Conectado · Bancolombia •••• 1234".
 *Pantallas funcionales de L; D las reviste.*
 
+### Vincular dispositivo (Fase 10, HU-93)
+Ajustes › **Vincular dispositivo** (o el QR leído con la cámara del celular).
+1. **Escanear:** "En el computador abre la web de Numis y elige «Entrar con QR»". Cámara (si la app la trae; si no: "Escanéalo con la cámara del celular"). Campo "¿Sin cámara? Escribe el código de la web" · [Continuar].
+2. **Confirmar:** "¿Iniciar sesión en Chrome en Windows?" + el código "482 917" para comparar · [Sí, iniciar sesión] · [No fui yo].
+3. **Listo:** "¡Listo! Ya puedes seguir en el computador" o "No se abrió la sesión".
+En la web (inicio y /login): QR con cuenta regresiva y el código; al escanear, "Confirma en tu celular" · [Cancelar]; al confirmar entra sola al panel.
+*Pantalla funcional de L; D la reviste.*
+
 ### Onboarding
 1. **Desbloqueo:** "Protege tu plata con tu huella". Si el celular no tiene bloqueo: "Tu celular no tiene bloqueo. Te recomendamos activarlo para que nadie vea tus finanzas" · [Abrir ajustes] · [Seguir sin bloqueo].
 2. **Categorías:** las sugeridas vienen marcadas.

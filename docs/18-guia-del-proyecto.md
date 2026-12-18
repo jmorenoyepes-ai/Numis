@@ -243,6 +243,11 @@ Después de presentar el proyecto pidieron dos mejoras, y se sumó el asistente:
 - **Avisos por correo:** además de las notificaciones del celular, el servidor envía un correo cuando entra un ingreso, cuando se cobra o paga un recurrente y el día antes de un recurrente.
 - **Conexión simulada de banco:** al crear un bolsillo de banco, un formulario (sin clave del banco) y un código de 6 dígitos al correo para confirmar.
 
+### Fase 10 · Entrar con QR y revisión final (18–19 dic)
+- **Entrar a la web con el QR, como WhatsApp Web:** el celular escanea el QR de la web (o escribe su código), muestra qué navegador lo pide y, al confirmar, la web entra sola al panel.
+- **QR de descarga:** lleva a `/app`, que redirige a la APK vigente.
+- **Revisión:** el teclado ya no tapa los campos del asistente, del banco, de Cuenta ni de la voz escrita; el QR de la web se arregló (fallaba con textos largos).
+
 ---
 
 ## 7. Cómo funciona cada funcionalidad
@@ -266,6 +271,7 @@ Después de presentar el proyecto pidieron dos mejoras, y se sumó el asistente:
 | **Pregúntale a Numis** | `parseQuestion()` clasifica la pregunta con reglas (palabras clave, periodo, categoría); `answerQuestion()` responde con los mismos cálculos de reportes, metas y presupuestos, leyendo SQLite. Sin IA, sin internet, $ 0. | `shared/assistant`, `features/assistant`, `app/(app)/asistente.tsx` |
 | **Avisos por correo** | Al recibir un push (o un cambio de la web), el servidor ve los ingresos y recurrentes nuevos y, después de responder, envía el correo por SMTP. `email_events` evita repetirlos. Un cron diario de Vercel avisa los recurrentes de mañana. | `apps/server/src/features/notify`, `lib/mailer.ts`, `api/v1/cron` |
 | **Conectar banco (simulado)** | Formulario → la app sincroniza → `POST /bank-links` crea un código de 6 dígitos (se guarda solo su HMAC) y lo envía al correo → `POST /bank-links/verify` lo comprueba (10 min, 5 intentos) y marca el bolsillo "Conectado · Banco •••• 1234", que vuelve al celular por el pull. | `features/bank`, `api/v1/bank-links`, `app/(app)/ajustes/conectar-banco.tsx` |
+| **Entrar con QR** | La web pide un QR (`POST /web/qr`) y guarda un secreto en una cookie; el celular lo lee (`expo-camera`) y lo ata a su cuenta (`/qr-links/claim`), muestra el navegador y confirma (`/qr-links/decide`); la web, que pregunta cada 2 s, recibe la sesión una vez. | `shared/schemas/qr.ts`, `features/qr`, `features/linkDevice`, `app/(app)/ajustes/vincular.tsx`, `components/web/useQrLogin.ts` |
 
 ---
 
@@ -277,6 +283,7 @@ Después de presentar el proyecto pidieron dos mejoras, y se sumó el asistente:
 - **Datos en el celular:** base local cifrada (SQLCipher), bloqueo con huella y ocultar montos en segundo plano.
 - **Intentos de login:** límite por IP.
 - **Banco simulado:** nunca se pide la clave del banco, solo se guardan los últimos 4 dígitos y el código del correo se guarda cifrado (HMAC), vence en 10 minutos y admite 5 intentos.
+- **Entrar con QR:** sesión solo para el navegador que pidió el QR, una vez, después de confirmar en el celular; se guardan solo hashes y vence en 3 minutos.
 - **Correo:** la contraseña de aplicación de Gmail vive solo en las variables del servidor.
 
 Detalle: [08-seguridad](08-seguridad.md).
@@ -285,7 +292,7 @@ Detalle: [08-seguridad](08-seguridad.md).
 
 ## 9. Pruebas y calidad
 
-- **≈420 pruebas automáticas** con Vitest:
+- **≈445 pruebas automáticas** con Vitest:
   - cálculos (`shared`);
   - repositorios y servicios del celular, con SQLite real en Node;
   - rutas de la API;
@@ -316,5 +323,7 @@ pnpm --filter @numis/mobile start:dev-client   # Metro para la APK de desarrollo
 
 - **(D)** Pantallas de gestión en la web (HU-72) y pulir el diseño de la pantalla de voz.
 - **(D)** Pulir el diseño de las pantallas nuevas: Pregúntale a Numis y Conectar tu banco.
-- **(L, una vez)** Correr la migración `20261218120000_correos_y_bancos.sql` en Supabase y poner las variables SMTP y `CRON_SECRET` en Vercel.
+- **(D)** Pulir el diseño de Vincular dispositivo (celular) y del QR de la web.
+- **(L, antes de usar la cámara en Android)** Compilar una APK de desarrollo nueva: la actual no trae `expo-camera` (mientras tanto sirve la cámara del celular o el código).
+- **(L, al tener la APK final)** Poner `APP_DOWNLOAD_URL` en Vercel para que el QR "Descargar app" lleve a ella.
 - **Al final:** APK normal, versión final de esta guía y lanzamiento con la base **limpia**: `numis-prod` vacío con todas las migraciones (sin datos de prueba de `numis-dev`), y Vercel y la APK apuntando a prod.

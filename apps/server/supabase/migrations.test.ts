@@ -360,3 +360,22 @@ describe('correos y bancos (HU-91, HU-92)', () => {
     expect(JSON.stringify(rows)).toContain('•••• 1234');
   });
 });
+
+describe('inicio con QR (HU-93)', () => {
+  let n = 0;
+  const hash = () => (++n).toString(16).padStart(64, '0');
+  it('el usuario no puede leer los QR y un QR escaneado siempre tiene dueño', async () => {
+    const insert = (id: string, status: string, user: string | null) =>
+      db.query(
+        `insert into qr_links (id, token_hash, browser_hash, code, browser_label, status, user_id, expires_at)
+         values ($1, $2, $3, '123456', 'Chrome en Windows', $4, $5, now() + interval '3 minutes')`,
+        [id, hash(), hash(), status, user],
+      );
+    await insert(newId(), 'pending', null);
+    await expect(insert(newId(), 'scanned', null)).rejects.toThrow();
+    await expect(insert(newId(), 'pending', userA)).rejects.toThrow();
+    await asUser(userA);
+    await expect(db.query('select * from qr_links')).rejects.toThrow();
+    await asUser(null);
+  });
+});

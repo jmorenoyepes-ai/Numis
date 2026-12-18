@@ -125,7 +125,8 @@ function NativeRootNavigator() {
       return;
     }
 
-    if (needsSetup === false && head !== '(app)' && head !== 'bolsillo') {
+    // numis://vincular (HU-93) redirects itself into Ajustes once the app is open and unlocked.
+    if (needsSetup === false && head !== '(app)' && head !== 'bolsillo' && head !== 'vincular') {
       router.replace('/(app)' as never);
     }
   }, [sessionStatus, lockStatus, needsSetup, pocketMode, segments, router]);

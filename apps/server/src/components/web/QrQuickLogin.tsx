@@ -15,52 +15,33 @@ export type QrAuthState =
   | 'error'
   | 'mobile_fallback';
 
-export interface QrSessionMetadata {
-  verificationCode: string;
-  deviceLabel: string;
-  approximateTime: string;
-  accountLabel: string;
-}
-
 export interface QrQuickLoginProps {
   /** Current state of the QR pairing flow (controlled by backend/hook when connected). */
   state: QrAuthState;
-  /** Payload encoded in the QR (e.g. `numis://qr?c=A742`). */
+  /** Payload encoded in the QR (`numis://vincular?t=â¦`); empty while it is being created. */
   qrPayload: string;
   /** Human-readable countdown label (e.g. "Expira en 2:45"). */
   expiresLabel?: string;
-  /** Metadata shown during `awaiting_confirmation`. */
-  metadata?: QrSessionMetadata;
-  /** Whether confirmation request is currently submitting. */
-  confirmLoading?: boolean;
   /** Optional variant for compact or editorial layouts. */
   compact?: boolean;
-  onConfirm?: () => void;
   onCancel?: () => void;
   onRefreshQr?: () => void;
   onOpenApp?: () => void;
   onFallbackLogin?: () => void;
+  /** 6-digit code to type in the app when the camera is not handy (HU-93). */
+  manualCode?: string;
 }
-
-const DEFAULT_META: QrSessionMetadata = {
-  verificationCode: 'A7 · 42',
-  deviceLabel: 'Navegador web en este computador',
-  approximateTime: 'Hace un momento',
-  accountLabel: 'Tu cuenta personal de Numis',
-};
 
 export function QrQuickLogin({
   state,
   qrPayload,
   expiresLabel = 'Válido por 3 min',
-  metadata = DEFAULT_META,
-  confirmLoading = false,
   compact = false,
-  onConfirm,
   onCancel,
   onRefreshQr,
   onOpenApp,
   onFallbackLogin,
+  manualCode,
 }: QrQuickLoginProps) {
   const [showHelp, setShowHelp] = useState(false);
 
@@ -91,11 +72,19 @@ export function QrQuickLogin({
                 flexShrink: 0,
               }}
             >
-              <QrCodeSvg
-                value={qrPayload}
-                size={compact ? 148 : 164}
-                label="Código QR para entrar con la app Numis"
-              />
+              {qrPayload ? (
+                <QrCodeSvg
+                  value={qrPayload}
+                  size={compact ? 148 : 164}
+                  label="Código QR para entrar con la app Numis"
+                />
+              ) : (
+                <div
+                  role="status"
+                  aria-label="Generando código QR"
+                  style={{ width: compact ? 148 : 164, height: compact ? 148 : 164, borderRadius: 8, background: 'var(--surface-2)' }}
+                />
+              )}
             </div>
 
             <div style={{ display: 'grid', gap: 10, flex: 1 }}>
@@ -122,10 +111,23 @@ export function QrQuickLogin({
                   lineHeight: 1.45,
                 }}
               >
-                <li>Escanea el código con la cámara de tu celular.</li>
-                <li>Se abrirá tu app <strong style={{ color: 'var(--ink)', fontWeight: 600 }}>Numis</strong>.</li>
-                <li><strong style={{ color: 'var(--ink)', fontWeight: 600 }}>Confirma el acceso</strong> antes de entrar.</li>
+                <li>
+                  En la app Numis abre{' '}
+                  <strong style={{ color: 'var(--ink)', fontWeight: 600 }}>Ajustes › Vincular dispositivo</strong>{' '}
+                  y escanea este código.
+                </li>
+                <li><strong style={{ color: 'var(--ink)', fontWeight: 600 }}>Confirma en tu celular</strong>.</li>
+                <li>Esta página entra sola a tu panel.</li>
               </ol>
+
+              {manualCode ? (
+                <div style={{ fontSize: 12, color: 'var(--ink-muted)', lineHeight: 1.45 }}>
+                  ¿Sin cámara? Escribe en la app{' '}
+                  <strong className="tabular-nums" style={{ color: 'var(--ink)', fontWeight: 600, letterSpacing: '0.06em' }}>
+                    {manualCode}
+                  </strong>
+                </div>
+              ) : null}
 
               <button
                 type="button"
@@ -201,11 +203,11 @@ export function QrQuickLogin({
         </div>
       ) : null}
 
-      {/* 3. AWAITING CONFIRMATION (CRITICAL — NEVER SKIP) */}
+      {/* 3. AWAITING CONFIRMATION — like WhatsApp Web, it is confirmed on the phone (HU-93). */}
       {state === 'awaiting_confirmation' ? (
         <div
-          role="dialog"
-          aria-label="Confirmar acceso antes de entrar"
+          role="status"
+          aria-live="polite"
           style={{
             background: 'var(--surface-2)',
             borderRadius: 18,
@@ -217,60 +219,45 @@ export function QrQuickLogin({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>
-              CONFIRMACIÓN ANTES DE ENTRAR
+              CONFIRMA EN TU CELULAR
             </span>
-            <span
-              className="tabular-nums"
-              style={{
-                background: 'var(--surface)',
-                border: '1px solid var(--border)',
-                borderRadius: 10,
-                padding: '4px 10px',
-                fontSize: 14,
-                fontWeight: 600,
-                letterSpacing: '0.06em',
-              }}
-            >
-              {metadata.verificationCode}
-            </span>
+            {manualCode ? (
+              <span
+                className="tabular-nums"
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 10,
+                  padding: '4px 10px',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  letterSpacing: '0.06em',
+                }}
+              >
+                {manualCode}
+              </span>
+            ) : null}
           </div>
 
           <div style={{ display: 'grid', gap: 4 }}>
-            <div style={{ fontWeight: 600, fontSize: 16 }}>
-              ¿Confirmas entrar a {metadata.accountLabel}?
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>
-              {metadata.deviceLabel} · {metadata.approximateTime}
+            <div style={{ fontWeight: 600, fontSize: 16 }}>Tu celular leyó el código</div>
+            <div style={{ fontSize: 13, color: 'var(--ink-muted)', lineHeight: 1.45 }}>
+              Toca <strong style={{ color: 'var(--ink)', fontWeight: 600 }}>Sí, iniciar sesión</strong> en la app.
+              Revisa que allá veas el mismo código.
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={confirmLoading}
-              onClick={onConfirm}
-              style={{ flex: 1, minWidth: 160 }}
-            >
-              {confirmLoading ? 'Confirmando…' : 'Confirmar y entrar'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={confirmLoading}
-              onClick={onCancel}
-              style={{ flex: 1, minWidth: 150 }}
-            >
-              Cancelar / No fui yo
-            </button>
-          </div>
-
-          <p style={{ margin: 0, fontSize: 12, color: 'var(--ink-muted)', lineHeight: 1.45 }}>
-            Solo confirma si acabas de escanear este código desde tu teléfono y ves el mismo número
-            de verificación.
-          </p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onCancel}
+            style={{ justifySelf: 'start' }}
+          >
+            Cancelar
+          </button>
         </div>
       ) : null}
+
 
       {/* 4. CONFIRMED */}
       {state === 'confirmed' ? (

@@ -5,20 +5,38 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { confirmBankCode, requestBankCode, validateBankForm, type FormErrors } from '@/features/bank/service';
+import {
+  confirmBankCode,
+  requestBankCode,
+  validateBankForm,
+  type FormErrors,
+} from '@/features/bank/service';
 import { usePockets } from '@/features/transactions/hooks';
 import { ApiError } from '@/lib/api';
 import { useTheme } from '@/theme';
-import { Button, Card, Chip, ScreenHeader, SegmentedControl, TerracotaBackdrop, Text, TextField } from '@/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  ScreenHeader,
+  SegmentedControl,
+  TerracotaBackdrop,
+  Text,
+  TextField,
+} from '@/ui';
 
 /*
  * Conectar un bolsillo de banco (HU-92, RF-BANK-01..03). Functional screen by L, for D to
  * restyle. Simulated: nothing is read from the bank and Numis never asks for its password.
  */
 
-type Step = { kind: 'form' } | { kind: 'code'; linkId: string; emailHint: string } | { kind: 'done'; label: string };
+type Step =
+  | { kind: 'form' }
+  | { kind: 'code'; linkId: string; emailHint: string }
+  | { kind: 'done'; label: string };
 
-const errorText = (e: unknown) => (e instanceof ApiError ? e.message : 'Algo salió mal. Intenta de nuevo.');
+const errorText = (e: unknown) =>
+  e instanceof ApiError ? e.message : 'Algo salió mal. Intenta de nuevo.';
 
 export default function ConnectBankScreen() {
   const { colors, spacing } = useTheme();
@@ -28,7 +46,9 @@ export default function ConnectBankScreen() {
   const pocket = pockets?.find((p) => p.id === bolsillo);
 
   const [step, setStep] = useState<Step>({ kind: 'form' });
-  const [bank, setBank] = useState<Bank | null>(() => (BANKS as readonly string[]).includes(pocket?.name ?? '') ? (pocket?.name as Bank) : null);
+  const [bank, setBank] = useState<Bank | null>(() =>
+    (BANKS as readonly string[]).includes(pocket?.name ?? '') ? (pocket?.name as Bank) : null,
+  );
   const [accountType, setAccountType] = useState<'savings' | 'checking'>('savings');
   const [accountNumber, setAccountNumber] = useState('');
   const [holder, setHolder] = useState('');
@@ -37,7 +57,8 @@ export default function ConnectBankScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/(app)/ajustes/bolsillos' as never));
+  const close = () =>
+    router.canGoBack() ? router.back() : router.replace('/(app)/ajustes/bolsillos' as never);
 
   const sendCode = async () => {
     const found = validateBankForm({ bank, accountType, accountNumber, holder });
@@ -46,7 +67,13 @@ export default function ConnectBankScreen() {
     setBusy(true);
     setMessage(null);
     try {
-      const started = await requestBankCode({ pocketId: bolsillo, bank, accountType, accountNumber, holder });
+      const started = await requestBankCode({
+        pocketId: bolsillo,
+        bank,
+        accountType,
+        accountNumber,
+        holder,
+      });
       setCode('');
       setStep({ kind: 'code', linkId: started.linkId, emailHint: started.emailHint });
     } catch (e) {
@@ -76,9 +103,13 @@ export default function ConnectBankScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <TerracotaBackdrop />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <ScrollView
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={{
             paddingTop: insets.top + spacing.lg,
             paddingBottom: insets.bottom + spacing.xxl,
@@ -96,7 +127,8 @@ export default function ConnectBankScreen() {
                   <Text variant="label">Numis nunca te pide la clave de tu banco</Text>
                 </View>
                 <Text variant="caption" color="inkMuted">
-                  Conexión simulada: no leemos tus movimientos. Guardamos solo los últimos 4 dígitos de tu cuenta
+                  Conexión simulada: no leemos tus movimientos. Guardamos solo los últimos 4 dígitos
+                  de tu cuenta
                   {pocket ? ` para el bolsillo «${pocket.name}»` : ''}.
                 </Text>
               </Card>
@@ -149,7 +181,12 @@ export default function ConnectBankScreen() {
                   {message}
                 </Text>
               ) : null}
-              <Button label="Enviarme el código" onPress={sendCode} loading={busy} disabled={!bolsillo} />
+              <Button
+                label="Enviarme el código"
+                onPress={sendCode}
+                loading={busy}
+                disabled={!bolsillo}
+              />
               <Button label="Ahora no" variant="ghost" onPress={close} />
             </>
           ) : step.kind === 'code' ? (
@@ -175,9 +212,23 @@ export default function ConnectBankScreen() {
                 error={message ?? undefined}
                 autoFocus
               />
-              <Button label="Confirmar conexión" onPress={() => verify(step.linkId)} loading={busy} disabled={code.length !== 6} />
-              <Button label="Enviar otro código" variant="secondary" onPress={sendCode} disabled={busy} />
-              <Button label="Cambiar los datos" variant="ghost" onPress={() => (setMessage(null), setStep({ kind: 'form' }))} />
+              <Button
+                label="Confirmar conexión"
+                onPress={() => verify(step.linkId)}
+                loading={busy}
+                disabled={code.length !== 6}
+              />
+              <Button
+                label="Enviar otro código"
+                variant="secondary"
+                onPress={sendCode}
+                disabled={busy}
+              />
+              <Button
+                label="Cambiar los datos"
+                variant="ghost"
+                onPress={() => (setMessage(null), setStep({ kind: 'form' }))}
+              />
             </>
           ) : (
             <>
