@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
-import { AppLinkQrCard, QrQuickLogin, type QrAuthState } from '@/components/web/QrQuickLogin';
+import { AppLinkQrCard, QrQuickLogin } from '@/components/web/QrQuickLogin';
+import { useQrLogin } from '@/components/web/useQrLogin';
 import { ScrollReveal } from '@/components/web/ScrollReveal';
 import { Tilt3DCard } from '@/components/web/Tilt3DCard';
 
@@ -39,18 +40,11 @@ export default function HomePage() {
   const router = useRouter();
   const [mode, setMode] = useState<EntryMode>('qr');
 
-  // QR flow state (8 states, mandatory confirmation before entering)
-  const [qrState, setQrState] = useState<QrAuthState>('qr_ready');
-  const [qrSeed, setQrSeed] = useState(1);
-  const [confirmLoading, setConfirmLoading] = useState(false);
+  // Sign in with the phone, like WhatsApp Web (HU-93): the QR and the 6-digit code are the same request.
+  const qr = useQrLogin(mode === 'qr' || mode === 'code', () => router.push('/panel'));
 
   // Download App QR modal (triggered ONLY from "Descargar app" button)
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
-
-  // Pairing code mode
-  const [pairingCode] = useState('482-917');
-  const [codeUsername, setCodeUsername] = useState('');
-  const [codeSent, setCodeSent] = useState(false);
 
   // Standard password login mode
   const [identifier, setIdentifier] = useState('');
@@ -62,18 +56,11 @@ export default function HomePage() {
   const [sampleIdx, setSampleIdx] = useState(0);
   const [privacyBlur, setPrivacyBlur] = useState(false);
 
-  const qrPayload = `numis://qr?c=A74${qrSeed}`;
-  const appDownloadUrl = 'https://numis-drab.vercel.app/app';
+  // The download QR points to /app on this same site, which sends you to the current APK.
+  // The modal only opens after a click, so `window` exists by then.
+  const appDownloadUrl = downloadModalOpen ? `${window.location.origin}/app` : '';
   const activeSample = ROUNDUP_SAMPLES[sampleIdx] ?? ROUNDUP_SAMPLES[0];
   const roundupGain = activeSample.rounded - activeSample.spent;
-
-  const handleConfirmQr = () => {
-    setConfirmLoading(true);
-    setTimeout(() => {
-      setConfirmLoading(false);
-      setQrState('confirmed');
-    }, 500);
-  };
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,31 +245,16 @@ export default function HomePage() {
               }}
             >
               {mode === 'qr' ? (
-                <div style={{ display: 'grid', gap: 10 }}>
-                  <QrQuickLogin
-                    compact
-                    state={qrState}
-                    qrPayload={qrPayload}
-                    confirmLoading={confirmLoading}
-                    onConfirm={handleConfirmQr}
-                    onCancel={() => setQrState('cancelled')}
-                    onRefreshQr={() => {
-                      setQrSeed((s) => s + 1);
-                      setQrState('qr_ready');
-                    }}
-                    onFallbackLogin={() => setMode('password')}
-                  />
-                  {qrState === 'qr_ready' ? (
-                    <button
-                      type="button"
-                      onClick={() => setQrState('awaiting_confirmation')}
-                      className="btn btn-ghost"
-                      style={{ justifySelf: 'center', padding: '4px 8px', fontSize: 12, color: 'var(--primary)' }}
-                    >
-                      Probar confirmación →
-                    </button>
-                  ) : null}
-                </div>
+                <QrQuickLogin
+                  compact
+                  state={qr.state}
+                  qrPayload={qr.payload}
+                  expiresLabel={qr.expiresLabel}
+                  manualCode={qr.code}
+                  onCancel={qr.cancel}
+                  onRefreshQr={qr.refresh}
+                  onFallbackLogin={() => setMode('password')}
+                />
               ) : null}
 
               {mode === 'code' ? (
@@ -290,56 +262,53 @@ export default function HomePage() {
                   <div className="font-display" style={{ fontSize: 18 }}>
                     Vincular con código
                   </div>
-                  {!codeSent ? (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (!codeUsername.trim()) return;
-                        setCodeSent(true);
-                      }}
-                      style={{ display: 'grid', gap: 10 }}
-                    >
-                      <input
-                        className="input"
-                        type="text"
-                        placeholder="Tu @usuario"
-                        value={codeUsername}
-                        onChange={(e) => setCodeUsername(e.target.value)}
-                      />
-                      <button type="submit" className="btn btn-primary">
-                        Generar código
-                      </button>
-                    </form>
-                  ) : (
-                    <div
-                      style={{
-                        background: 'var(--surface-2)',
-                        borderRadius: 14,
-                        padding: 16,
-                        textAlign: 'center',
-                        display: 'grid',
-                        gap: 8,
-                      }}
-                    >
-                      <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-                        Confirma en tu celular (@{codeUsername.replace(/^@/, '')}):
-                      </span>
-                      <div
-                        className="tabular-nums font-display"
-                        style={{ fontSize: 28, letterSpacing: '0.14em', color: 'var(--primary)' }}
-                      >
-                        {pairingCode}
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        style={{ justifySelf: 'center', fontSize: 12 }}
-                        onClick={() => setCodeSent(false)}
-                      >
-                        Cambiar usuario
-                      </button>
-                    </div>
-                  )}
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    style={{
+                      background: 'var(--surface-2)',
+                      borderRadius: 14,
+                      padding: 16,
+                      textAlign: 'center',
+                      display: 'grid',
+                      gap: 8,
+                    }}
+                  >
+                    <span style={{ fontSize: 12, color: 'var(--ink-muted)', lineHeight: 1.45 }}>
+                      {qr.state === 'awaiting_confirmation'
+                        ? 'Tu celular recibió el código. Confirma allá para entrar.'
+                        : qr.state === 'confirmed'
+                          ? 'Acceso confirmado. Entrando…'
+                          : 'En la app: Ajustes › Vincular dispositivo › Escribir el código'}
+                    </span>
+                    {qr.state === 'qr_ready' || qr.state === 'awaiting_confirmation' ? (
+                      <>
+                        <div
+                          className="tabular-nums font-display"
+                          style={{ fontSize: 28, letterSpacing: '0.14em', color: 'var(--primary)' }}
+                        >
+                          {qr.code || '··· ···'}
+                        </div>
+                        <span className="tabular-nums" style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                          {qr.expiresLabel}
+                        </span>
+                      </>
+                    ) : null}
+                    {qr.state === 'expired' || qr.state === 'cancelled' || qr.state === 'error' ? (
+                      <>
+                        <span style={{ fontSize: 13 }}>
+                          {qr.state === 'error'
+                            ? 'No pudimos crear el código. Revisa tu conexión.'
+                            : qr.state === 'cancelled'
+                              ? 'Se canceló el acceso.'
+                              : 'El código venció.'}
+                        </span>
+                        <button type="button" className="btn btn-primary" onClick={qr.refresh}>
+                          Generar otro código
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
 

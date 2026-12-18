@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Trash } from 'phosphor-react-native';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthActions } from '@/features/auth/useAuthActions';
@@ -58,7 +58,11 @@ export default function AccountScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <TerracotaBackdrop />
+      {/* The password and delete fields must stay visible over the keyboard. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
           paddingTop: insets.top + spacing.lg,
           paddingBottom: insets.bottom + spacing.xxl,
@@ -140,6 +144,7 @@ export default function AccountScreen() {
           />
         </Card>
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <ConfirmSheet
         visible={deleteSheetOpen}

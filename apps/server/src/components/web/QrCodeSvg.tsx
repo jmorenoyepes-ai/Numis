@@ -11,16 +11,21 @@ interface VersionSpec {
   version: number;
   size: number;
   dataBytes: number;
+  /** Error-correction codewords per block. */
   ecBytes: number;
+  /** Data is split into this many equal blocks, each with its own error correction. */
+  blocks: number;
   align: readonly number[];
 }
 
-// Version 1..6, Error Correction Level M (1 block for V1..V4, 2 blocks for V5..V6 — we use V1..V4 for clean single-block RS)
+// Versions 1..6, error correction level M (ISO/IEC 18004 table 9). V4 and up use several blocks.
 const VERSIONS: readonly VersionSpec[] = [
-  { version: 1, size: 21, dataBytes: 16, ecBytes: 10, align: [] },
-  { version: 2, size: 25, dataBytes: 28, ecBytes: 16, align: [6, 18] },
-  { version: 3, size: 29, dataBytes: 44, ecBytes: 26, align: [6, 22] },
-  { version: 4, size: 33, dataBytes: 64, ecBytes: 36, align: [6, 26] },
+  { version: 1, size: 21, dataBytes: 16, ecBytes: 10, blocks: 1, align: [] },
+  { version: 2, size: 25, dataBytes: 28, ecBytes: 16, blocks: 1, align: [6, 18] },
+  { version: 3, size: 29, dataBytes: 44, ecBytes: 26, blocks: 1, align: [6, 22] },
+  { version: 4, size: 33, dataBytes: 64, ecBytes: 18, blocks: 2, align: [6, 26] },
+  { version: 5, size: 37, dataBytes: 86, ecBytes: 24, blocks: 2, align: [6, 30] },
+  { version: 6, size: 41, dataBytes: 108, ecBytes: 16, blocks: 4, align: [6, 34] },
 ];
 
 // GF(256) with primitive polynomial 0x11D
@@ -103,11 +108,18 @@ function encodeBytes(text: string): { spec: VersionSpec; codewords: number[] } {
     padIdx++;
   }
 
-  const ec = rsRemainder(data, spec.ecBytes);
-  return { spec, codewords: [...data, ...ec] };
+  // Split into blocks, add error correction to each, then interleave byte by byte.
+  const per = spec.dataBytes / spec.blocks;
+  const dataBlocks = Array.from({ length: spec.blocks }, (_, b) => data.slice(b * per, (b + 1) * per));
+  const ecBlocks = dataBlocks.map((block) => rsRemainder(block, spec.ecBytes));
+  const codewords: number[] = [];
+  for (let i = 0; i < per; i++) for (const block of dataBlocks) codewords.push(block[i]!);
+  for (let i = 0; i < spec.ecBytes; i++) for (const block of ecBlocks) codewords.push(block[i]!);
+  return { spec, codewords };
 }
 
-function buildMatrix(text: string): boolean[][] {
+/** Exported for the decode test (QrCodeSvg.test.ts). */
+export function buildMatrix(text: string): boolean[][] {
   const { spec, codewords } = encodeBytes(text);
   const n = spec.size;
   const modules: (boolean | null)[][] = Array.from({ length: n }, () =>

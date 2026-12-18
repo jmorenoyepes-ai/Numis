@@ -116,6 +116,15 @@ Los reportes se calculan **en el navegador** con `buildReport` de `shared/calc` 
 
 Además, `POST /sync/push` y `POST /web/changes`, **después de responder** (`after()` de Next), envían un correo por cada **ingreso** nuevo y por cada movimiento de un **recurrente** (cobro o pago), si el usuario no apagó "Avisos por correo" (`profiles.prefs.notifications.email`). Cada aviso se registra en `email_events` (`user_id, kind, ref` único): un push repetido nunca manda el mismo correo dos veces. Movimientos de hace más de 2 días no se avisan. Un fallo del correo nunca rompe la sincronización.
 
+### Fase 10: entrar a la web con el QR del celular (HU-93)
+| Método y ruta | Qué hace |
+|---|---|
+| `POST /web/qr` | Solo desde la misma web (Origin). Crea un QR → `201 { linkId, token, code, expiresAt }` y guarda en la cookie `httpOnly` `numis_qr_<linkId>` (ruta `/api/v1/web/qr`, 5 min) el secreto del navegador. El QR lleva `numis://vincular?t=<token>`. Máx. 20 por IP cada 10 min. |
+| `GET /web/qr/:id` | La web pregunta cada 2 s. Sin la cookie de ese QR → `404`. → `{ status: "pending"\|"scanned"\|"approved"\|"rejected"\|"expired" }`. Con `approved` la respuesta trae las cookies de sesión (una sola vez; luego `expired`). |
+| `POST /qr-links/claim` | Celular con sesión. `{ token }` o `{ code }` → ata el QR a esa cuenta → `{ linkId, code, browser, expiresAt }`. Ya usado o de otra cuenta → `404`; vencido → `410 CODE_EXPIRED`. Máx. 10 por usuario cada 10 min. |
+| `POST /qr-links/decide` | `{ linkId, approve }` → `{ status: "approved"\|"rejected" }`. La sesión de la web se crea con un enlace mágico de Supabase hecho y canjeado en el servidor (no se envía correo). |
+| `GET /app` | Redirige a `APP_DOWNLOAD_URL` (https) o a `/descargar`. |
+
 
 ## Límites
 - `signup`, `login`, `recover`: además de los límites de Supabase, máx. 10 intentos por IP cada 10 min (en memoria o con Upstash gratis).

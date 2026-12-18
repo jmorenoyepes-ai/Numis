@@ -150,6 +150,7 @@ No se sincronizan ni las lee el celular: RLS activo **sin políticas** y sin per
 |---|---|
 | `email_events` | `(user_id, kind, ref)` único: un aviso por correo se registra antes de enviarse, así nunca se repite (HU-91). `kind`: `income`, `recurring_income`, `recurring_expense`, `recurring_due`; `ref`: id del movimiento o `regla:fecha`. |
 | `bank_link_codes` | Códigos de la conexión simulada (HU-92): `bank_name`, `account_mask`, `code_hash` (HMAC-SHA256, nunca el código), `attempts` (máx. 5), `expires_at` (10 min), `verified_at`. |
+| `qr_links` | Entrar a la web con el QR (HU-93): `token_hash` y `browser_hash` (SHA-256, nunca el token del QR ni el secreto del navegador), `code` (6 dígitos), `browser_label`, `status` (`pending` → `scanned` → `approved`/`rejected` → `used`), `user_id` (se llena al escanear), `expires_at` (3 min). Solo la API la toca. |
 
 ## Seguridad en Postgres (RLS)
 En **todas** las tablas:

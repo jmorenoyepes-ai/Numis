@@ -7,6 +7,7 @@ import {
   DownloadSimple,
   LockKey,
   PiggyBank,
+  QrCode,
   Repeat,
   ShieldCheck,
   SignOut,
@@ -93,6 +94,13 @@ export default function SettingsIndexScreen() {
             subtitle="Respuestas sobre tu plata, sin internet"
             showChevron
             onPress={() => router.push('/(app)/asistente' as never)}
+          />
+          <ListRow
+            left={<QrCode size={22} weight="duotone" color={colors.primary} />}
+            title="Vincular dispositivo"
+            subtitle="Abre tu sesión en la web con un QR"
+            showChevron
+            onPress={() => router.push('/(app)/ajustes/vincular' as never)}
           />
         </Card>
 

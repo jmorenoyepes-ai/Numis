@@ -92,3 +92,25 @@ export function jsonWithCookies(
   for (const c of setCookies) headers.append('set-cookie', c);
   return Response.json(body, { ...init, headers });
 }
+
+/**
+ * Secret of the browser that asked for a sign-in QR (HU-93), one cookie per QR so two tabs
+ * (or a double request) never overwrite each other. Only sent to the QR endpoints.
+ */
+export const qrCookieName = (linkId: string) => `numis_qr_${linkId.replace(/[^0-9a-f-]/gi, '')}`;
+
+export function qrCookie(
+  request: Request,
+  linkId: string,
+  secret: string,
+  maxAge = 5 * 60,
+): string {
+  return [
+    `${qrCookieName(linkId)}=${encodeURIComponent(secret)}`,
+    'Path=/api/v1/web/qr',
+    'HttpOnly',
+    'SameSite=Strict',
+    `Max-Age=${maxAge}`,
+    ...(isSecure(request) ? ['Secure'] : []),
+  ].join('; ');
+}
