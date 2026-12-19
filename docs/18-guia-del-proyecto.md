@@ -321,9 +321,8 @@ pnpm --filter @numis/mobile start:dev-client   # Metro para la APK de desarrollo
 
 ## 11. Qué falta
 
-- **(D)** Pantallas de gestión en la web (HU-72) y pulir el diseño de la pantalla de voz.
-- **(D)** Pulir el diseño de las pantallas nuevas: Pregúntale a Numis y Conectar tu banco.
-- **(D)** Pulir el diseño de Vincular dispositivo (celular) y del QR de la web.
+- ~~**(D)** Pantallas de gestión en la web (HU-72), Pregúntale a Numis, Conectar tu banco, Vincular dispositivo y QR de la web~~: hechas (#54, #57 y pulido web de diciembre).
+- **(D)** Probar en el iPhone (Expo Go) las pantallas pulidas en #57 y los íconos nuevos de categorías.
 - **(L, antes de usar la cámara en Android)** Compilar una APK de desarrollo nueva: la actual no trae `expo-camera` (mientras tanto sirve la cámara del celular o el código).
 - **(L, al tener la APK final)** Poner `APP_DOWNLOAD_URL` en Vercel para que el QR "Descargar app" lleve a ella.
 - **Al final:** APK normal, versión final de esta guía y lanzamiento con la base **limpia**: `numis-prod` vacío con todas las migraciones (sin datos de prueba de `numis-dev`), y Vercel y la APK apuntando a prod.

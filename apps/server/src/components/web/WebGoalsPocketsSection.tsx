@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  formatCOP,
-  goalStatus,
-  type Goal,
-  type Pocket,
-} from '@numis/shared';
+import { formatCOP, goalStatus, type Goal, type Pocket } from '@numis/shared';
 import React, { useState } from 'react';
 
 import type { NumisData } from './useNumisData';
@@ -145,7 +140,15 @@ export function WebGoalsPocketsSection({
     <div style={{ display: 'grid', gap: 18 }}>
       {/* Metas */}
       <div className="card anim-fade-up" style={{ display: 'grid', gap: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
           <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
             Metas de ahorro
           </h2>
@@ -176,73 +179,81 @@ export function WebGoalsPocketsSection({
               gap: 10,
             }}
           >
-          <div style={{ fontWeight: 700, fontSize: 14 }}>
-            {editingGoalId ? 'Editar meta' : 'Nueva meta'}
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-              gap: 10,
-            }}
-          >
-            <input
-              className="input"
-              placeholder="Nombre (ej. Viaje)"
-              value={goalName}
-              onChange={(e) => setGoalName(e.target.value)}
-            />
-            <input
-              className="input"
-              placeholder="Meta en pesos (ej. 1200000)"
-              value={goalTarget}
-              onChange={(e) => setGoalTarget(e.target.value)}
-            />
-            <input
-              className="input"
-              type="date"
-              aria-label="Fecha límite"
-              value={goalDeadline}
-              onChange={(e) => setGoalDeadline(e.target.value)}
-            />
-            <input
-              className="input"
-              placeholder="Para qué es (opcional)"
-              value={goalPurpose}
-              onChange={(e) => setGoalPurpose(e.target.value)}
-            />
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Color:</span>
-              {COLOR_SWATCHES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setGoalColor(c)}
-                  aria-label={`Color ${c}`}
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 11,
-                    background: c,
-                    border: goalColor === c ? '2px solid var(--ink)' : '2px solid transparent',
-                    cursor: 'pointer',
-                  }}
-                />
-              ))}
+            <div style={{ fontWeight: 600, fontSize: 14 }}>
+              {editingGoalId ? 'Editar meta' : 'Nueva meta'}
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {editingGoalId ? (
-                <button type="button" onClick={resetGoalForm} className="btn btn-secondary">
-                  Cancelar
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                gap: 10,
+              }}
+            >
+              <input
+                className="input"
+                placeholder="Nombre (ej. Viaje)"
+                value={goalName}
+                onChange={(e) => setGoalName(e.target.value)}
+              />
+              <input
+                className="input"
+                placeholder="Meta en pesos (ej. 1200000)"
+                value={goalTarget}
+                onChange={(e) => setGoalTarget(e.target.value)}
+              />
+              <input
+                className="input"
+                type="date"
+                aria-label="Fecha límite"
+                value={goalDeadline}
+                onChange={(e) => setGoalDeadline(e.target.value)}
+              />
+              <input
+                className="input"
+                placeholder="Para qué es (opcional)"
+                value={goalPurpose}
+                onChange={(e) => setGoalPurpose(e.target.value)}
+              />
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Color:</span>
+                {COLOR_SWATCHES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setGoalColor(c)}
+                    aria-label={`Color ${c}`}
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      background: c,
+                      border: goalColor === c ? '2px solid var(--ink)' : '2px solid transparent',
+                      cursor: 'pointer',
+                    }}
+                  />
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {editingGoalId ? (
+                  <button type="button" onClick={resetGoalForm} className="btn btn-secondary">
+                    Cancelar
+                  </button>
+                ) : null}
+                <button type="submit" className="btn btn-primary">
+                  {editingGoalId ? 'Guardar cambios' : 'Crear meta'}
                 </button>
-              ) : null}
-              <button type="submit" className="btn btn-primary">
-                {editingGoalId ? 'Guardar cambios' : 'Crear meta'}
-              </button>
+              </div>
             </div>
-          </div>
           </form>
         ) : null}
 
@@ -283,7 +294,7 @@ export function WebGoalsPocketsSection({
                   }}
                 >
                   <div>
-                    <span style={{ fontWeight: 700 }}>{goal.name}</span>
+                    <span style={{ fontWeight: 600 }}>{goal.name}</span>
                     {goal.purpose ? (
                       <span style={{ fontSize: 12, color: 'var(--ink-muted)', marginLeft: 8 }}>
                         · {goal.purpose}
@@ -422,7 +433,11 @@ export function WebGoalsPocketsSection({
                         </option>
                       ))}
                     </select>
-                    <button type="submit" className="btn btn-primary" style={{ padding: '8px 14px' }}>
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      style={{ padding: '8px 14px' }}
+                    >
                       {moveKind === 'goal_deposit' ? 'Confirmar aporte' : 'Confirmar retiro'}
                     </button>
                   </form>
@@ -435,7 +450,15 @@ export function WebGoalsPocketsSection({
 
       {/* Bolsillos */}
       <div className="card anim-fade-up" style={{ display: 'grid', gap: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
           <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
             Bolsillos
           </h2>
@@ -466,79 +489,87 @@ export function WebGoalsPocketsSection({
               gap: 10,
             }}
           >
-          <div style={{ fontWeight: 700, fontSize: 14 }}>
-            {editingPocketId ? 'Editar bolsillo' : 'Nuevo bolsillo'}
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-              gap: 10,
-            }}
-          >
-            <input
-              className="input"
-              placeholder="Nombre (ej. Nequi)"
-              value={pocketName}
-              onChange={(e) => setPocketName(e.target.value)}
-            />
-            <select
-              className="input"
-              value={pocketKind}
-              onChange={(e) => setPocketKind(e.target.value as Pocket['kind'])}
+            <div style={{ fontWeight: 600, fontSize: 14 }}>
+              {editingPocketId ? 'Editar bolsillo' : 'Nuevo bolsillo'}
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                gap: 10,
+              }}
             >
-              {POCKET_KINDS.map((k) => (
-                <option key={k.value} value={k.value}>
-                  {k.label}
-                </option>
-              ))}
-            </select>
-            <input
-              className="input"
-              placeholder="Saldo inicial (ej. 50000)"
-              value={pocketInitial}
-              onChange={(e) => setPocketInitial(e.target.value)}
-            />
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
               <input
-                type="checkbox"
-                checked={pocketIncludeTotal}
-                onChange={(e) => setPocketIncludeTotal(e.target.checked)}
+                className="input"
+                placeholder="Nombre (ej. Nequi)"
+                value={pocketName}
+                onChange={(e) => setPocketName(e.target.value)}
               />
-              Sumar al saldo total
-            </label>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Color:</span>
-              {COLOR_SWATCHES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setPocketColor(c)}
-                  aria-label={`Color bolsillo ${c}`}
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 11,
-                    background: c,
-                    border: pocketColor === c ? '2px solid var(--ink)' : '2px solid transparent',
-                    cursor: 'pointer',
-                  }}
+              <select
+                className="input"
+                value={pocketKind}
+                onChange={(e) => setPocketKind(e.target.value as Pocket['kind'])}
+              >
+                {POCKET_KINDS.map((k) => (
+                  <option key={k.value} value={k.value}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="input"
+                placeholder="Saldo inicial (ej. 50000)"
+                value={pocketInitial}
+                onChange={(e) => setPocketInitial(e.target.value)}
+              />
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={pocketIncludeTotal}
+                  onChange={(e) => setPocketIncludeTotal(e.target.checked)}
                 />
-              ))}
+                Sumar al saldo total
+              </label>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {editingPocketId ? (
-                <button type="button" onClick={resetPocketForm} className="btn btn-secondary">
-                  Cancelar
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Color:</span>
+                {COLOR_SWATCHES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setPocketColor(c)}
+                    aria-label={`Color bolsillo ${c}`}
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      background: c,
+                      border: pocketColor === c ? '2px solid var(--ink)' : '2px solid transparent',
+                      cursor: 'pointer',
+                    }}
+                  />
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {editingPocketId ? (
+                  <button type="button" onClick={resetPocketForm} className="btn btn-secondary">
+                    Cancelar
+                  </button>
+                ) : null}
+                <button type="submit" className="btn btn-primary">
+                  {editingPocketId ? 'Guardar cambios' : 'Crear bolsillo'}
                 </button>
-              ) : null}
-              <button type="submit" className="btn btn-primary">
-                {editingPocketId ? 'Guardar cambios' : 'Crear bolsillo'}
-              </button>
+              </div>
             </div>
-          </div>
           </form>
         ) : null}
 
@@ -558,12 +589,27 @@ export function WebGoalsPocketsSection({
                   gap: 8,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 6,
+                    flexWrap: 'wrap',
+                  }}
+                >
                   <span style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 600 }}>
                     {kindLabel}
                   </span>
                   {p.bank_name && p.account_mask ? (
-                    <span className="pill" style={{ background: 'var(--income-soft)', color: 'var(--income)', fontSize: 11 }}>
+                    <span
+                      className="pill"
+                      style={{
+                        background: 'var(--income-soft)',
+                        color: 'var(--income)',
+                        fontSize: 11,
+                      }}
+                    >
                       {p.bank_name} •••• {p.account_mask}
                     </span>
                   ) : p.archived_at ? (
@@ -582,7 +628,7 @@ export function WebGoalsPocketsSection({
                     color: 'inherit',
                   }}
                 >
-                  <div style={{ fontWeight: 700, fontSize: 16 }}>{p.name}</div>
+                  <div style={{ fontWeight: 600, fontSize: 16 }}>{p.name}</div>
                   <div className="font-display tabular-nums" style={{ fontSize: 22, marginTop: 4 }}>
                     {mask(formatCOP(bal))}
                   </div>
