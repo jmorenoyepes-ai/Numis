@@ -3,7 +3,7 @@
 import { formatCOP } from '@numis/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { NumisLogoMark, ThemeToggle } from '@/components/web/NumisBrand';
 import { AppLinkQrCard, QrQuickLogin } from '@/components/web/QrQuickLogin';
@@ -13,14 +13,43 @@ import { Tilt3DCard } from '@/components/web/Tilt3DCard';
 
 type EntryMode = 'qr' | 'code' | 'password';
 
-const WEEK_BARS = [
-  { day: 'L', inc: 22, exp: 48 },
-  { day: 'M', inc: 0, exp: 64 },
-  { day: 'M', inc: 88, exp: 36 },
-  { day: 'J', inc: 16, exp: 52 },
-  { day: 'V', inc: 38, exp: 76 },
-  { day: 'S', inc: 24, exp: 44 },
-  { day: 'D', inc: 10, exp: 28 },
+const WEEK_SNAPSHOTS = [
+  {
+    label: 'Esta semana',
+    bars: [
+      { day: 'L', inc: 22, exp: 48 },
+      { day: 'M', inc: 0, exp: 64 },
+      { day: 'M', inc: 88, exp: 36 },
+      { day: 'J', inc: 16, exp: 52 },
+      { day: 'V', inc: 38, exp: 76 },
+      { day: 'S', inc: 24, exp: 44 },
+      { day: 'D', inc: 10, exp: 28 },
+    ],
+  },
+  {
+    label: 'Semana pasada',
+    bars: [
+      { day: 'L', inc: 42, exp: 30 },
+      { day: 'M', inc: 15, exp: 52 },
+      { day: 'M', inc: 60, exp: 44 },
+      { day: 'J', inc: 0, exp: 68 },
+      { day: 'V', inc: 74, exp: 58 },
+      { day: 'S', inc: 18, exp: 82 },
+      { day: 'D', inc: 32, exp: 22 },
+    ],
+  },
+  {
+    label: 'Inicio de mes',
+    bars: [
+      { day: 'L', inc: 92, exp: 35 },
+      { day: 'M', inc: 12, exp: 40 },
+      { day: 'M', inc: 28, exp: 62 },
+      { day: 'J', inc: 45, exp: 38 },
+      { day: 'V', inc: 20, exp: 54 },
+      { day: 'S', inc: 65, exp: 48 },
+      { day: 'D', inc: 14, exp: 30 },
+    ],
+  },
 ];
 
 const ROUNDUP_SAMPLES = [
@@ -29,11 +58,34 @@ const ROUNDUP_SAMPLES = [
   { label: 'Mercado', spent: 43_700, rounded: 45_000 },
 ];
 
-const DONUT_SLICES = [
-  { label: 'Comida', pct: 38, color: 'var(--primary)' },
-  { label: 'Transporte', pct: 24, color: 'var(--income)' },
-  { label: 'Hogar', pct: 22, color: 'var(--warning)' },
-  { label: 'Otros', pct: 16, color: 'var(--ink-muted)' },
+const DONUT_SNAPSHOTS = [
+  {
+    label: 'Este mes',
+    slices: [
+      { label: 'Comida', pct: 38, color: 'var(--primary)' },
+      { label: 'Transporte', pct: 24, color: 'var(--income)' },
+      { label: 'Hogar', pct: 22, color: 'var(--warning)' },
+      { label: 'Otros', pct: 16, color: 'var(--ink-muted)' },
+    ],
+  },
+  {
+    label: 'Mes pasado',
+    slices: [
+      { label: 'Comida', pct: 31, color: 'var(--primary)' },
+      { label: 'Transporte', pct: 19, color: 'var(--income)' },
+      { label: 'Hogar', pct: 34, color: 'var(--warning)' },
+      { label: 'Otros', pct: 16, color: 'var(--ink-muted)' },
+    ],
+  },
+  {
+    label: 'Promedio',
+    slices: [
+      { label: 'Comida', pct: 44, color: 'var(--primary)' },
+      { label: 'Transporte', pct: 28, color: 'var(--income)' },
+      { label: 'Hogar', pct: 18, color: 'var(--warning)' },
+      { label: 'Otros', pct: 10, color: 'var(--ink-muted)' },
+    ],
+  },
 ];
 
 export default function HomePage() {
@@ -55,6 +107,29 @@ export default function HomePage() {
   // Interactive side-card showcases
   const [sampleIdx, setSampleIdx] = useState(0);
   const [privacyBlur, setPrivacyBlur] = useState(false);
+  const [chartTick, setChartTick] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setChartTick((t) => t + 1);
+    }, 3500);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const weekSnapshot = WEEK_SNAPSHOTS[chartTick % WEEK_SNAPSHOTS.length] ?? WEEK_SNAPSHOTS[0];
+  const donutSnapshot = DONUT_SNAPSHOTS[chartTick % DONUT_SNAPSHOTS.length] ?? DONUT_SNAPSHOTS[0];
+  const donutArcs = donutSnapshot.slices.reduce<{
+    items: Array<{ label: string; pct: number; color: string; offset: number }>;
+    acc: number;
+  }>(
+    (state, slice) => {
+      const offset = 25 - state.acc;
+      state.items.push({ ...slice, offset });
+      state.acc += slice.pct;
+      return state;
+    },
+    { items: [], acc: 0 }
+  ).items;
 
   // The download QR points to /app on this same site, which sends you to the current APK.
   // The modal only opens after a click, so `window` exists by then.
@@ -133,7 +208,7 @@ export default function HomePage() {
                   <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>
                     GRÁFICA SEMANAL
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>Ingresos vs gastos</span>
+                  <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{weekSnapshot.label}</span>
                 </div>
                 <div
                   style={{
@@ -147,7 +222,7 @@ export default function HomePage() {
                     borderRadius: 14,
                   }}
                 >
-                  {WEEK_BARS.map((b, idx) => (
+                  {weekSnapshot.bars.map((b, idx) => (
                     <div
                       key={`${b.day}-${idx}`}
                       style={{
@@ -161,18 +236,18 @@ export default function HomePage() {
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: '100%' }}>
-                        {b.inc > 0 ? (
-                          <div
-                            className="anim-bar"
-                            style={{
-                              ['--delay' as string]: `${220 + idx * 60}ms`,
-                              width: 7,
-                              height: `${b.inc}%`,
-                              borderRadius: 4,
-                              background: 'var(--income)',
-                            }}
-                          />
-                        ) : null}
+                        <div
+                          className="anim-bar"
+                          style={{
+                            ['--delay' as string]: `${220 + idx * 60}ms`,
+                            width: 7,
+                            height: `${b.inc}%`,
+                            opacity: b.inc > 0 ? 1 : 0,
+                            borderRadius: 4,
+                            background: 'var(--income)',
+                            transition: 'height 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease',
+                          }}
+                        />
                         <div
                           className="anim-bar"
                           style={{
@@ -181,6 +256,7 @@ export default function HomePage() {
                             height: `${b.exp}%`,
                             borderRadius: 4,
                             background: 'var(--primary)',
+                            transition: 'height 500ms cubic-bezier(0.22, 1, 0.36, 1)',
                           }}
                         />
                       </div>
@@ -399,47 +475,36 @@ export default function HomePage() {
           <div className="triptych-side intro-stagger" style={{ ['--delay' as string]: '460ms' }}>
             <Tilt3DCard style={{ padding: 20, boxShadow: 'var(--shadow-card)' }}>
               <div style={{ display: 'grid', gap: 12 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}>
-                  POR CATEGORÍA
-                </span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}>
+                    POR CATEGORÍA
+                  </span>
+                  <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{donutSnapshot.label}</span>
+                </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                   {/* Clean SVG Donut Ring */}
                   <svg width="78" height="78" viewBox="0 0 42 42" aria-label="Gráfica por categoría">
                     <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="var(--surface-2)" strokeWidth="5.5" />
-                    <circle
-                      cx="21"
-                      cy="21"
-                      r="15.9"
-                      fill="transparent"
-                      stroke="var(--primary)"
-                      strokeWidth="5.5"
-                      strokeDasharray="38 62"
-                      strokeDashoffset="25"
-                    />
-                    <circle
-                      cx="21"
-                      cy="21"
-                      r="15.9"
-                      fill="transparent"
-                      stroke="var(--income)"
-                      strokeWidth="5.5"
-                      strokeDasharray="24 76"
-                      strokeDashoffset="-13"
-                    />
-                    <circle
-                      cx="21"
-                      cy="21"
-                      r="15.9"
-                      fill="transparent"
-                      stroke="var(--warning)"
-                      strokeWidth="5.5"
-                      strokeDasharray="22 78"
-                      strokeDashoffset="-37"
-                    />
+                    {donutArcs.map((arc) => (
+                      <circle
+                        key={arc.label}
+                        cx="21"
+                        cy="21"
+                        r="15.9"
+                        fill="transparent"
+                        stroke={arc.color}
+                        strokeWidth="5.5"
+                        strokeDasharray={`${arc.pct} ${100 - arc.pct}`}
+                        strokeDashoffset={arc.offset}
+                        style={{
+                          transition: 'stroke-dasharray 550ms cubic-bezier(0.22, 1, 0.36, 1), stroke-dashoffset 550ms cubic-bezier(0.22, 1, 0.36, 1)',
+                        }}
+                      />
+                    ))}
                   </svg>
 
                   <div style={{ display: 'grid', gap: 5, flex: 1, fontSize: 12 }}>
-                    {DONUT_SLICES.map((s) => (
+                    {donutSnapshot.slices.map((s) => (
                       <div key={s.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink-muted)' }}>
                           <span style={{ width: 8, height: 8, borderRadius: 4, background: s.color }} />
@@ -493,6 +558,70 @@ export default function HomePage() {
             </Tilt3DCard>
           </div>
         </section>
+
+        {/* Scroll Reveal Band 2: Bolsillos y Presupuestos */}
+        <ScrollReveal>
+          <section style={{ display: 'grid', gap: 20 }}>
+            <div className="hero-grid" style={{ alignItems: 'center' }}>
+              <Tilt3DCard style={{ padding: 22, boxShadow: 'var(--shadow-hero)' }}>
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>
+                      BOLSILLOS Y PRESUPUESTOS
+                    </span>
+                    <span className="pill" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                      Sin regaños
+                    </span>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                    {['Efectivo', 'Banco', 'Billetera'].map((name) => (
+                      <div
+                        key={name}
+                        style={{
+                          background: 'var(--surface-2)',
+                          borderRadius: 12,
+                          padding: '10px 8px',
+                          textAlign: 'center',
+                          fontSize: 12,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {name}
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ background: 'var(--surface-2)', borderRadius: 14, padding: 14, display: 'grid', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                      <span style={{ fontWeight: 500 }}>Comida este mes</span>
+                      <span className="tabular-nums" style={{ color: 'var(--warning)', fontWeight: 600 }}>
+                        80 %
+                      </span>
+                    </div>
+                    <div style={{ height: 8, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
+                      <div style={{ width: '80%', height: '100%', borderRadius: 999, background: 'var(--warning)' }} />
+                    </div>
+                    <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                      &ldquo;Pilas: ya vas en el 80 % de lo de Comida este mes&rdquo;
+                    </span>
+                  </div>
+                </div>
+              </Tilt3DCard>
+
+              <div style={{ display: 'grid', gap: 12 }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)', letterSpacing: '0.05em' }}>
+                  ORDEN SIN ESTRÉS
+                </span>
+                <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)' }}>
+                  Tus bolsillos claros y avisos a tiempo
+                </h2>
+                <p style={{ margin: 0, fontSize: 15, color: 'var(--ink-muted)', lineHeight: 1.6 }}>
+                  Separa efectivo, cuenta bancaria o billetera digital, define topes suaves por
+                  categoría y recibe avisos amables antes de pasarte.
+                </p>
+              </div>
+            </div>
+          </section>
+        </ScrollReveal>
 
         {/* Scroll Reveal Band: Privacy & Mobile Controls */}
         <ScrollReveal>

@@ -15,7 +15,7 @@ export default function WebPrivacyPage() {
         <header className="nav-sticky anim-fade-up">
           <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <NumisLogoMark size={36} />
-            <span style={{ fontWeight: 700, fontSize: 16 }}>Numis</span>
+            <span className="font-display" style={{ fontSize: 18 }}>Numis</span>
           </Link>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <ThemeToggle />
@@ -44,7 +44,7 @@ export default function WebPrivacyPage() {
 
         {PRIVACY_POLICY_SECTIONS.map((section) => (
           <section key={section.title} className="card" style={{ padding: 24, display: 'grid', gap: 10 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--primary)' }}>
+            <h2 className="font-display" style={{ fontSize: 18, color: 'var(--primary)' }}>
               {section.title}
             </h2>
             {section.paragraphs.map((paragraph, idx) => (

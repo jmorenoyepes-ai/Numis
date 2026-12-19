@@ -1,8 +1,8 @@
 import { formatQrCode, type QrLinkClaimResponse } from '@numis/shared';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Desktop, ShieldCheck, XCircle } from 'phosphor-react-native';
+import { Desktop, QrCode, ShieldCheck, XCircle } from 'phosphor-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -110,12 +110,59 @@ export default function LinkDeviceScreen() {
         >
           <ScreenHeader title="Vincular dispositivo" onBack={close} />
 
+          {/* Step progress indicator */}
+          <View style={[styles.stepRow, { gap: spacing.xs }]}>
+            {(['Escanear', 'Confirmar', 'Listo'] as const).map((label, idx) => {
+              const currentIdx = step.kind === 'scan' ? 0 : step.kind === 'confirm' ? 1 : 2;
+              const active = idx <= currentIdx;
+              return (
+                <View key={label} style={{ flex: 1, gap: 4 }}>
+                  <View
+                    style={{
+                      height: 4,
+                      borderRadius: 999,
+                      backgroundColor: active ? colors.primary : colors.border,
+                    }}
+                  />
+                  <Text
+                    variant="caption"
+                    color={idx === currentIdx ? 'primary' : 'inkMuted'}
+                    style={{ fontSize: 11 }}
+                  >
+                    {idx + 1}. {label}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
           {step.kind === 'scan' ? (
             <>
-              <Text variant="body" color="inkMuted">
-                En el computador abre la web de Numis y elige «Entrar con QR». Luego escanea el
-                código desde aquí.
-              </Text>
+              <Card
+                style={{
+                  gap: spacing.xs,
+                  backgroundColor: colors.surface2,
+                  borderColor: colors.border,
+                }}
+              >
+                <View style={[styles.row, { gap: spacing.sm }]}>
+                  <View
+                    style={[
+                      styles.iconBadge,
+                      { backgroundColor: colors.surface, borderColor: colors.border },
+                    ]}
+                  >
+                    <QrCode size={18} weight="duotone" color={colors.primary} />
+                  </View>
+                  <Text variant="label" style={{ flex: 1 }}>
+                    Abre la web de Numis en tu computador
+                  </Text>
+                </View>
+                <Text variant="caption" color="inkMuted">
+                  Escanea el código QR de la pantalla o escribe los 6 dígitos para confirmar tu
+                  entrada antes de abrir sesión.
+                </Text>
+              </Card>
 
               {Scanner ? (
                 <Scanner onScan={(text) => void claim(text)} paused={busy} />
@@ -147,17 +194,35 @@ export default function LinkDeviceScreen() {
             </>
           ) : step.kind === 'confirm' ? (
             <>
-              <Card style={{ gap: spacing.md, alignItems: 'center' }}>
-                <Desktop size={40} weight="duotone" color={colors.primary} />
+              <Card style={{ gap: spacing.md, alignItems: 'center', paddingVertical: spacing.lg }}>
+                <View
+                  style={[
+                    styles.heroBadge,
+                    { backgroundColor: colors.surface2, borderColor: colors.border },
+                  ]}
+                >
+                  <Desktop size={30} weight="duotone" color={colors.primary} />
+                </View>
                 <Text variant="heading" style={{ textAlign: 'center' }}>
                   ¿Iniciar sesión en {step.claim.browser}?
                 </Text>
                 <Text variant="body" color="inkMuted" style={{ textAlign: 'center' }}>
                   Revisa que la web muestre este mismo código:
                 </Text>
-                <Text variant="title" tabularNums style={{ letterSpacing: 4 }}>
-                  {formatQrCode(step.claim.code)}
-                </Text>
+                <View
+                  style={{
+                    paddingHorizontal: spacing.lg,
+                    paddingVertical: spacing.sm,
+                    borderRadius: 12,
+                    backgroundColor: colors.surface2,
+                    borderWidth: StyleSheet.hairlineWidth,
+                    borderColor: colors.border,
+                  }}
+                >
+                  <Text variant="title" tabularNums style={{ letterSpacing: 4 }}>
+                    {formatQrCode(step.claim.code)}
+                  </Text>
+                </View>
                 <Text variant="caption" color="inkMuted" style={{ textAlign: 'center' }}>
                   Quien use ese navegador verá tus movimientos, metas y bolsillos. Si no fuiste tú,
                   toca «No fui yo».
@@ -182,12 +247,19 @@ export default function LinkDeviceScreen() {
             </>
           ) : (
             <>
-              <Card style={{ gap: spacing.sm, alignItems: 'center' }}>
-                {step.approved ? (
-                  <ShieldCheck size={40} weight="duotone" color={colors.income} />
-                ) : (
-                  <XCircle size={40} weight="duotone" color={colors.inkMuted} />
-                )}
+              <Card style={{ gap: spacing.sm, alignItems: 'center', paddingVertical: spacing.lg }}>
+                <View
+                  style={[
+                    styles.heroBadge,
+                    { backgroundColor: colors.surface2, borderColor: colors.border },
+                  ]}
+                >
+                  {step.approved ? (
+                    <ShieldCheck size={32} weight="duotone" color={colors.income} />
+                  ) : (
+                    <XCircle size={32} weight="duotone" color={colors.inkMuted} />
+                  )}
+                </View>
                 <Text variant="heading" style={{ textAlign: 'center' }}>
                   {step.approved
                     ? '¡Listo! Ya puedes seguir en el computador'
@@ -207,3 +279,24 @@ export default function LinkDeviceScreen() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  stepRow: { flexDirection: 'row', alignItems: 'center' },
+  iconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBadge: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

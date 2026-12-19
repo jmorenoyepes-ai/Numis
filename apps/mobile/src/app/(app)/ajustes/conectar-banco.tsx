@@ -1,6 +1,6 @@
 import { BANKS, type Bank } from '@numis/shared';
 import { router, useLocalSearchParams } from 'expo-router';
-import { EnvelopeSimple, LockKey, ShieldCheck } from 'phosphor-react-native';
+import { Bank as BankIcon, EnvelopeSimple, LockKey, ShieldCheck } from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -119,17 +119,58 @@ export default function ConnectBankScreen() {
         >
           <ScreenHeader title="Conectar tu banco" onBack={close} />
 
+          {/* Step progress indicator */}
+          <View style={[styles.stepRow, { gap: spacing.xs }]}>
+            {(['Datos', 'Verificación', 'Listo'] as const).map((label, idx) => {
+              const currentIdx = step.kind === 'form' ? 0 : step.kind === 'code' ? 1 : 2;
+              const active = idx <= currentIdx;
+              return (
+                <View key={label} style={{ flex: 1, gap: 4 }}>
+                  <View
+                    style={{
+                      height: 4,
+                      borderRadius: 999,
+                      backgroundColor: active ? colors.primary : colors.border,
+                    }}
+                  />
+                  <Text
+                    variant="caption"
+                    color={idx === currentIdx ? 'primary' : 'inkMuted'}
+                    style={{ fontSize: 11 }}
+                  >
+                    {idx + 1}. {label}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
           {step.kind === 'form' ? (
             <>
-              <Card style={{ gap: spacing.sm }}>
+              <Card
+                style={{
+                  gap: spacing.xs,
+                  backgroundColor: colors.surface2,
+                  borderColor: colors.border,
+                }}
+              >
                 <View style={[styles.row, { gap: spacing.sm }]}>
-                  <LockKey size={20} weight="duotone" color={colors.primary} />
-                  <Text variant="label">Numis nunca te pide la clave de tu banco</Text>
+                  <View
+                    style={[
+                      styles.iconBadge,
+                      { backgroundColor: colors.surface, borderColor: colors.border },
+                    ]}
+                  >
+                    <LockKey size={18} weight="duotone" color={colors.primary} />
+                  </View>
+                  <Text variant="label" style={{ flex: 1 }}>
+                    Numis nunca te pide la clave de tu banco
+                  </Text>
                 </View>
                 <Text variant="caption" color="inkMuted">
-                  Conexión simulada: no leemos tus movimientos. Guardamos solo los últimos 4 dígitos
-                  de tu cuenta
-                  {pocket ? ` para el bolsillo «${pocket.name}»` : ''}.
+                  No leemos tus movimientos bancarios. Guardamos solo los últimos 4 dígitos de tu
+                  cuenta
+                  {pocket ? ` para identificar el bolsillo «${pocket.name}»` : ''}.
                 </Text>
               </Card>
 
@@ -191,8 +232,15 @@ export default function ConnectBankScreen() {
             </>
           ) : step.kind === 'code' ? (
             <>
-              <Card style={{ gap: spacing.sm, alignItems: 'center' }}>
-                <EnvelopeSimple size={32} weight="duotone" color={colors.primary} />
+              <Card style={{ gap: spacing.sm, alignItems: 'center', paddingVertical: spacing.lg }}>
+                <View
+                  style={[
+                    styles.heroBadge,
+                    { backgroundColor: colors.surface2, borderColor: colors.border },
+                  ]}
+                >
+                  <EnvelopeSimple size={28} weight="duotone" color={colors.primary} />
+                </View>
                 <Text variant="heading" style={{ textAlign: 'center' }}>
                   Revisa tu correo
                 </Text>
@@ -232,16 +280,26 @@ export default function ConnectBankScreen() {
             </>
           ) : (
             <>
-              <Card style={{ gap: spacing.sm, alignItems: 'center' }}>
-                <ShieldCheck size={40} weight="duotone" color={colors.income} />
+              <Card style={{ gap: spacing.sm, alignItems: 'center', paddingVertical: spacing.lg }}>
+                <View
+                  style={[
+                    styles.heroBadge,
+                    { backgroundColor: colors.surface2, borderColor: colors.border },
+                  ]}
+                >
+                  <ShieldCheck size={32} weight="duotone" color={colors.income} />
+                </View>
                 <Text variant="heading" style={{ textAlign: 'center' }}>
                   ¡Cuenta conectada!
                 </Text>
-                <Text variant="body" color="inkMuted" style={{ textAlign: 'center' }} tabularNums>
-                  {step.label}
-                </Text>
+                <View style={[styles.row, { gap: spacing.xs }]}>
+                  <BankIcon size={16} weight="duotone" color={colors.inkMuted} />
+                  <Text variant="body" color="inkMuted" style={{ textAlign: 'center' }} tabularNums>
+                    {step.label}
+                  </Text>
+                </View>
                 <Text variant="caption" color="inkMuted" style={{ textAlign: 'center' }}>
-                  Conexión simulada. Tus movimientos los sigues registrando tú en Numis.
+                  Tus movimientos los sigues registrando tú en Numis cuando quieras.
                 </Text>
               </Card>
               <Button label="Listo" onPress={close} />
@@ -256,4 +314,21 @@ export default function ConnectBankScreen() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  stepRow: { flexDirection: 'row', alignItems: 'center' },
+  iconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBadge: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
