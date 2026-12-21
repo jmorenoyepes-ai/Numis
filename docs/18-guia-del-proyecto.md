@@ -1,6 +1,6 @@
 # 18 · Guía del proyecto: qué es Numis, cómo se hizo y cómo funciona
 
-> **Versión en curso (18 dic 2026).** Se actualiza con cada fase. La versión final se cierra con la APK normal al terminar el proyecto.
+> **Versión 1.0 (21 dic 2026).** Numis está lanzada: APK normal 1.0.0, web en https://numis-drab.vercel.app y base de producción limpia.
 
 Esta guía explica Numis de principio a fin para alguien que no estuvo en el desarrollo:
 - qué es y qué lenguajes y tecnologías usa;
@@ -328,7 +328,10 @@ Todo el trabajo de L y D está fusionado (hasta #60). Como el plan gratis de Sup
 3. **Vercel** no cambió: ya apuntaba a este proyecto. La API responde `version: "1.0.0"`.
 4. **Variables de EAS** (`production` y `preview`): `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Son públicas (van dentro de la app). Sin ellas la APK normal se cierra al abrir, porque `.env.local` no se sube a EAS.
 5. **APK normal:** `eas build -p android --profile production`. EAS la firma con la llave que guarda y sube solo el número de versión.
-6. **Descarga:** la APK está en el GitHub Release `v1.0.0` y `APP_DOWNLOAD_URL` en Vercel apunta a ella. Así el QR "Descargar app" de la web la baja.
+6. **Descarga:** el QR "Descargar app" de la web abre `/app`, que redirige a `APP_DOWNLOAD_URL` (variable de Vercel, tipo Config).
+   - Por ahora apunta al archivo de la compilación en Expo (`https://expo.dev/artifacts/eas/…apk`).
+   - Los archivos de Expo del plan gratis no son permanentes. Por eso, cuando la APK esté subida al GitHub Release `v1.0.0` con el nombre `Numis.apk`, hay que cambiar la variable a `https://github.com/jmorenoyepes-ai/Numis/releases/latest/download/Numis.apk`, que sirve también para las versiones siguientes.
+   - Un cambio de variable solo aplica con un despliegue nuevo. El "Redeploy" manual de Vercel pide un código al correo de la cuenta; también sirve fusionar cualquier PR a `main`.
 
 **Para las próximas versiones:** subir `version` en `apps/mobile/app.json`, compilar con el mismo perfil, crear el Release `vX.Y.Z` y cambiar `APP_DOWNLOAD_URL`. Las migraciones nuevas se corren en este mismo proyecto. Es producción: nada de datos de prueba. Para probar, crear una cuenta y borrarla desde la app.
 
