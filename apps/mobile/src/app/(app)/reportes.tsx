@@ -78,10 +78,7 @@ export default function ReportsScreen() {
   const expense = report?.expense ?? 0;
   const balance = income - expense;
 
-  const maxBar = Math.max(
-    1,
-    ...(report?.bars ?? []).flatMap((b) => [b.income, b.expense]),
-  );
+  const maxBar = Math.max(1, ...(report?.bars ?? []).flatMap((b) => [b.income, b.expense]));
 
   const donutRadius = 54;
   const donutCirc = 2 * Math.PI * donutRadius;
@@ -225,7 +222,14 @@ export default function ReportsScreen() {
                   <Text variant="caption" color="income">
                     Ingresos
                   </Text>
-                  <Text variant="heading" color="income" tabularNums>
+                  <Text
+                    variant="heading"
+                    color="income"
+                    tabularNums
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.5}
+                  >
                     {hidden ? '••••••' : formatCOP(income, 'plus')}
                   </Text>
                 </View>
@@ -239,7 +243,14 @@ export default function ReportsScreen() {
                   <Text variant="caption" color="inkMuted">
                     Gastos
                   </Text>
-                  <Text variant="heading" color="ink" tabularNums>
+                  <Text
+                    variant="heading"
+                    color="ink"
+                    tabularNums
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.5}
+                  >
                     {hidden ? '••••••' : formatCOP(expense, 'minus')}
                   </Text>
                 </View>
@@ -249,12 +260,10 @@ export default function ReportsScreen() {
                 <Text variant="label" color="inkMuted">
                   Balance
                 </Text>
-                <Text
-                  variant="heading"
-                  color={balance >= 0 ? 'income' : 'ink'}
-                  tabularNums
-                >
-                  {hidden ? '••••••' : formatCOP(Math.abs(balance), balance >= 0 ? 'plus' : 'minus')}
+                <Text variant="heading" color={balance >= 0 ? 'income' : 'ink'} tabularNums>
+                  {hidden
+                    ? '••••••'
+                    : formatCOP(Math.abs(balance), balance >= 0 ? 'plus' : 'minus')}
                 </Text>
               </View>
 
@@ -413,9 +422,7 @@ export default function ReportsScreen() {
                   return (
                     <Pressable
                       key={slice.categoryId ?? `cat-${idx}`}
-                      onPress={() =>
-                        setSelectedCategory({ id: slice.categoryId, name: catName })
-                      }
+                      onPress={() => setSelectedCategory({ id: slice.categoryId, name: catName })}
                       style={[
                         styles.catRow,
                         { paddingVertical: 8, paddingHorizontal: 6, borderRadius: radii.button },
@@ -457,14 +464,9 @@ export default function ReportsScreen() {
       </ScrollView>
 
       {/* Category expenses sheet */}
-      <Sheet
-        visible={selectedCategory !== null}
-        onClose={() => setSelectedCategory(null)}
-      >
+      <Sheet visible={selectedCategory !== null} onClose={() => setSelectedCategory(null)}>
         <View style={{ gap: spacing.md, maxHeight: 420 }}>
-          <Text variant="heading">
-            Gastos en {selectedCategory?.name ?? ''}
-          </Text>
+          <Text variant="heading">Gastos en {selectedCategory?.name ?? ''}</Text>
           {selectedCategoryItems.length === 0 ? (
             <Text variant="body" color="inkMuted">
               No hay movimientos en esta categoría para este periodo.

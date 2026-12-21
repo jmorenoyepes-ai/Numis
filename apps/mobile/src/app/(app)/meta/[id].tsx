@@ -1,7 +1,13 @@
 import { formatCOP } from '@numis/shared';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Archive, ArrowDownLeft, ArrowUpRight, Confetti, PencilSimple } from 'phosphor-react-native';
+import {
+  Archive,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Confetti,
+  PencilSimple,
+} from 'phosphor-react-native';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,7 +68,8 @@ export default function GoalDetailScreen() {
 
   const activePocketId = pocketId ?? pockets[0]?.id ?? null;
   const room = useGoalRoom(goal?.id, activePocketId ?? undefined);
-  const depositOverMax = moneyMode === 'deposit' && room !== null && room !== undefined && moneyAmount > room.max;
+  const depositOverMax =
+    moneyMode === 'deposit' && room !== null && room !== undefined && moneyAmount > room.max;
 
   const openEditSheet = () => {
     if (!goal) return;
@@ -263,13 +270,20 @@ export default function GoalDetailScreen() {
                   </Text>
                 </View>
                 <Text variant="body" color="income">
-                  Ya completaste los {hidden ? '••••••' : formatCOP(goal.target_amount)} para {goal.name}.
+                  Ya completaste los {hidden ? '••••••' : formatCOP(goal.target_amount)} para{' '}
+                  {goal.name}.
                 </Text>
               </Card>
             ) : null}
 
             <Card style={{ gap: spacing.md }}>
-              <Text variant="amountXl" tabularNums>
+              <Text
+                variant="amountXl"
+                tabularNums
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.5}
+              >
                 {hidden ? '$ ••••••' : formatCOP(goal.saved)}
               </Text>
               <Text variant="caption" color="inkMuted" tabularNums>
@@ -365,9 +379,7 @@ export default function GoalDetailScreen() {
               ) : (
                 goal.movements.map((m) => (
                   <View key={m.id} style={styles.historyRow}>
-                    <Text variant="label">
-                      {m.type === 'goal_deposit' ? 'Aporte' : 'Retiro'}
-                    </Text>
+                    <Text variant="label">{m.type === 'goal_deposit' ? 'Aporte' : 'Retiro'}</Text>
                     <AmountText
                       amount={m.amount}
                       type={m.type === 'goal_deposit' ? 'income' : 'expense'}
@@ -431,16 +443,8 @@ export default function GoalDetailScreen() {
         <ScrollView showsVerticalScrollIndicator={false}>
           <View style={{ gap: spacing.md }}>
             <Text variant="heading">Editar meta</Text>
-            <TextField
-              label="Nombre"
-              value={editName}
-              onChangeText={setEditName}
-            />
-            <AmountField
-              label="Monto objetivo"
-              value={editTarget}
-              onChangeValue={setEditTarget}
-            />
+            <TextField label="Nombre" value={editName} onChangeText={setEditName} />
+            <AmountField label="Monto objetivo" value={editTarget} onChangeValue={setEditTarget} />
             <DateField
               label="Fecha límite"
               value={editDeadline}

@@ -5,11 +5,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  usePendingConfirmations,
-  useRecurring,
-  useRecurringActions,
-} from '@/features/smart/hooks';
+import { usePendingConfirmations, useRecurring, useRecurringActions } from '@/features/smart/hooks';
 import { useCategories, usePockets } from '@/features/transactions/hooks';
 import { useTheme } from '@/theme';
 import {
@@ -152,7 +148,9 @@ export default function RecurringScreen() {
             {pendingItems.map((p) => (
               <View key={p.id} style={styles.pendingRow}>
                 <View style={styles.flexOne}>
-                  <Text variant="label">{p.rule.label}</Text>
+                  <Text variant="label" numberOfLines={2}>
+                    {p.rule.label}
+                  </Text>
                   <Text variant="caption" color="inkMuted" tabularNums>
                     {hidden ? '••••••' : formatCOP(p.rule.amount)} · {p.scheduled_for}
                   </Text>
@@ -194,7 +192,10 @@ export default function RecurringScreen() {
           />
         ) : (
           rules.map((item) => (
-            <Card key={item.id} style={[styles.ruleCard, item.paused ? { opacity: 0.65 } : undefined]}>
+            <Card
+              key={item.id}
+              style={[styles.ruleCard, item.paused ? { opacity: 0.65 } : undefined]}
+            >
               <View style={styles.rowBetween}>
                 <View style={[styles.row, { gap: spacing.sm, flex: 1 }]}>
                   <Repeat size={18} weight="duotone" color={colors.primary} />
@@ -319,11 +320,7 @@ export default function RecurringScreen() {
               error={error ?? undefined}
             />
 
-            <DateField
-              label="Fecha de inicio"
-              value={startDate}
-              onChange={setStartDate}
-            />
+            <DateField label="Fecha de inicio" value={startDate} onChange={setStartDate} />
 
             <View style={{ gap: spacing.xs }}>
               <Text variant="label" color="inkMuted">
