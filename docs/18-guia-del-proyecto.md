@@ -319,10 +319,27 @@ pnpm --filter @numis/mobile start:dev-client   # Metro para la APK de desarrollo
 
 ---
 
-## 11. Qué falta
+## 11. Qué falta: lanzamiento de la v1.0
 
-- ~~**(D)** Pantallas de gestión en la web (HU-72), Pregúntale a Numis, Conectar tu banco, Vincular dispositivo y QR de la web~~: hechas (#54, #57 y pulido web de diciembre).
-- **(D)** Probar en el iPhone (Expo Go) las pantallas pulidas en #57 y los íconos nuevos de categorías.
-- **(L, antes de usar la cámara en Android)** Compilar una APK de desarrollo nueva: la actual no trae `expo-camera` (mientras tanto sirve la cámara del celular o el código).
-- **(L, al tener la APK final)** Poner `APP_DOWNLOAD_URL` en Vercel para que el QR "Descargar app" lleve a ella.
-- **Al final:** APK normal, versión final de esta guía y lanzamiento con la base **limpia**: `numis-prod` vacío con todas las migraciones (sin datos de prueba de `numis-dev`), y Vercel y la APK apuntando a prod.
+Todo el trabajo de L y D está fusionado (hasta #59). Lo que queda es configurar y compilar, en este orden.
+
+**Importante:** la APK de desarrollo lee `apps/mobile/.env.local` a través de Metro, pero la APK normal se compila en los servidores de Expo, que no reciben ese archivo. Sin las variables de EAS (paso 2) la app se cierra al abrir.
+
+1. **Ensayo contra numis-dev (recomendado).**
+   - Crear las variables del entorno `preview` de EAS con los mismos valores de `.env.local`: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (visibilidad "Plain text"; son públicas).
+   - Compilar con `eas build -p android --profile preview` e instalarla.
+   - Probar: registro, movimientos sin internet, sincronización, asistente, conectar banco, Vincular dispositivo (cámara) y widget.
+2. **Base limpia `numis-prod`.**
+   - Crear el proyecto en Supabase y correr en el SQL Editor, en orden, las 6 migraciones de `apps/server/supabase/migrations/`.
+   - En Authentication, copiar los ajustes de numis-dev: "Confirm email" apagado y las plantillas/SMTP de correo si se cambiaron.
+3. **Vercel a prod.** En Production, cambiar `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY` por las de numis-prod. Las de SMTP y `CRON_SECRET` se quedan. Volver a desplegar y revisar `/api/v1/health` (`version: "1.0.0"`).
+4. **Variables de EAS `production`.** Las mismas 3 de `EXPO_PUBLIC_*`, con los valores de numis-prod. La API sigue siendo la URL de Vercel.
+5. **APK normal.**
+   - Compilar con `eas build -p android --profile production`. EAS firma con la llave que guarda y sube solo el número de versión.
+   - Instalarla y repetir las pruebas del paso 1 con una cuenta real nueva.
+6. **Publicar.**
+   - Subir la APK a un GitHub Release `v1.0.0`.
+   - Poner en Vercel `APP_DOWNLOAD_URL` con el enlace de descarga del archivo y volver a desplegar. Desde ahí, el QR "Descargar app" baja la APK.
+7. **Cierre.** Versión final de esta guía y borrar la rama vieja `feat/fase-7-web-diseno-d` (rediseño reemplazado por #54, #57 y #58).
+
+Opcional, después de la v1.0: pruebas E2E con Maestro y de componentes con RNTL (docs/14), y presupuestos y recurrentes en `GET /web/data` para que el chat de la web responda igual que el del celular.
