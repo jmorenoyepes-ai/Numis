@@ -69,7 +69,7 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
 ## Fase 7 · Web (S13–S15)
 - Endpoints REST para la web, login, panel de reportes (reutiliza `shared/calc`), gestión y exportar. Diseño web con la skill `design-taste-frontend`.
   - **Hecho (D):** landing, login y panel con datos de ejemplo (#47).
-  - **Hecho (L):** sesión web con cookies httpOnly, `GET /web/data` y `POST /web/changes` (docs/07); el login y el panel usan los datos reales; sin sesión se ve la demo.
+  - **Hecho (L):** sesión web con cookies httpOnly, `GET /web/data` y `POST /web/changes` (docs/07); el login y el panel usan los datos reales; sin sesión el panel manda a `/login`.
   - **Hecho (D):** gestionar categorías, bolsillos y metas desde la web (HU-72), reportes y asistente en el panel (#54, #57).
   - **Hecho (D):** pulido web de diciembre: portada que explica qué es Numis, funciones y llamado a la acción; panel usable en celular (pestañas deslizables, KPI de a dos); leyendas con texto en las gráficas.
 

@@ -102,7 +102,7 @@ La web no usa el token `Bearer`: la sesión vive en **cookies `httpOnly`** (`num
 |---|---|
 | `POST /web/session` | Mismo cuerpo y reglas que `/auth/login` (incluido el límite por IP). Pone las cookies y responde `{ profile }`. |
 | `DELETE /web/session` | Borra las cookies → `204`. |
-| `GET /web/data` | `{ profile, pockets, categories, goals, transactions }` del usuario, sin borrados. Lee con el mismo `sync_pull` de la app. Si el token venció, lo renueva con `numis_rt` y manda cookies nuevas; sin sesión válida → `401` (la web muestra la demo). |
+| `GET /web/data` | `{ profile, pockets, categories, goals, transactions }` del usuario, sin borrados. Lee con el mismo `sync_pull` de la app. Si el token venció, lo renueva con `numis_rt` y manda cookies nuevas; sin sesión válida → `401` (el panel manda a `/login`). |
 | `POST /web/changes` | `{ changes: [{ table, row }] }` (máx. 50) para `pockets`, `categories`, `goals` y `transactions`. Crear, editar o borrar (con `deleted_at`). El servidor pone `user_id` de la sesión y `updated_at` con su reloj, y guarda con el mismo `sync_push`: lo que se edita en la web llega a los celulares por el pull. Un cambio inválido solo → `400` con el motivo. |
 
 Los reportes se calculan **en el navegador** con `buildReport` de `shared/calc` (los mismos números que la app), y el CSV también se arma en el navegador con `movementsToCsv()`. Por eso no hacen falta `/reports/summary` ni `/export.csv`, que se habían previsto antes: el servidor corre en UTC y la hora del CSV debe ser la local de quien descarga.

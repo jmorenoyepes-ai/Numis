@@ -1195,7 +1195,9 @@ export default function WebPanelPage() {
                 categories={categories}
                 pockets={pockets}
                 goals={goals}
+                prefs={data.profile?.prefs ?? null}
                 now={REF_NOW}
+                hidden={hidden}
               />
             ) : null}
 
