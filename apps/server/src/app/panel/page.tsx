@@ -21,7 +21,8 @@ import { WebCategoriesSection } from '@/components/web/WebCategoriesSection';
 import { WebGoalsPocketsSection } from '@/components/web/WebGoalsPocketsSection';
 import { WebReportsSection } from '@/components/web/WebReportsSection';
 
-type SectionTab = 'overview' | 'movements' | 'reports' | 'goals' | 'categories' | 'assistant' | 'account';
+type SectionTab =
+  'overview' | 'movements' | 'reports' | 'goals' | 'categories' | 'assistant' | 'account';
 
 export default function WebPanelPage() {
   const router = useRouter();
@@ -99,7 +100,14 @@ export default function WebPanelPage() {
   const donutSegments = useMemo(() => {
     const top = report.byCategory.slice(0, 5);
     return top.reduce<
-      { key: string; name: string; percent: number; amount: number; color: string; dashOffset: number }[]
+      {
+        key: string;
+        name: string;
+        percent: number;
+        amount: number;
+        color: string;
+        dashOffset: number;
+      }[]
     >((acc, slice, idx) => {
       const prevOffset = idx === 0 ? 25 : acc[idx - 1]!.dashOffset - acc[idx - 1]!.percent;
       const cat = slice.categoryId ? catById.get(slice.categoryId) : undefined;
@@ -257,7 +265,10 @@ export default function WebPanelPage() {
         className="terracota-backdrop"
         style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24 }}
       >
-        <div className="card" style={{ padding: 28, textAlign: 'center', display: 'grid', gap: 12 }}>
+        <div
+          className="card"
+          style={{ padding: 28, textAlign: 'center', display: 'grid', gap: 12 }}
+        >
           <div className="font-display" style={{ fontSize: 20 }}>
             {data.mode === 'loading' ? 'Abriendo tu cuenta…' : 'Necesitas iniciar sesión'}
           </div>
@@ -290,10 +301,17 @@ export default function WebPanelPage() {
         <div className="workspace-shell">
           {/* Workspace Rail */}
           <aside
-            className="card anim-fade-up"
+            className="card anim-fade-up workspace-rail"
             style={{ ['--delay' as string]: '40ms', display: 'grid', gap: 14, padding: 18 }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
               <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <NumisLogoMark size={32} />
                 <div>
@@ -308,44 +326,55 @@ export default function WebPanelPage() {
               <ThemeToggle />
             </div>
 
-            <div style={{ padding: '12px 10px', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
+            <div
+              style={{
+                padding: '12px 10px',
+                borderTop: '1px solid var(--border)',
+                borderBottom: '1px solid var(--border)',
+              }}
+            >
               <div style={{ fontSize: 12, color: 'var(--ink-muted)', fontWeight: 500 }}>
                 Saldo total
               </div>
-              <div
-                className="font-display tabular-nums"
-                style={{ fontSize: 24, marginTop: 2 }}
-              >
+              <div className="font-display tabular-nums" style={{ fontSize: 24, marginTop: 2 }}>
                 {mask(formatCOP(totalBalance))}
               </div>
             </div>
 
-            {(
-              [
-                ['overview', 'Resumen'],
-                ['movements', 'Movimientos'],
-                ['reports', 'Reportes'],
-                ['goals', 'Metas y bolsillos'],
-                ['categories', 'Categorías'],
-                ['assistant', 'Pregúntale a Numis'],
-                ['account', 'Cuenta'],
-              ] as const
-            ).map(([key, label]) => {
-              const active = section === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setSection(key)}
-                  className={active ? 'btn btn-primary' : 'btn btn-ghost'}
-                  style={{ justifyContent: 'flex-start', width: '100%' }}
-                >
-                  {label}
-                </button>
-              );
-            })}
+            <nav
+              className="rail-nav"
+              aria-label="Secciones del panel"
+              style={{ display: 'grid', gap: 6 }}
+            >
+              {(
+                [
+                  ['overview', 'Resumen'],
+                  ['movements', 'Movimientos'],
+                  ['reports', 'Reportes'],
+                  ['goals', 'Metas y bolsillos'],
+                  ['categories', 'Categorías'],
+                  ['assistant', 'Pregúntale a Numis'],
+                  ['account', 'Cuenta'],
+                ] as const
+              ).map(([key, label]) => {
+                const active = section === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSection(key)}
+                    aria-current={active ? 'page' : undefined}
+                    className={active ? 'btn btn-primary' : 'btn btn-ghost'}
+                    style={{ justifyContent: 'flex-start', width: '100%' }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </nav>
 
             <div
+              className="rail-tools"
               style={{
                 borderTop: '1px solid var(--border)',
                 paddingTop: 12,
@@ -357,7 +386,12 @@ export default function WebPanelPage() {
                 type="button"
                 onClick={() => setHidden((v) => !v)}
                 className="btn btn-secondary"
-                style={{ width: '100%', justifyContent: 'flex-start', padding: '9px 12px', fontSize: 13 }}
+                style={{
+                  width: '100%',
+                  justifyContent: 'flex-start',
+                  padding: '9px 12px',
+                  fontSize: 13,
+                }}
               >
                 {hidden ? 'Mostrar saldos' : 'Ocultar saldos'}
               </button>
@@ -365,7 +399,12 @@ export default function WebPanelPage() {
                 type="button"
                 onClick={handleExportCsv}
                 className="btn btn-secondary"
-                style={{ width: '100%', justifyContent: 'flex-start', padding: '9px 12px', fontSize: 13 }}
+                style={{
+                  width: '100%',
+                  justifyContent: 'flex-start',
+                  padding: '9px 12px',
+                  fontSize: 13,
+                }}
               >
                 Descargar movimientos
               </button>
@@ -374,7 +413,13 @@ export default function WebPanelPage() {
                   type="button"
                   onClick={() => void data.signOut()}
                   className="btn btn-ghost"
-                  style={{ width: '100%', justifyContent: 'flex-start', padding: '9px 12px', fontSize: 13, color: 'var(--danger)' }}
+                  style={{
+                    width: '100%',
+                    justifyContent: 'flex-start',
+                    padding: '9px 12px',
+                    fontSize: 13,
+                    color: 'var(--danger)',
+                  }}
                 >
                   Cerrar sesión
                 </button>
@@ -428,7 +473,10 @@ export default function WebPanelPage() {
                         {label}
                       </button>
                     ))}
-                    <span style={{ width: 1, height: 22, background: 'var(--border)', margin: '0 2px' }} />
+                    <span
+                      className="panel-divider"
+                      style={{ width: 1, height: 22, background: 'var(--border)', margin: '0 2px' }}
+                    />
                     {(['day', 'week', 'month'] as const).map((p) => (
                       <button
                         key={p}
@@ -450,7 +498,7 @@ export default function WebPanelPage() {
                       Ingresos
                     </div>
                     <div
-                      className="font-display tabular-nums"
+                      className="font-display tabular-nums kpi-value"
                       style={{ fontSize: 24, color: 'var(--income)', marginTop: 6 }}
                     >
                       {hidden ? '••••••' : formatCOP(report.income, 'plus')}
@@ -461,7 +509,10 @@ export default function WebPanelPage() {
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>
                       Gastos
                     </div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 24, marginTop: 6 }}>
+                    <div
+                      className="font-display tabular-nums kpi-value"
+                      style={{ fontSize: 24, marginTop: 6 }}
+                    >
                       {hidden ? '••••••' : formatCOP(report.expense, 'minus')}
                     </div>
                   </div>
@@ -471,7 +522,7 @@ export default function WebPanelPage() {
                       Balance del periodo
                     </div>
                     <div
-                      className="font-display tabular-nums"
+                      className="font-display tabular-nums kpi-value"
                       style={{
                         fontSize: 24,
                         marginTop: 6,
@@ -491,7 +542,10 @@ export default function WebPanelPage() {
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>
                       Promedio diario
                     </div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 24, marginTop: 6 }}>
+                    <div
+                      className="font-display tabular-nums kpi-value"
+                      style={{ fontSize: 24, marginTop: 6 }}
+                    >
                       {mask(formatCOP(report.dailyAverage.expense))}
                     </div>
                   </div>
@@ -501,24 +555,41 @@ export default function WebPanelPage() {
                 <div className="charts-2">
                   <div
                     className="card anim-fade-up"
-                    style={{ ['--delay' as string]: '280ms', display: 'grid', gap: 14 }}
+                    style={{
+                      ['--delay' as string]: '280ms',
+                      display: 'grid',
+                      gridTemplateRows: 'auto 1fr',
+                      gap: 14,
+                    }}
                   >
                     <div
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 8,
                       }}
                     >
-                      <span style={{ fontWeight: 700, fontSize: 15 }}>Ingresos vs Gastos</span>
-                      <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-                        Verde: ingresos · Terracota: gastos
+                      <span style={{ fontWeight: 600, fontSize: 15 }}>Ingresos vs Gastos</span>
+                      <span className="chart-legend">
+                        <span>
+                          <i style={{ background: 'var(--income)' }} />
+                          Ingresos
+                        </span>
+                        <span>
+                          <i style={{ background: 'var(--primary)' }} />
+                          Gastos
+                        </span>
                       </span>
                     </div>
 
                     <div
+                      role="img"
+                      aria-label={`Ingresos ${formatCOP(report.income)} y gastos ${formatCOP(report.expense)} en el periodo`}
                       style={{
-                        height: 190,
+                        minHeight: 190,
+                        height: '100%',
                         display: 'flex',
                         alignItems: 'flex-end',
                         gap: 10,
@@ -538,9 +609,13 @@ export default function WebPanelPage() {
                           period === 'day'
                             ? `${bar.start.getHours()}h`
                             : `${bar.start.getDate()}/${bar.start.getMonth() + 1}`;
+                        const tip = hidden
+                          ? label
+                          : `${label} · Ingresos ${formatCOP(bar.income)} · Gastos ${formatCOP(bar.expense)}`;
                         return (
                           <div
                             key={idx}
+                            title={tip}
                             style={{
                               flex: 1,
                               height: '100%',
@@ -603,8 +678,20 @@ export default function WebPanelPage() {
                     ) : (
                       <div style={{ display: 'grid', gap: 16 }}>
                         <div style={{ display: 'flex', justifyContent: 'center' }}>
-                          <svg width="128" height="128" viewBox="0 0 42 42" aria-label="Distribución de gastos">
-                            <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="var(--surface-2)" strokeWidth="5.2" />
+                          <svg
+                            width="128"
+                            height="128"
+                            viewBox="0 0 42 42"
+                            aria-label="Distribución de gastos"
+                          >
+                            <circle
+                              cx="21"
+                              cy="21"
+                              r="15.9"
+                              fill="transparent"
+                              stroke="var(--surface-2)"
+                              strokeWidth="5.2"
+                            />
                             {donutSegments.map((seg) => (
                               <circle
                                 key={seg.key}
@@ -623,9 +710,14 @@ export default function WebPanelPage() {
 
                         <div style={{ display: 'grid', gap: 10 }}>
                           {report.byCategory.map((slice, idx) => {
-                            const cat = slice.categoryId ? catById.get(slice.categoryId) : undefined;
+                            const cat = slice.categoryId
+                              ? catById.get(slice.categoryId)
+                              : undefined;
                             return (
-                              <div key={slice.categoryId ?? idx} style={{ display: 'grid', gap: 5 }}>
+                              <div
+                                key={slice.categoryId ?? idx}
+                                style={{ display: 'grid', gap: 5 }}
+                              >
                                 <div
                                   style={{
                                     display: 'flex',
@@ -633,7 +725,14 @@ export default function WebPanelPage() {
                                     fontSize: 13,
                                   }}
                                 >
-                                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
+                                  <span
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: 6,
+                                      fontWeight: 500,
+                                    }}
+                                  >
                                     <span
                                       style={{
                                         width: 8,
@@ -663,7 +762,13 @@ export default function WebPanelPage() {
                 {/* Pockets & Goals Snapshot */}
                 <div className="charts-2">
                   <div className="card" style={{ display: 'grid', gap: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
                       <span style={{ fontWeight: 600, fontSize: 15 }}>Tus bolsillos</span>
                       <button
                         type="button"
@@ -674,7 +779,13 @@ export default function WebPanelPage() {
                         Gestionar →
                       </button>
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                        gap: 10,
+                      }}
+                    >
                       {pockets
                         .filter((p) => !p.archived_at)
                         .slice(0, 4)
@@ -689,7 +800,9 @@ export default function WebPanelPage() {
                               gap: 4,
                             }}
                           >
-                            <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>{p.name}</span>
+                            <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                              {p.name}
+                            </span>
                             <span className="tabular-nums font-display" style={{ fontSize: 18 }}>
                               {mask(formatCOP(balances.get(p.id) ?? 0))}
                             </span>
@@ -699,7 +812,13 @@ export default function WebPanelPage() {
                   </div>
 
                   <div className="card" style={{ display: 'grid', gap: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
                       <span style={{ fontWeight: 600, fontSize: 15 }}>Metas activas</span>
                       <button
                         type="button"
@@ -724,13 +843,29 @@ export default function WebPanelPage() {
                             const pct = Math.min(100, Math.round((saved / g.target_amount) * 100));
                             return (
                               <div key={g.id} style={{ display: 'grid', gap: 6 }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    fontSize: 13,
+                                  }}
+                                >
                                   <span style={{ fontWeight: 500 }}>{g.name}</span>
-                                  <span className="tabular-nums" style={{ color: 'var(--income)', fontWeight: 600 }}>
+                                  <span
+                                    className="tabular-nums"
+                                    style={{ color: 'var(--income)', fontWeight: 600 }}
+                                  >
                                     {pct}%
                                   </span>
                                 </div>
-                                <div style={{ height: 7, borderRadius: 999, background: 'var(--surface-2)', overflow: 'hidden' }}>
+                                <div
+                                  style={{
+                                    height: 7,
+                                    borderRadius: 999,
+                                    background: 'var(--surface-2)',
+                                    overflow: 'hidden',
+                                  }}
+                                >
                                   <div
                                     style={{
                                       width: `${pct}%`,
@@ -757,8 +892,14 @@ export default function WebPanelPage() {
                   className="card anim-fade-up"
                   style={{ display: 'grid', gap: 12 }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div style={{ fontWeight: 700, fontSize: 16 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: 16 }}>
                       {editingTx ? 'Editar movimiento' : 'Anotar movimiento'}
                     </div>
                     {editingTx ? (
@@ -919,11 +1060,19 @@ export default function WebPanelPage() {
                           </div>
 
                           {group.items.map((tx) => {
-                            const cat = tx.category_id ? catById.get(tx.category_id)?.name : undefined;
+                            const cat = tx.category_id
+                              ? catById.get(tx.category_id)?.name
+                              : undefined;
                             const pocket = pocketById.get(tx.pocket_id)?.name ?? 'Bolsillo';
-                            const toPocket = tx.to_pocket_id ? pocketById.get(tx.to_pocket_id)?.name : undefined;
+                            const toPocket = tx.to_pocket_id
+                              ? pocketById.get(tx.to_pocket_id)?.name
+                              : undefined;
                             const sign =
-                              tx.type === 'income' ? 'plus' : tx.type === 'expense' ? 'minus' : 'none';
+                              tx.type === 'income'
+                                ? 'plus'
+                                : tx.type === 'expense'
+                                  ? 'minus'
+                                  : 'none';
                             return (
                               <div
                                 key={tx.id}
@@ -990,7 +1139,11 @@ export default function WebPanelPage() {
                                   <button
                                     type="button"
                                     className="btn btn-ghost"
-                                    style={{ padding: '4px 8px', fontSize: 12, color: 'var(--danger)' }}
+                                    style={{
+                                      padding: '4px 8px',
+                                      fontSize: 12,
+                                      color: 'var(--danger)',
+                                    }}
                                     onClick={() => void data.deleteMovement(tx.id)}
                                   >
                                     Borrar

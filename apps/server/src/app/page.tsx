@@ -88,6 +88,30 @@ const DONUT_SNAPSHOTS = [
   },
 ];
 
+// Íconos de trazo (24×24), dibujados a mano para no sumar librerías a la web.
+const FEATURES = [
+  {
+    title: 'Funciona sin internet',
+    text: 'Anota donde estés. Lo que registres se guarda en tu celular y se sube cuando vuelve la señal.',
+    icon: 'M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01',
+  },
+  {
+    title: 'Registra con la voz',
+    text: 'Di "gasté 12 mil en café" y Numis entiende el monto, la categoría y lo guarda.',
+    icon: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM19 11a7 7 0 0 1-14 0M12 18v3',
+  },
+  {
+    title: 'Metas con redondeo',
+    text: 'Cada gasto se redondea y la diferencia va sola a la meta que elijas.',
+    icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01',
+  },
+  {
+    title: 'Celular y web juntos',
+    text: 'Entra a la web con el QR de tu celular y ve tus reportes en pantalla grande.',
+    icon: 'M3 5h12v10H3zM1 19h16M19 9h3v11h-3z',
+  },
+] as const;
+
 export default function HomePage() {
   const router = useRouter();
   const [mode, setMode] = useState<EntryMode>('qr');
@@ -110,6 +134,8 @@ export default function HomePage() {
   const [chartTick, setChartTick] = useState(0);
 
   useEffect(() => {
+    // Las gráficas de muestra rotan solas, salvo con "reducir movimiento" activado.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = window.setInterval(() => {
       setChartTick((t) => t + 1);
     }, 3500);
@@ -128,7 +154,7 @@ export default function HomePage() {
       state.acc += slice.pct;
       return state;
     },
-    { items: [], acc: 0 }
+    { items: [], acc: 0 },
   ).items;
 
   // The download QR points to /app on this same site, which sends you to the current APK.
@@ -186,7 +212,7 @@ export default function HomePage() {
             >
               Descargar app
             </button>
-            <Link href="/registro" className="btn btn-ghost">
+            <Link href="/registro" className="btn btn-ghost hide-sm">
               Crear cuenta
             </Link>
             <Link href="/login" className="btn btn-primary">
@@ -197,20 +223,93 @@ export default function HomePage() {
         </header>
       </div>
 
-      <main className="container" style={{ paddingTop: 34, display: 'grid', gap: 56 }}>
+      <main className="container" style={{ paddingTop: 40, display: 'grid', gap: 56 }}>
+        {/* Intro: qué es Numis, en una frase */}
+        <section
+          className="intro-stagger"
+          style={{
+            ['--delay' as string]: '60ms',
+            display: 'grid',
+            justifyItems: 'center',
+            textAlign: 'center',
+            gap: 14,
+            marginBottom: -20,
+          }}
+        >
+          <span
+            className="pill"
+            style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}
+          >
+            Finanzas personales · funciona sin internet
+          </span>
+          <h1
+            className="font-display"
+            style={{
+              margin: 0,
+              fontSize: 'clamp(2rem, 4.6vw, 3.25rem)',
+              lineHeight: 1.08,
+              letterSpacing: '-0.02em',
+              maxWidth: 820,
+            }}
+          >
+            Tu plata clara, en el celular{' '}
+            <span style={{ color: 'var(--primary)', whiteSpace: 'nowrap' }}>y en la web</span>
+          </h1>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 16,
+              lineHeight: 1.6,
+              color: 'var(--ink-muted)',
+              maxWidth: 560,
+            }}
+          >
+            Anota un gasto en segundos, reparte tu plata en bolsillos y llega a tus metas. Todo
+            queda en tu celular y se sincroniza cuando hay señal.
+          </p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Link href="/registro" className="btn btn-primary">
+              Crear cuenta
+            </Link>
+            <button
+              type="button"
+              onClick={() => setDownloadModalOpen(true)}
+              className="btn btn-secondary"
+            >
+              Descargar app
+            </button>
+          </div>
+        </section>
+
         {/* Triptych: Side 3D Chart Cards + Centered Logo & Quick Login */}
         <section className="triptych-grid">
           {/* LEFT SIDE CARDS: Weekly Chart + Voice Dictation */}
           <div className="triptych-side intro-stagger" style={{ ['--delay' as string]: '340ms' }}>
             <Tilt3DCard style={{ padding: 20, boxShadow: 'var(--shadow-card)' }}>
               <div style={{ display: 'grid', gap: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                >
                   <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>
                     GRÁFICA SEMANAL
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{weekSnapshot.label}</span>
+                  <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                    {weekSnapshot.label}
+                  </span>
                 </div>
+                <span className="chart-legend" style={{ fontSize: 11 }}>
+                  <span>
+                    <i style={{ background: 'var(--income)' }} />
+                    Ingresos
+                  </span>
+                  <span>
+                    <i style={{ background: 'var(--primary)' }} />
+                    Gastos
+                  </span>
+                </span>
                 <div
+                  role="img"
+                  aria-label={`Ingresos y gastos por día, ${weekSnapshot.label.toLowerCase()}`}
                   style={{
                     height: 110,
                     display: 'flex',
@@ -235,7 +334,9 @@ export default function HomePage() {
                         gap: 6,
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: '100%' }}>
+                      <div
+                        style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: '100%' }}
+                      >
                         <div
                           className="anim-bar"
                           style={{
@@ -245,7 +346,8 @@ export default function HomePage() {
                             opacity: b.inc > 0 ? 1 : 0,
                             borderRadius: 4,
                             background: 'var(--income)',
-                            transition: 'height 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease',
+                            transition:
+                              'height 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease',
                           }}
                         />
                         <div
@@ -269,7 +371,13 @@ export default function HomePage() {
               </div>
             </Tilt3DCard>
 
-            <Tilt3DCard style={{ padding: 20, background: 'var(--surface-2)', boxShadow: 'var(--shadow-card)' }}>
+            <Tilt3DCard
+              style={{
+                padding: 20,
+                background: 'var(--surface-2)',
+                boxShadow: 'var(--shadow-card)',
+              }}
+            >
               <div style={{ display: 'grid', gap: 10 }}>
                 <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-muted)' }}>
                   REGISTRO POR VOZ
@@ -299,13 +407,13 @@ export default function HomePage() {
           {/* CENTER: Logo in the middle + Iniciar sesión rápido */}
           <div className="triptych-center intro-stagger" style={{ ['--delay' as string]: '140ms' }}>
             <div style={{ display: 'grid', justifyItems: 'center', textAlign: 'center', gap: 8 }}>
-              <NumisLogoMark size={64} />
-              <h1
+              <NumisLogoMark size={52} />
+              <h2
                 className="font-display"
-                style={{ margin: 0, fontSize: 'clamp(1.65rem, 2.5vw, 2.1rem)', lineHeight: 1.15 }}
+                style={{ margin: 0, fontSize: 'clamp(1.4rem, 2.2vw, 1.75rem)', lineHeight: 1.15 }}
               >
-                Iniciar sesión rápido
-              </h1>
+                ¿Ya tienes cuenta? Entra rápido
+              </h2>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)', maxWidth: 320 }}>
                 Escanea con tu celular y confirma el acceso antes de entrar.
               </p>
@@ -365,7 +473,10 @@ export default function HomePage() {
                         >
                           {qr.code || '··· ···'}
                         </div>
-                        <span className="tabular-nums" style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+                        <span
+                          className="tabular-nums"
+                          style={{ fontSize: 12, color: 'var(--ink-muted)' }}
+                        >
                           {qr.expiresLabel}
                         </span>
                       </>
@@ -444,7 +555,14 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setMode('qr')}
-                    style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary)', fontWeight: 600, cursor: 'pointer' }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      color: 'var(--primary)',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
                   >
                     Usar QR
                   </button>
@@ -453,7 +571,14 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setMode('code')}
-                    style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary)', fontWeight: 600, cursor: 'pointer' }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      color: 'var(--primary)',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
                   >
                     Código numérico
                   </button>
@@ -462,7 +587,14 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setMode('password')}
-                    style={{ background: 'none', border: 'none', padding: 0, color: 'var(--ink-muted)', fontWeight: 500, cursor: 'pointer' }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      color: 'var(--ink-muted)',
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                    }}
                   >
                     Usuario y clave
                   </button>
@@ -475,16 +607,32 @@ export default function HomePage() {
           <div className="triptych-side intro-stagger" style={{ ['--delay' as string]: '460ms' }}>
             <Tilt3DCard style={{ padding: 20, boxShadow: 'var(--shadow-card)' }}>
               <div style={{ display: 'grid', gap: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                >
                   <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}>
                     POR CATEGORÍA
                   </span>
-                  <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>{donutSnapshot.label}</span>
+                  <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                    {donutSnapshot.label}
+                  </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                   {/* Clean SVG Donut Ring */}
-                  <svg width="78" height="78" viewBox="0 0 42 42" aria-label="Gráfica por categoría">
-                    <circle cx="21" cy="21" r="15.9" fill="transparent" stroke="var(--surface-2)" strokeWidth="5.5" />
+                  <svg
+                    width="78"
+                    height="78"
+                    viewBox="0 0 42 42"
+                    aria-label="Gráfica por categoría"
+                  >
+                    <circle
+                      cx="21"
+                      cy="21"
+                      r="15.9"
+                      fill="transparent"
+                      stroke="var(--surface-2)"
+                      strokeWidth="5.5"
+                    />
                     {donutArcs.map((arc) => (
                       <circle
                         key={arc.label}
@@ -497,7 +645,8 @@ export default function HomePage() {
                         strokeDasharray={`${arc.pct} ${100 - arc.pct}`}
                         strokeDashoffset={arc.offset}
                         style={{
-                          transition: 'stroke-dasharray 550ms cubic-bezier(0.22, 1, 0.36, 1), stroke-dashoffset 550ms cubic-bezier(0.22, 1, 0.36, 1)',
+                          transition:
+                            'stroke-dasharray 550ms cubic-bezier(0.22, 1, 0.36, 1), stroke-dashoffset 550ms cubic-bezier(0.22, 1, 0.36, 1)',
                         }}
                       />
                     ))}
@@ -505,9 +654,25 @@ export default function HomePage() {
 
                   <div style={{ display: 'grid', gap: 5, flex: 1, fontSize: 12 }}>
                     {donutSnapshot.slices.map((s) => (
-                      <div key={s.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--ink-muted)' }}>
-                          <span style={{ width: 8, height: 8, borderRadius: 4, background: s.color }} />
+                      <div
+                        key={s.label}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            color: 'var(--ink-muted)',
+                          }}
+                        >
+                          <span
+                            style={{ width: 8, height: 8, borderRadius: 4, background: s.color }}
+                          />
                           {s.label}
                         </span>
                         <span className="tabular-nums" style={{ fontWeight: 600 }}>
@@ -522,11 +687,16 @@ export default function HomePage() {
 
             <Tilt3DCard style={{ padding: 20, boxShadow: 'var(--shadow-card)' }}>
               <div style={{ display: 'grid', gap: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                >
                   <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}>
                     REDONDEO A METAS
                   </span>
-                  <span className="tabular-nums" style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}>
+                  <span
+                    className="tabular-nums"
+                    style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)' }}
+                  >
                     +{formatCOP(roundupGain)}
                   </span>
                 </div>
@@ -543,7 +713,14 @@ export default function HomePage() {
                     </button>
                   ))}
                 </div>
-                <div style={{ height: 8, borderRadius: 999, background: 'var(--surface-2)', overflow: 'hidden' }}>
+                <div
+                  style={{
+                    height: 8,
+                    borderRadius: 999,
+                    background: 'var(--surface-2)',
+                    overflow: 'hidden',
+                  }}
+                >
                   <div
                     className="anim-progress"
                     style={{
@@ -565,11 +742,20 @@ export default function HomePage() {
             <div className="hero-grid" style={{ alignItems: 'center' }}>
               <Tilt3DCard style={{ padding: 22, boxShadow: 'var(--shadow-hero)' }}>
                 <div style={{ display: 'grid', gap: 12 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
                     <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)' }}>
                       BOLSILLOS Y PRESUPUESTOS
                     </span>
-                    <span className="pill" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+                    <span
+                      className="pill"
+                      style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}
+                    >
                       Sin regaños
                     </span>
                   </div>
@@ -590,15 +776,40 @@ export default function HomePage() {
                       </div>
                     ))}
                   </div>
-                  <div style={{ background: 'var(--surface-2)', borderRadius: 14, padding: 14, display: 'grid', gap: 8 }}>
+                  <div
+                    style={{
+                      background: 'var(--surface-2)',
+                      borderRadius: 14,
+                      padding: 14,
+                      display: 'grid',
+                      gap: 8,
+                    }}
+                  >
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                       <span style={{ fontWeight: 500 }}>Comida este mes</span>
-                      <span className="tabular-nums" style={{ color: 'var(--warning)', fontWeight: 600 }}>
+                      <span
+                        className="tabular-nums"
+                        style={{ color: 'var(--warning)', fontWeight: 600 }}
+                      >
                         80 %
                       </span>
                     </div>
-                    <div style={{ height: 8, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
-                      <div style={{ width: '80%', height: '100%', borderRadius: 999, background: 'var(--warning)' }} />
+                    <div
+                      style={{
+                        height: 8,
+                        borderRadius: 999,
+                        background: 'var(--border)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: '80%',
+                          height: '100%',
+                          borderRadius: 999,
+                          background: 'var(--warning)',
+                        }}
+                      />
                     </div>
                     <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
                       &ldquo;Pilas: ya vas en el 80 % de lo de Comida este mes&rdquo;
@@ -608,10 +819,20 @@ export default function HomePage() {
               </Tilt3DCard>
 
               <div style={{ display: 'grid', gap: 12 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--income)', letterSpacing: '0.05em' }}>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: 'var(--income)',
+                    letterSpacing: '0.05em',
+                  }}
+                >
                   ORDEN SIN ESTRÉS
                 </span>
-                <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)' }}>
+                <h2
+                  className="font-display"
+                  style={{ margin: 0, fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)' }}
+                >
                   Tus bolsillos claros y avisos a tiempo
                 </h2>
                 <p style={{ margin: 0, fontSize: 15, color: 'var(--ink-muted)', lineHeight: 1.6 }}>
@@ -628,10 +849,20 @@ export default function HomePage() {
           <section className="ledger-band" style={{ padding: '42px 0' }}>
             <div className="hero-grid" style={{ alignItems: 'center' }}>
               <div style={{ display: 'grid', gap: 12 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--primary)', letterSpacing: '0.05em' }}>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: 'var(--primary)',
+                    letterSpacing: '0.05em',
+                  }}
+                >
                   PRIVACIDAD Y CONTROL
                 </span>
-                <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)' }}>
+                <h2
+                  className="font-display"
+                  style={{ margin: 0, fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)' }}
+                >
                   Oculta tus montos cuando estés acompañado
                 </h2>
                 <p style={{ margin: 0, fontSize: 15, color: 'var(--ink-muted)', lineHeight: 1.6 }}>
@@ -642,7 +873,13 @@ export default function HomePage() {
 
               <Tilt3DCard style={{ padding: 22, boxShadow: 'var(--shadow-hero)' }}>
                 <div style={{ display: 'grid', gap: 12 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
                     <span style={{ fontWeight: 600, fontSize: 14 }}>Vista privada</span>
                     <button
                       type="button"
@@ -653,7 +890,15 @@ export default function HomePage() {
                       {privacyBlur ? 'Mostrar' : 'Ocultar'}
                     </button>
                   </div>
-                  <div style={{ background: 'var(--surface-2)', borderRadius: 14, padding: 14, display: 'grid', gap: 8 }}>
+                  <div
+                    style={{
+                      background: 'var(--surface-2)',
+                      borderRadius: 14,
+                      padding: 14,
+                      display: 'grid',
+                      gap: 8,
+                    }}
+                  >
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                       <span style={{ color: 'var(--ink-muted)' }}>Efectivo</span>
                       <span className="tabular-nums" style={{ fontWeight: 600 }}>
@@ -662,13 +907,97 @@ export default function HomePage() {
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                       <span style={{ color: 'var(--ink-muted)' }}>Meta de ahorro</span>
-                      <span className="tabular-nums" style={{ fontWeight: 600, color: 'var(--income)' }}>
+                      <span
+                        className="tabular-nums"
+                        style={{ fontWeight: 600, color: 'var(--income)' }}
+                      >
                         {privacyBlur ? '$ ••••••' : '$ 450.000'}
                       </span>
                     </div>
                   </div>
                 </div>
               </Tilt3DCard>
+            </div>
+          </section>
+        </ScrollReveal>
+
+        {/* Lo que puedes hacer con Numis */}
+        <ScrollReveal>
+          <section style={{ display: 'grid', gap: 22 }}>
+            <div style={{ display: 'grid', gap: 8, maxWidth: 620 }}>
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: 'var(--primary)',
+                  letterSpacing: '0.05em',
+                }}
+              >
+                HECHA PARA EL DÍA A DÍA
+              </span>
+              <h2
+                className="font-display"
+                style={{ margin: 0, fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)' }}
+              >
+                Menos cuentas en la cabeza, más plata en tus metas
+              </h2>
+            </div>
+            <div className="feature-grid">
+              {FEATURES.map((f) => (
+                <div
+                  key={f.title}
+                  className="card"
+                  style={{ display: 'grid', gap: 10, alignContent: 'start' }}
+                >
+                  <span className="feature-icon" aria-hidden="true">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d={f.icon} />
+                    </svg>
+                  </span>
+                  <span style={{ fontWeight: 600, fontSize: 15 }}>{f.title}</span>
+                  <span style={{ fontSize: 13, lineHeight: 1.55, color: 'var(--ink-muted)' }}>
+                    {f.text}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </ScrollReveal>
+
+        {/* Cierre: llamado a la acción */}
+        <ScrollReveal>
+          <section className="cta-band">
+            <div style={{ display: 'grid', gap: 6, maxWidth: 520 }}>
+              <h2
+                className="font-display"
+                style={{ margin: 0, fontSize: 'clamp(1.3rem, 2.4vw, 1.75rem)' }}
+              >
+                Empieza hoy a ver tu plata clara
+              </h2>
+              <span style={{ fontSize: 14, opacity: 0.88, lineHeight: 1.5 }}>
+                Crea tu cuenta en un minuto y usa la misma en el celular y en la web.
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Link href="/registro" className="btn btn-light">
+                Crear cuenta
+              </Link>
+              <button
+                type="button"
+                onClick={() => setDownloadModalOpen(true)}
+                className="btn btn-outline-light"
+              >
+                Descargar app
+              </button>
             </div>
           </section>
         </ScrollReveal>
@@ -690,7 +1019,15 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setDownloadModalOpen(true)}
-              style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                color: 'var(--primary)',
+                fontWeight: 600,
+                cursor: 'pointer',
+                fontSize: 13,
+              }}
             >
               Descargar app
             </button>

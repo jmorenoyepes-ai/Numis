@@ -61,7 +61,7 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
   - **Hecho (L):** foto de perfil sincronizada entre celulares (Supabase Storage, bucket privado `avatars`; migración `20261217100000_bucket_fotos.sql`, ya ejecutada en numis-dev).
   - **Hecho (L):** exportar CSV (HU-60), eliminar cuenta (HU-61) y cambiar contraseña (HU-62), con API, hooks y pruebas; conectados a las pantallas de D.
   - **Hecho (L):** SQLCipher (RNF-10) con migración de la base sin cifrar; entra en la APK de desarrollo nueva.
-  - **Hecho (L):** política de privacidad (RNF-18): texto y versión en `shared/legal`, el registro exige la versión vigente y el servidor guarda el consentimiento. **Falta (D):** pantalla para leerla (enlace desde la casilla del registro y desde Ajustes › Privacidad).
+  - **Hecho (L):** política de privacidad (RNF-18): texto y versión en `shared/legal`, el registro exige la versión vigente y el servidor guarda el consentimiento. **Hecho (D):** pantalla para leerla, enlazada desde el registro y desde Ajustes › Privacidad.
   - **Hecho (L):** aviso "¡Cumpliste tu meta!" (RF-NOTIF-03, faltaba) y "Disponible hoy" corregido: las metas apartan solo la parte de este mes y, si el plan no cabe en el saldo, se dice así en vez de "te pasaste" (docs/05).
 - Pasada de `break-ui` en todas las pantallas, pruebas E2E con Maestro, revisión de accesibilidad.
 - **APK firmada v1.0** publicada como *Release* en GitHub.
@@ -70,11 +70,12 @@ No hay fecha de entrega y el equipo tiene bastante tiempo al día. Por eso se tr
 - Endpoints REST para la web, login, panel de reportes (reutiliza `shared/calc`), gestión y exportar. Diseño web con la skill `design-taste-frontend`.
   - **Hecho (D):** landing, login y panel con datos de ejemplo (#47).
   - **Hecho (L):** sesión web con cookies httpOnly, `GET /web/data` y `POST /web/changes` (docs/07); el login y el panel usan los datos reales; sin sesión se ve la demo.
-  - **Falta:** gestionar categorías, bolsillos y metas desde la web (HU-72; la API ya lo permite, falta la pantalla de D).
+  - **Hecho (D):** gestionar categorías, bolsillos y metas desde la web (HU-72), reportes y asistente en el panel (#54, #57).
+  - **Hecho (D):** pulido web de diciembre: portada que explica qué es Numis, funciones y llamado a la acción; panel usable en celular (pestañas deslizables, KPI de a dos); leyendas con texto en las gráficas.
 
 ## Fase 8 · Extras e IA (S16+)
 - Registro por voz con parser de expresiones colombianas.
-  - **Hecho (L):** parser de voz `parseSpokenMovement` en `shared` y `voiceDraft`/`useVoiceDraft` en el celular (docs/15 › B3). **Falta (D):** botón de micrófono y pantalla de confirmación.
+  - **Hecho (L):** parser de voz `parseSpokenMovement` en `shared` y `voiceDraft`/`useVoiceDraft` en el celular (docs/15 › B3). **Hecho (D):** botón de micrófono y vista "Entendí: …" en el registro rápido.
   - **Hecho (L):** voz sin abrir la app: botón 🎤 en el widget, acción rápida "Registrar por voz", enlace `numis://bolsillo/voz?texto=…` y pantalla funcional `bolsillo/voz` (guarda de una con Deshacer). Necesita una APK nueva (módulo nativo de voz).
 - Asistente "Pregúntale a Numis" (HU-82): **por decidir**.
 

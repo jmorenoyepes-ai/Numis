@@ -52,10 +52,16 @@ body {
   padding: 0;
   background-color: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family:
+    var(--font-sans),
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 200ms ease, color 200ms ease;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
 }
 
 a {
@@ -353,8 +359,7 @@ a {
   position: relative;
   min-height: 100vh;
   background:
-    radial-gradient(960px 420px at 8% -4%, var(--primary-soft), transparent 62%),
-    var(--bg);
+    radial-gradient(960px 420px at 8% -4%, var(--primary-soft), transparent 62%), var(--bg);
 }
 
 .container {
@@ -393,7 +398,9 @@ a {
 }
 
 .card-interactive {
-  transition: border-color 160ms ease, transform 160ms ease;
+  transition:
+    border-color 160ms ease,
+    transform 160ms ease;
 }
 
 .card-interactive:hover {
@@ -471,7 +478,9 @@ a {
   font-size: 14px;
   font-family: inherit;
   outline: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 
 .input:focus {
@@ -543,7 +552,7 @@ a {
   display: grid;
   grid-template-columns: 1.25fr 0.75fr;
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .triptych-grid {
@@ -596,5 +605,153 @@ a {
   .stats-3,
   .stats-4 {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ── Parte D · pulido web (dic 2026) ─────────────────────────── */
+
+/* Leyenda de gráficas: el color nunca va solo, siempre con texto */
+.chart-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.chart-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+/* Rejilla de funciones de la página de inicio */
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.feature-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* Cinta de llamado a la acción */
+.cta-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 28px 32px;
+  border-radius: 24px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.cta-band .btn-light {
+  background: var(--surface);
+  color: var(--ink);
+}
+.cta-band .btn-outline-light {
+  background: transparent;
+  color: var(--on-primary);
+  border-color: color-mix(in srgb, var(--on-primary) 45%, transparent);
+}
+
+/* Barra del panel: el menú fijo en escritorio */
+@media (min-width: 961px) {
+  .workspace-rail {
+    position: sticky;
+    top: 24px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  /* En celular el menú del panel es una fila de pestañas que se desliza */
+  .rail-nav {
+    display: flex !important;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -18px;
+    padding: 0 18px 2px;
+    scroll-snap-type: x proximity;
+  }
+  .rail-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .rail-nav > .btn {
+    width: auto !important;
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  .rail-nav > .btn-ghost {
+    background: var(--surface-2);
+  }
+  .rail-tools {
+    display: flex !important;
+    flex-wrap: wrap;
+  }
+  .rail-tools > .btn {
+    width: auto !important;
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .nav-sticky {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .nav-sticky nav {
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+  }
+  .nav-sticky .btn {
+    padding: 8px 11px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .hide-sm {
+    display: none !important;
+  }
+  .feature-grid {
+    grid-template-columns: 1fr;
+  }
+  .cta-band {
+    padding: 22px 20px;
+  }
+  /* Los KPI quedan de a dos y el número se ajusta al ancho */
+  .stats-4 {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px;
+  }
+  .stats-4 > .card {
+    padding: 14px;
+  }
+  .kpi-value {
+    font-size: clamp(16px, 4.6vw, 22px) !important;
+  }
+  .panel-divider {
+    display: none;
   }
 }

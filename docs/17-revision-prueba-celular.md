@@ -9,26 +9,26 @@ Lista de ajustes que salió de probar la app en Android al terminar la Fase 5. C
 
 | # | Punto | Fase | Rol | Estado |
 |---|---|---|---|---|
-| 1 | Teclado numérico propio en todos los montos | 1 | D | Por hacer (D) · regla en RF-TX-04 |
-| 2 | Formularios con teclado del sistema: la vista sube y se puede desplazar | 1 | D | Por hacer (D) |
-| 3 | Hojas y modales con fondo transparente | 0–1 | D | Por hacer (D) |
-| 4 | Títulos que se salen del contenedor | 6 (pulido) | D | Por hacer (D), ya: es de pantallas existentes |
-| 5 | Desplazamiento y márgenes inferiores en todas las pantallas | 1 | D | Por hacer (D) |
+| 1 | Teclado numérico propio en todos los montos | 1 | D | **Hecho (D)**: `AmountField` en presupuestos, metas, recurrentes, bolsillos, favoritos y onboarding |
+| 2 | Formularios con teclado del sistema: la vista sube y se puede desplazar | 1 | D | **Hecho (D)**: `KeyboardAvoidingView` en formularios y `Sheet` |
+| 3 | Hojas y modales con fondo transparente | 0–1 | D | **Hecho (D)**: `Sheet` opaco con velo |
+| 4 | Títulos que se salen del contenedor | 6 (pulido) | D | **Hecho (D)**: `numberOfLines` en encabezados y filas; montos con `adjustsFontSizeToFit` |
+| 5 | Desplazamiento y márgenes inferiores en todas las pantallas | 1 | D | **Hecho (D)** |
 | 6 | Detalle de movimiento vuelve a Inicio | 1 | L + D | **Hecho (L)**: `backBehavior="history"`. D: verificar |
-| 7 | Más íconos de gastos, ingresos y servicios | 1 | D | Por hacer (D) |
-| 8 | Editar y eliminar bolsillos | 1 | L + D | **Lógica hecha (L)** · RF-POCKET-08. D: botón Eliminar |
-| 9 | Modo bolsillo: diseño y precios que no se ven | 4 | L + D | **Lógica hecha (L)**: precio de favoritos. D: rediseño |
-| 10 | Categoría "Otros" siempre y editable | 1 | L + D | **Hecho (L)** · RF-CAT-05. D: permitir renombrarla |
+| 7 | Más íconos de gastos, ingresos y servicios | 1 | D | **Hecho (D)**: íconos genéricos de hogar, transporte y plata en `CategoryIcon` (sin logos de marcas) |
+| 8 | Editar y eliminar bolsillos | 1 | L + D | **Hecho (D)**: Eliminar o Archivar según `canDelete` |
+| 9 | Modo bolsillo: diseño y precios que no se ven | 4 | L + D | **Hecho (D)**: favoritos con su precio |
+| 10 | Categoría "Otros" siempre y editable | 1 | L + D | **Hecho (D)**: nota en el onboarding |
 | 11 | En Ingreso no salen favoritos de gasto | 4 | L | **Hecho (L)** |
-| 12 | Editar nombre y monto de recurrentes | 5 | D | Lógica ya existía. Por hacer (D) |
-| 13 | Recurrentes: indicar si es gasto o ingreso | 5 | D | Por hacer (D) |
-| 14 | Umbral de gastos hormiga configurable | 5 | D | Lógica ya existía. Por hacer (D) |
+| 12 | Editar nombre y monto de recurrentes | 5 | D | **Hecho (D)** |
+| 13 | Recurrentes: indicar si es gasto o ingreso | 5 | D | **Hecho (D)**: chip Gasto/Ingreso |
+| 14 | Umbral de gastos hormiga configurable | 5 | D | **Hecho (D)**: en Ajustes › Presupuestos |
 | 15 | Redondeo automático "no funciona" | 5 | L | **Hecho (L)**: ver abajo |
-| 16 | Metas: no aportar más de lo que hay ni pasarse del objetivo | 3 | L + D | **Lógica hecha (L)** · RF-GOAL-08. D: avisos |
-| 17 | Selector de fecha con atajos y mini calendario en toda la app | 1 y 3 | D | Por hacer (D) · RF-TX-09 |
-| 18 | Foto de perfil | 1 | L + D | **Lógica hecha (L)**: `useProfilePhoto()`, en la APK nueva. D: conectar el avatar |
-| 19 | Ojito de privacidad global | 4 | D | Lógica ya existía. Por hacer (D) · RF-SET-04 |
-| 20 | Notificaciones que nunca llegan | 3–5 | L + D | **Hecho (L)**. D: un arreglo en Ajustes › Notificaciones |
+| 16 | Metas: no aportar más de lo que hay ni pasarse del objetivo | 3 | L + D | **Hecho (D)**: `useGoalRoom` en el detalle de la meta |
+| 17 | Selector de fecha con atajos y mini calendario en toda la app | 1 y 3 | D | **Hecho (D)**: `DateField` en movimientos, recurrentes, metas y exportar; atajos en el registro rápido |
+| 18 | Foto de perfil | 1 | L + D | **Hecho (D)**: avatar en Perfil e Inicio |
+| 19 | Ojito de privacidad global | 4 | D | **Hecho (D)**: `hideAmounts` global |
+| 20 | Notificaciones que nunca llegan | 3–5 | L + D | **Hecho (D)**: interruptores guardados y `requestNotificationPermission()` |
 | 21 | Exportar datos | **6** | L + D | **Agendado en Fase 6** |
 | 22 | Widget de registro rápido | 4 | L | **Hecho (L)**, en la APK nueva |
 

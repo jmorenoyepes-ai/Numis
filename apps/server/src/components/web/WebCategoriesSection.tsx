@@ -41,7 +41,15 @@ export function WebCategoriesSection({ data, categories }: Props) {
 
   return (
     <div className="card anim-fade-up" style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 12,
+          flexWrap: 'wrap',
+        }}
+      >
         <h2 className="font-display" style={{ margin: 0, fontSize: 22 }}>
           Categorías
         </h2>
@@ -72,62 +80,70 @@ export function WebCategoriesSection({ data, categories }: Props) {
             gap: 10,
           }}
         >
-        <div style={{ fontWeight: 700, fontSize: 14 }}>
-          {editingId ? 'Editar categoría' : 'Nueva categoría'}
-        </div>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
-            gap: 10,
-          }}
-        >
-          <input
-            className="input"
-            placeholder="Nombre (ej. Transporte)"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <select
-            className="input"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as 'expense' | 'income')}
+          <div style={{ fontWeight: 600, fontSize: 14 }}>
+            {editingId ? 'Editar categoría' : 'Nueva categoría'}
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: 10,
+            }}
           >
-            <option value="expense">Gasto</option>
-            <option value="income">Ingreso</option>
-          </select>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Color:</span>
-            {COLOR_SWATCHES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setColor(c)}
-                aria-label={`Color categoría ${c}`}
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 11,
-                  background: c,
-                  border: color === c ? '2px solid var(--ink)' : '2px solid transparent',
-                  cursor: 'pointer',
-                }}
-              />
-            ))}
+            <input
+              className="input"
+              placeholder="Nombre (ej. Transporte)"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <select
+              className="input"
+              value={kind}
+              onChange={(e) => setKind(e.target.value as 'expense' | 'income')}
+            >
+              <option value="expense">Gasto</option>
+              <option value="income">Ingreso</option>
+            </select>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {editingId ? (
-              <button type="button" onClick={resetForm} className="btn btn-secondary">
-                Cancelar
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>Color:</span>
+              {COLOR_SWATCHES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setColor(c)}
+                  aria-label={`Color categoría ${c}`}
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    background: c,
+                    border: color === c ? '2px solid var(--ink)' : '2px solid transparent',
+                    cursor: 'pointer',
+                  }}
+                />
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {editingId ? (
+                <button type="button" onClick={resetForm} className="btn btn-secondary">
+                  Cancelar
+                </button>
+              ) : null}
+              <button type="submit" className="btn btn-primary">
+                {editingId ? 'Guardar cambios' : 'Crear categoría'}
               </button>
-            ) : null}
-            <button type="submit" className="btn btn-primary">
-              {editingId ? 'Guardar cambios' : 'Crear categoría'}
-            </button>
+            </div>
           </div>
-        </div>
         </form>
       ) : null}
 
@@ -152,7 +168,7 @@ export function WebCategoriesSection({ data, categories }: Props) {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ fontWeight: 700 }}>{c.name}</div>
+                <div style={{ fontWeight: 600 }}>{c.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
                   {c.kind === 'income' ? 'Ingreso' : 'Gasto'}
                   {c.archived_at ? ' · Archivada' : ''}
