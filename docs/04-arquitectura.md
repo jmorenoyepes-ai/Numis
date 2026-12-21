@@ -174,7 +174,7 @@ Es una "Expo Go propia": trae los módulos nativos de Numis (acciones rápidas, 
 - Proyecto `numis` en la cuenta Hobby de jmorenoyepes, importado desde GitHub. Dirección: **https://numis-drab.vercel.app** (API en `/api/v1`). **Root Directory** `apps/server`, preset Next.js. Cada push a `main` despliega solo; cada PR tiene su vista previa.
 - Variables (Production y Preview):
   - `ENABLE_EXPERIMENTAL_COREPACK=1` para que Vercel use el pnpm 9.15.9 de `packageManager` (con el lockfile 9.0 podría escoger pnpm 10, y `engine-strict` lo rechaza).
-  - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`: hasta la v1.0 las de **numis-dev**; al publicar la v1.0 se cambian por las de **numis-prod** (y antes se ejecutan todas las migraciones en prod).
+  - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`: las del proyecto de Supabase `numis-dev`, que **desde la v1.0 es también producción** (el plan gratis no permitía un segundo proyecto). Antes del lanzamiento se borró por completo y se rehízo con todas las migraciones.
   - Las claves las escribe solo la persona dueña de la cuenta en el panel de Vercel; nunca van en el repo ni en el chat.
 - Node: Vercel toma `engines.node` (26.x) del `package.json`.
 - Comprobar: `https://numis-drab.vercel.app/api/v1/health` responde `{ "ok": true }`.

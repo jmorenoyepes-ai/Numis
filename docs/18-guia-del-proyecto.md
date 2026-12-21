@@ -87,7 +87,7 @@ El reparto completo está en [12-reparto-de-trabajo](12-reparto-de-trabajo.md).
 | **RLS** (Row Level Security) | Cada usuario solo puede tocar sus propias filas, aunque alguien saltara la API. |
 | **Funciones SQL** (`sync_push`, `sync_pull`) | Reglas de sincronización dentro de la base. |
 | **Storage** (bucket `avatars`) | Fotos de perfil, privadas. |
-| Proyectos **numis-dev** y **numis-prod** | Desarrollo y producción separados. Todo lo de prueba se hace en `dev`. |
+| Proyecto **numis-dev** | Es la base de **producción** desde la v1.0: el plan gratis no dejó crear un segundo proyecto. Se borró por completo y se rehízo con todas las migraciones el 21 dic. Las pruebas automáticas usan PGlite y no la tocan. |
 
 ### Código compartido (`packages/shared`)
 
@@ -319,27 +319,17 @@ pnpm --filter @numis/mobile start:dev-client   # Metro para la APK de desarrollo
 
 ---
 
-## 11. Qué falta: lanzamiento de la v1.0
+## 11. Lanzamiento de la v1.0 (21 dic)
 
-Todo el trabajo de L y D está fusionado (hasta #59). Lo que queda es configurar y compilar, en este orden.
+Todo el trabajo de L y D está fusionado (hasta #60). Como el plan gratis de Supabase no permitía otro proyecto, **`numis-dev` pasó a ser producción**:
 
-**Importante:** la APK de desarrollo lee `apps/mobile/.env.local` a través de Metro, pero la APK normal se compila en los servidores de Expo, que no reciben ese archivo. Sin las variables de EAS (paso 2) la app se cierra al abrir.
+1. **Base limpia.** En una sola transacción se borraron todas las tablas, funciones, la secuencia y las cuentas, y se corrieron de nuevo las migraciones en orden. Queda igual a un proyecto nuevo: 11 tablas con RLS, 0 cuentas, 0 filas.
+2. **Permisos mínimos.** La revisión encontró que Supabase deja `TRUNCATE`, `TRIGGER` y `REFERENCES` a `anon` y `authenticated`. `TRUNCATE` no respeta RLS. La migración `20261221100000_permisos_minimos.sql` los quita: `anon` sin acceso y `authenticated` solo `select`/`insert`/`update`.
+3. **Vercel** no cambió: ya apuntaba a este proyecto. La API responde `version: "1.0.0"`.
+4. **Variables de EAS** (`production` y `preview`): `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Son públicas (van dentro de la app). Sin ellas la APK normal se cierra al abrir, porque `.env.local` no se sube a EAS.
+5. **APK normal:** `eas build -p android --profile production`. EAS la firma con la llave que guarda y sube solo el número de versión.
+6. **Descarga:** la APK está en el GitHub Release `v1.0.0` y `APP_DOWNLOAD_URL` en Vercel apunta a ella. Así el QR "Descargar app" de la web la baja.
 
-1. **Ensayo contra numis-dev (recomendado).**
-   - Crear las variables del entorno `preview` de EAS con los mismos valores de `.env.local`: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (visibilidad "Plain text"; son públicas).
-   - Compilar con `eas build -p android --profile preview` e instalarla.
-   - Probar: registro, movimientos sin internet, sincronización, asistente, conectar banco, Vincular dispositivo (cámara) y widget.
-2. **Base limpia `numis-prod`.**
-   - Crear el proyecto en Supabase y correr en el SQL Editor, en orden, las 6 migraciones de `apps/server/supabase/migrations/`.
-   - En Authentication, copiar los ajustes de numis-dev: "Confirm email" apagado y las plantillas/SMTP de correo si se cambiaron.
-3. **Vercel a prod.** En Production, cambiar `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY` por las de numis-prod. Las de SMTP y `CRON_SECRET` se quedan. Volver a desplegar y revisar `/api/v1/health` (`version: "1.0.0"`).
-4. **Variables de EAS `production`.** Las mismas 3 de `EXPO_PUBLIC_*`, con los valores de numis-prod. La API sigue siendo la URL de Vercel.
-5. **APK normal.**
-   - Compilar con `eas build -p android --profile production`. EAS firma con la llave que guarda y sube solo el número de versión.
-   - Instalarla y repetir las pruebas del paso 1 con una cuenta real nueva.
-6. **Publicar.**
-   - Subir la APK a un GitHub Release `v1.0.0`.
-   - Poner en Vercel `APP_DOWNLOAD_URL` con el enlace de descarga del archivo y volver a desplegar. Desde ahí, el QR "Descargar app" baja la APK.
-7. **Cierre.** Versión final de esta guía y borrar la rama vieja `feat/fase-7-web-diseno-d` (rediseño reemplazado por #54, #57 y #58).
+**Para las próximas versiones:** subir `version` en `apps/mobile/app.json`, compilar con el mismo perfil, crear el Release `vX.Y.Z` y cambiar `APP_DOWNLOAD_URL`. Las migraciones nuevas se corren en este mismo proyecto. Es producción: nada de datos de prueba. Para probar, crear una cuenta y borrarla desde la app.
 
 Opcional, después de la v1.0: pruebas E2E con Maestro y de componentes con RNTL (docs/14), y presupuestos y recurrentes en `GET /web/data` para que el chat de la web responda igual que el del celular.

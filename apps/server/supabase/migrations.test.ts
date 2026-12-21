@@ -379,3 +379,25 @@ describe('inicio con QR (HU-93)', () => {
     await asUser(null);
   });
 });
+
+describe('permisos mínimos (RNF-08)', () => {
+  const grants = async (role: string) =>
+    (
+      await db.query<{ privilege_type: string }>(
+        `select distinct privilege_type from information_schema.role_table_grants
+         where table_schema = 'public' and grantee = $1 order by 1`,
+        [role],
+      )
+    ).rows.map((r) => r.privilege_type);
+
+  it('anon no tiene ningún permiso y authenticated solo lee, crea y edita', async () => {
+    expect(await grants('anon')).toEqual([]);
+    expect(await grants('authenticated')).toEqual(['INSERT', 'SELECT', 'UPDATE']);
+  });
+
+  it('las tablas que se creen después tampoco le dan TRUNCATE a nadie de la API', async () => {
+    await db.exec('create table public.tabla_nueva (id int)');
+    expect(await grants('anon')).toEqual([]);
+    expect(await grants('authenticated')).toEqual(['INSERT', 'SELECT', 'UPDATE']);
+  });
+});

@@ -20,3 +20,6 @@ create table if not exists storage.buckets (
   file_size_limit bigint,
   allowed_mime_types text[]
 );
+
+-- Lo que Supabase concede por defecto en "public" a los roles de la API (visto en numis-dev).
+alter default privileges in schema public grant references, trigger, truncate on tables to anon, authenticated;
