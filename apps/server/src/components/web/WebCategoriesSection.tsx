@@ -86,7 +86,7 @@ export function WebCategoriesSection({ data, categories }: Props) {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(170px, 100%), 1fr))',
               gap: 10,
             }}
           >
@@ -150,7 +150,7 @@ export function WebCategoriesSection({ data, categories }: Props) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
           gap: 12,
         }}
       >
@@ -162,13 +162,21 @@ export function WebCategoriesSection({ data, categories }: Props) {
               borderRadius: 16,
               padding: 14,
               display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1fr)',
               gap: 8,
               opacity: c.archived_at ? 0.6 : 1,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontWeight: 600 }}>{c.name}</div>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{c.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
                   {c.kind === 'income' ? 'Ingreso' : 'Gasto'}
                   {c.archived_at ? ' · Archivada' : ''}

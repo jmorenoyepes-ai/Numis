@@ -39,7 +39,13 @@ export function AmountText({
       variant={variant}
       color={color}
       tabularNums
-      accessibilityLabel={accessibilityLabel ?? (hidden ? `${spokenType} oculto` : `${spokenType} ${display}`)}
+      // break-ui: "−$ 999.999.999.999" en una línea, encogiéndose antes que partirse o salirse.
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.5}
+      accessibilityLabel={
+        accessibilityLabel ?? (hidden ? `${spokenType} oculto` : `${spokenType} ${display}`)
+      }
       style={style}
     >
       {display}

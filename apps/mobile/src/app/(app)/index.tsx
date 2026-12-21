@@ -115,35 +115,35 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.headerActions}>
-          {/* Pregúntale a Numis (HU-90): free, offline assistant. */}
-          <Pressable
-            onPress={() => router.push('/(app)/asistente' as never)}
-            accessibilityRole="button"
-            accessibilityLabel="Pregúntale a Numis"
-          >
-            <GlassSurface borderRadius={22} interactive style={styles.avatar}>
-              <ChatCircleDots size={20} weight="duotone" color={colors.primary} />
-            </GlassSurface>
-          </Pressable>
-          <Pressable
-            onPress={() => router.push('/(app)/ajustes' as never)}
-            accessibilityRole="button"
-            accessibilityLabel={es.settings.title}
-          >
-            <GlassSurface borderRadius={22} interactive style={styles.avatar}>
-              {photoUri ? (
-                <Image
-                  source={{ uri: photoUri }}
-                  style={{ width: 42, height: 42, borderRadius: 21 }}
-                  contentFit="cover"
-                />
-              ) : (
-                <Text variant="label" color="primary">
-                  {initialsOf(profile?.display_name)}
-                </Text>
-              )}
-            </GlassSurface>
-          </Pressable>
+            {/* Pregúntale a Numis (HU-90): free, offline assistant. */}
+            <Pressable
+              onPress={() => router.push('/(app)/asistente' as never)}
+              accessibilityRole="button"
+              accessibilityLabel="Pregúntale a Numis"
+            >
+              <GlassSurface borderRadius={22} interactive style={styles.avatar}>
+                <ChatCircleDots size={20} weight="duotone" color={colors.primary} />
+              </GlassSurface>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/(app)/ajustes' as never)}
+              accessibilityRole="button"
+              accessibilityLabel={es.settings.title}
+            >
+              <GlassSurface borderRadius={22} interactive style={styles.avatar}>
+                {photoUri ? (
+                  <Image
+                    source={{ uri: photoUri }}
+                    style={{ width: 42, height: 42, borderRadius: 21 }}
+                    contentFit="cover"
+                  />
+                ) : (
+                  <Text variant="label" color="primary">
+                    {initialsOf(profile?.display_name)}
+                  </Text>
+                )}
+              </GlassSurface>
+            </Pressable>
           </View>
         </View>
 
@@ -197,7 +197,14 @@ export default function HomeScreen() {
                   <Text variant="caption" color="warning">
                     Tus metas y pagos del mes piden
                   </Text>
-                  <Text variant="title" tabularNums color="warning">
+                  <Text
+                    variant="title"
+                    tabularNums
+                    color="warning"
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.5}
+                  >
                     {hidden ? '$ ••••••' : formatCOP(shortfallAmount)}
                   </Text>
                   <Text variant="caption" color="inkMuted">
@@ -209,12 +216,26 @@ export default function HomeScreen() {
                   <Text variant="caption" color="danger">
                     Hoy ya te pasaste
                   </Text>
-                  <Text variant="title" tabularNums color="danger">
+                  <Text
+                    variant="title"
+                    tabularNums
+                    color="danger"
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.5}
+                  >
                     {hidden ? '$ ••••••' : formatCOP(overspentAmount)}
                   </Text>
                 </>
               ) : (
-                <Text variant="title" tabularNums color="ink">
+                <Text
+                  variant="title"
+                  tabularNums
+                  color="ink"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.5}
+                >
                   {hidden ? '$ ••••••' : formatCOP(availableAmount)}
                 </Text>
               )}
@@ -321,11 +342,22 @@ export default function HomeScreen() {
                   >
                     <View style={[styles.pocketHeader, { gap: 6 }]}>
                       <Wallet size={14} weight="duotone" color={colors.primary} />
-                      <Text variant="caption" color="inkMuted">
+                      <Text
+                        variant="caption"
+                        color="inkMuted"
+                        numberOfLines={1}
+                        style={styles.flexShrink}
+                      >
                         {p.name}
                       </Text>
                     </View>
-                    <Text variant="subtitle" tabularNums>
+                    <Text
+                      variant="subtitle"
+                      tabularNums
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.5}
+                    >
                       {hidden ? '••••' : formatCOP(p.balance)}
                     </Text>
                   </Pressable>
@@ -516,6 +548,7 @@ const styles = StyleSheet.create({
   },
   pocketWallet: {
     minWidth: 140,
+    maxWidth: 200,
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderWidth: 1,
@@ -525,4 +558,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  flexShrink: { flexShrink: 1 },
 });

@@ -188,7 +188,7 @@ export default function VoiceEntryScreen() {
               {phase.outcome.message}
             </Text>
             {phase.outcome.draft.note ? (
-              <Text variant="body" color="inkMuted">
+              <Text variant="body" color="inkMuted" numberOfLines={3}>
                 {phase.outcome.draft.note}
               </Text>
             ) : null}

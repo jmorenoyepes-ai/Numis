@@ -1,9 +1,19 @@
-import { buildReport, comparePeriods, reportLoadRange, type CategorySlice, type Period, type PeriodComparison, type Report } from '@numis/shared';
+import {
+  buildReport,
+  comparePeriods,
+  reportLoadRange,
+  type CategorySlice,
+  type Period,
+  type PeriodComparison,
+  type Report,
+} from '@numis/shared';
 import { nowIsoUtc } from '@/lib/clock';
 import { categoriesRepo, transactionsRepo, type CategoryRow, type RepoContext } from '@/repos';
 
 /** A donut slice with what the legend shows. `category` null = "Sin categoría". */
-export type CategorySliceView = CategorySlice & { category: Pick<CategoryRow, 'id' | 'name' | 'icon' | 'color'> | null };
+export type CategorySliceView = CategorySlice & {
+  category: Pick<CategoryRow, 'id' | 'name' | 'icon' | 'color'> | null;
+};
 
 export interface ReportView extends Omit<Report, 'byCategory'> {
   byCategory: CategorySliceView[];
@@ -19,7 +29,11 @@ export interface ReportRequest {
   pocketId?: string;
 }
 
-const PREVIOUS: Record<Period, string> = { day: 'ayer', week: 'la semana pasada', month: 'el mes pasado' };
+const PREVIOUS: Record<Period, string> = {
+  day: 'ayer',
+  week: 'la semana pasada',
+  month: 'el mes pasado',
+};
 const SAME_STRETCH: Record<Period, string> = {
   day: 'ayer',
   week: 'a esta altura de la semana pasada',
@@ -32,6 +46,8 @@ export function comparisonText(period: Period, comparison: PeriodComparison): st
   if (change === null) return null;
   const against = comparison.partial ? SAME_STRETCH[period] : PREVIOUS[period];
   if (change === 0) return `Gastaste lo mismo que ${against}`;
+  // break-ui: con un periodo anterior casi vacío salía "830619960 %"; desde 1.000 % se dice en palabras.
+  if (change >= 1000) return `Gastaste más de 10 veces lo que gastaste ${against}`;
   return `Gastaste ${Math.abs(change)} % ${change > 0 ? 'más' : 'menos'} que ${against}`;
 }
 
@@ -43,11 +59,21 @@ export function reportFor(ctx: RepoContext, request: ReportRequest, today: Date)
   const report = buildReport(movements, options);
   const comparison = comparePeriods(movements, options);
 
-  const categories = new Map(categoriesRepo.list(ctx, { includeArchived: true }).map((c) => [c.id, c]));
+  const categories = new Map(
+    categoriesRepo.list(ctx, { includeArchived: true }).map((c) => [c.id, c]),
+  );
   const byCategory = report.byCategory.map((slice): CategorySliceView => {
     const c = slice.categoryId === null ? undefined : categories.get(slice.categoryId);
-    return { ...slice, category: c ? { id: c.id, name: c.name, icon: c.icon, color: c.color } : null };
+    return {
+      ...slice,
+      category: c ? { id: c.id, name: c.name, icon: c.icon, color: c.color } : null,
+    };
   });
 
-  return { ...report, byCategory, comparison, comparisonText: comparisonText(request.period, comparison) };
+  return {
+    ...report,
+    byCategory,
+    comparison,
+    comparisonText: comparisonText(request.period, comparison),
+  };
 }

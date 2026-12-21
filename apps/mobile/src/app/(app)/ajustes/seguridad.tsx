@@ -10,16 +10,7 @@ import { usePrivacySettings } from '@/features/pocketMode/hooks';
 import { es } from '@/i18n/es';
 import type { RelockAfter } from '@/repos/deviceSettings';
 import { useTheme } from '@/theme';
-import {
-  Button,
-  Card,
-  Chip,
-  ListRow,
-  ScreenHeader,
-  Sheet,
-  TerracotaBackdrop,
-  Text,
-} from '@/ui';
+import { Button, Card, Chip, ListRow, ScreenHeader, Sheet, TerracotaBackdrop, Text } from '@/ui';
 
 export default function SecuritySettingsScreen() {
   const { colors, spacing } = useTheme();
@@ -71,8 +62,10 @@ export default function SecuritySettingsScreen() {
 
         {profile ? (
           <Card style={{ gap: 4 }}>
-            <Text variant="heading">{profile.display_name}</Text>
-            <Text variant="caption" color="inkMuted">
+            <Text variant="heading" numberOfLines={2}>
+              {profile.display_name}
+            </Text>
+            <Text variant="caption" color="inkMuted" numberOfLines={1}>
               @{profile.username}
             </Text>
           </Card>

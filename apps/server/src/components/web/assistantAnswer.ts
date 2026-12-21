@@ -56,13 +56,30 @@ export interface AnswerOptions {
   hideAmounts?: boolean;
 }
 
-const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MONTHS_SHORT = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
 const shortDate = (iso: string) => {
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
   return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()] ?? ''}`;
 };
 
-const PREVIOUS: Record<Period, string> = { day: 'ayer', week: 'la semana pasada', month: 'el mes pasado' };
+const PREVIOUS: Record<Period, string> = {
+  day: 'ayer',
+  week: 'la semana pasada',
+  month: 'el mes pasado',
+};
 const SAME_STRETCH: Record<Period, string> = {
   day: 'ayer',
   week: 'a esta altura de la semana pasada',
@@ -74,6 +91,8 @@ function comparisonText(period: Period, comparison: PeriodComparison): string | 
   if (change === null) return null;
   const against = comparison.partial ? SAME_STRETCH[period] : PREVIOUS[period];
   if (change === 0) return `Gastaste lo mismo que ${against}`;
+  // break-ui: con un periodo anterior casi vacío salía "830619960 %"; desde 1.000 % se dice en palabras.
+  if (change >= 1000) return `Gastaste más de 10 veces lo que gastaste ${against}`;
   return `Gastaste ${Math.abs(change)} % ${change > 0 ? 'más' : 'menos'} que ${against}`;
 }
 
@@ -158,7 +177,10 @@ export function answerQuestion(
           ]);
         return reply(
           `${upper(intent.when.label)} llevas ${money(slice.amount)} en ${name}: el ${slice.percent} % de lo que gastaste.`,
-          [`¿Cuánto gasté en ${name.toLowerCase()} el mes pasado?`, '¿Gasté más que el mes pasado?'],
+          [
+            `¿Cuánto gasté en ${name.toLowerCase()} el mes pasado?`,
+            '¿Gasté más que el mes pasado?',
+          ],
         );
       }
       if (report.expense === 0)
@@ -248,7 +270,8 @@ export function answerQuestion(
       const shown = goals.filter(
         (g) => g.status !== 'archived' && (intent.goalId === null || g.id === intent.goalId),
       );
-      if (shown.length === 0) return reply('Todavía no tienes metas. Crea una en la pestaña Metas.');
+      if (shown.length === 0)
+        return reply('Todavía no tienes metas. Crea una en la pestaña Metas.');
       const lines = shown.map((g) => {
         const base = `• ${g.name}: ${money(g.saved)} de ${money(g.target_amount)} (${Math.round(g.progress * 100)} %)`;
         if (g.status === 'completed') return `${base}. ¡Cumplida! 🎉`;

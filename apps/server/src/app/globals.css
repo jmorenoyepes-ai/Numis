@@ -390,6 +390,7 @@ a {
 
 /* Surfaces & Cards (docs/10: radius 20px, minimal shadows) */
 .card {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -531,26 +532,40 @@ a {
 
 .workspace-shell {
   display: grid;
-  grid-template-columns: 248px 1fr;
+  grid-template-columns: 248px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
 
+/* break-ui: montos enormes ($ 999.999.999.999) y nombres de 40 letras nunca se salen de su tarjeta.
+   El monto se encoge según el ancho de su tarjeta (.fit-host) y su largo (--len), en una sola línea. */
+.fit-host {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.fit-amount {
+  display: block;
+  white-space: nowrap;
+  line-height: 1.15;
+  font-size: min(var(--fs, 24px), calc(185cqi / var(--len, 10)));
+}
+
 .stats-3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
 
 .stats-4 {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
 .charts-2 {
   display: grid;
-  grid-template-columns: 1.25fr 0.75fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
   gap: 18px;
   align-items: stretch;
 }
@@ -574,7 +589,7 @@ a {
 
 @media (max-width: 1080px) {
   .triptych-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .triptych-center {
     order: -1;
@@ -586,7 +601,7 @@ a {
   .auth-split,
   .workspace-shell,
   .charts-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .bento-span-7,
   .bento-span-5 {
@@ -594,7 +609,7 @@ a {
   }
   .stats-3,
   .stats-4 {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -604,7 +619,7 @@ a {
   }
   .stats-3,
   .stats-4 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -679,7 +694,7 @@ a {
 
 @media (max-width: 1080px) {
   .feature-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -735,21 +750,21 @@ a {
     display: none !important;
   }
   .feature-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .cta-band {
     padding: 22px 20px;
   }
   /* Los KPI quedan de a dos y el número se ajusta al ancho */
   .stats-4 {
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px;
   }
   .stats-4 > .card {
     padding: 14px;
   }
   .kpi-value {
-    font-size: clamp(16px, 4.6vw, 22px) !important;
+    --fs: 22px;
   }
   .panel-divider {
     display: none;

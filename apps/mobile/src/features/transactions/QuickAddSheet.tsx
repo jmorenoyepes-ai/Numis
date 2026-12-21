@@ -1,15 +1,16 @@
 import { formatCOP } from '@numis/shared';
 import * as Haptics from 'expo-haptics';
-import { Backspace, CaretDown, Check, Microphone, PencilSimple, Star, X } from 'phosphor-react-native';
-import React, { useState } from 'react';
 import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+  Backspace,
+  CaretDown,
+  Check,
+  Microphone,
+  PencilSimple,
+  Star,
+  X,
+} from 'phosphor-react-native';
+import React, { useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { useFavorites } from '@/features/favorites/hooks';
 import { useQuickAdd, useVoiceDraft } from '@/features/transactions/hooks';
@@ -57,7 +58,14 @@ export function QuickAddSheet({
 }: QuickAddSheetProps) {
   const { colors, isDark, radii, spacing, typography } = useTheme();
   const [kind, setKind] = useState<MovementKind>(initialType);
-  const { ready, pockets = [], categories = [], topCategories = [], last, save } = useQuickAdd(kind);
+  const {
+    ready,
+    pockets = [],
+    categories = [],
+    topCategories = [],
+    last,
+    save,
+  } = useQuickAdd(kind);
   const parseVoiceDraft = useVoiceDraft();
   const { favorites = [], register: registerFavorite } = useFavorites(kind);
 
@@ -137,7 +145,9 @@ export function QuickAddSheet({
       }
       onSaved(res.id, res.message, 'roundup' in res ? res.roundup : null);
     } catch (e) {
-      setError(friendlyErrorMessage(e instanceof Error ? e.message : undefined) ?? 'No se pudo guardar');
+      setError(
+        friendlyErrorMessage(e instanceof Error ? e.message : undefined) ?? 'No se pudo guardar',
+      );
     }
   };
 
@@ -246,7 +256,9 @@ export function QuickAddSheet({
                 </Text>
                 <Text variant="caption" color="ink">
                   {voicePreview.type === 'income' ? 'Ingreso' : 'Gasto'}
-                  {voicePreview.amount ? ` · ${formatCOP(voicePreview.amount)}` : ' · Falta el monto'}
+                  {voicePreview.amount
+                    ? ` · ${formatCOP(voicePreview.amount)}`
+                    : ' · Falta el monto'}
                   {voicePreview.note ? ` · ${voicePreview.note}` : ''}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: spacing.xs }}>
@@ -306,7 +318,7 @@ export function QuickAddSheet({
                 { backgroundColor: colors.surface2, borderRadius: radii.chip },
               ]}
             >
-              <Text variant="caption" color="ink">
+              <Text variant="caption" color="ink" numberOfLines={1} style={{ maxWidth: 140 }}>
                 {activePocket ? activePocket.name : es.quickAdd.pocketLabel}
               </Text>
               <CaretDown size={12} weight="bold" color={colors.inkMuted} />
@@ -361,7 +373,7 @@ export function QuickAddSheet({
                 [2, 'Hace 2 días'],
               ] as const
             ).map(([offset, label]) => (
-                <Chip
+              <Chip
                 key={offset}
                 label={label}
                 selected={!customDateIso && dayOffset === offset}
@@ -451,7 +463,7 @@ export function QuickAddSheet({
             style={[styles.noteTrigger, { gap: spacing.xs }]}
           >
             <PencilSimple size={14} color={colors.inkMuted} />
-            <Text variant="caption" color="inkMuted">
+            <Text variant="caption" color="inkMuted" numberOfLines={1} style={{ flexShrink: 1 }}>
               {note.trim() ? note : es.quickAdd.notePlaceholder}
             </Text>
           </Pressable>

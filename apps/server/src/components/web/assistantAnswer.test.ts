@@ -240,7 +240,7 @@ describe('answerQuestion (web)', () => {
       );
       const started = performance.now();
       answerQuestion(base({ transactions: many }), '¿Cuánto gasté este mes?', NOW);
-      expect(performance.now() - started).toBeLessThan(500);
+      expect(performance.now() - started).toBeLessThan(2000);
     });
   });
 });

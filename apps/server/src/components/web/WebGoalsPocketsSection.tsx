@@ -1,7 +1,10 @@
 'use client';
 
-import { formatCOP, goalStatus, type Goal, type Pocket } from '@numis/shared';
+import { formatCOP, goalStatus, MAX_AMOUNT, type Goal, type Pocket } from '@numis/shared';
 import React, { useState } from 'react';
+
+import { FitAmount } from './panel/FitAmount';
+import { parseAmountInput } from './panel/panelData';
 
 import type { NumisData } from './useNumisData';
 
@@ -80,8 +83,8 @@ export function WebGoalsPocketsSection({
 
   const handleSaveGoal = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetAmount = Number(goalTarget.replaceAll(/\D/g, ''));
-    if (!goalName.trim() || !targetAmount || targetAmount <= 0) return;
+    const targetAmount = parseAmountInput(goalTarget, MAX_AMOUNT);
+    if (!goalName.trim() || targetAmount === null) return;
     const ok = await data.saveGoal({
       id: editingGoalId,
       name: goalName.trim(),
@@ -95,8 +98,8 @@ export function WebGoalsPocketsSection({
 
   const handleGoalMove = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amount = Number(moveAmount.replaceAll(/\D/g, ''));
-    if (!moveGoalId || !selectedMovePocket || !amount || amount <= 0) return;
+    const amount = parseAmountInput(moveAmount, MAX_AMOUNT);
+    if (!moveGoalId || !selectedMovePocket || amount === null) return;
     const ok = await data.addMovement({
       type: moveKind,
       amount,
@@ -124,7 +127,11 @@ export function WebGoalsPocketsSection({
   const handleSavePocket = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pocketName.trim()) return;
-    const initial = Number(pocketInitial.replaceAll(/\D/g, '')) || 0;
+    // Vacío = saldo inicial 0; más de MAX_AMOUNT no se manda (el servidor lo rechazaría).
+    const initial = pocketInitial.replaceAll(/\D/g, '')
+      ? parseAmountInput(pocketInitial, MAX_AMOUNT)
+      : 0;
+    if (initial === null) return;
     const ok = await data.savePocket({
       id: editingPocketId,
       name: pocketName.trim(),
@@ -185,7 +192,7 @@ export function WebGoalsPocketsSection({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))',
                 gap: 10,
               }}
             >
@@ -258,6 +265,12 @@ export function WebGoalsPocketsSection({
         ) : null}
 
         <div style={{ display: 'grid', gap: 12 }}>
+          {goals.length === 0 ? (
+            <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>
+              Todavía no tienes metas. Crea una con &quot;+ Nueva meta&quot; y ve cuánto ahorrar
+              cada semana.
+            </div>
+          ) : null}
           {goals.map((goal) => {
             const saved = savedMap.get(goal.id) ?? 0;
             const status = goalStatus(
@@ -280,6 +293,7 @@ export function WebGoalsPocketsSection({
                   borderRadius: 16,
                   padding: 16,
                   display: 'grid',
+                  gridTemplateColumns: 'minmax(0, 1fr)',
                   gap: 10,
                   opacity: goal.archived_at ? 0.65 : 1,
                 }}
@@ -293,7 +307,7 @@ export function WebGoalsPocketsSection({
                     flexWrap: 'wrap',
                   }}
                 >
-                  <div>
+                  <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                     <span style={{ fontWeight: 600 }}>{goal.name}</span>
                     {goal.purpose ? (
                       <span style={{ fontSize: 12, color: 'var(--ink-muted)', marginLeft: 8 }}>
@@ -309,7 +323,9 @@ export function WebGoalsPocketsSection({
                       ? 'Archivada'
                       : status === 'completed'
                         ? 'Cumplida'
-                        : `${pct}%`}
+                        : saved > 0 && pct === 0
+                          ? '< 1%'
+                          : `${pct}%`}
                   </span>
                 </div>
 
@@ -495,7 +511,7 @@ export function WebGoalsPocketsSection({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(160px, 100%), 1fr))',
                 gap: 10,
               }}
             >
@@ -573,6 +589,12 @@ export function WebGoalsPocketsSection({
           </form>
         ) : null}
 
+        {pockets.length === 0 ? (
+          <div style={{ fontSize: 13, color: 'var(--ink-muted)' }}>
+            Todavía no tienes bolsillos. Crea uno (Nequi, efectivo, tu banco…) para empezar a
+            anotar.
+          </div>
+        ) : null}
         <div className="stats-3">
           {pockets.map((p) => {
             const bal = balances.get(p.id) ?? 0;
@@ -581,11 +603,12 @@ export function WebGoalsPocketsSection({
             return (
               <div
                 key={p.id}
-                className="card"
+                className="card fit-host"
                 style={{
                   borderColor: active ? 'var(--primary)' : 'var(--border)',
                   opacity: p.archived_at ? 0.65 : 1,
                   display: 'grid',
+                  gridTemplateColumns: 'minmax(0, 1fr)',
                   gap: 8,
                 }}
               >
@@ -610,7 +633,7 @@ export function WebGoalsPocketsSection({
                         fontSize: 11,
                       }}
                     >
-                      {p.bank_name} •••• {p.account_mask}
+                      {p.bank_name} {p.account_mask}
                     </span>
                   ) : p.archived_at ? (
                     <span style={{ fontSize: 11, color: 'var(--ink-muted)' }}>Archivado</span>
@@ -619,7 +642,10 @@ export function WebGoalsPocketsSection({
                 <button
                   type="button"
                   onClick={() => setPocketFilter(active ? undefined : p.id)}
+                  aria-pressed={active}
+                  title={active ? 'Quitar filtro' : `Ver solo ${p.name}`}
                   style={{
+                    minWidth: 0,
                     textAlign: 'left',
                     background: 'none',
                     border: 'none',
@@ -628,10 +654,15 @@ export function WebGoalsPocketsSection({
                     color: 'inherit',
                   }}
                 >
-                  <div style={{ fontWeight: 600, fontSize: 16 }}>{p.name}</div>
-                  <div className="font-display tabular-nums" style={{ fontSize: 22, marginTop: 4 }}>
-                    {mask(formatCOP(bal))}
+                  <div style={{ fontWeight: 600, fontSize: 16, overflowWrap: 'anywhere' }}>
+                    {p.name}
                   </div>
+                  <FitAmount
+                    text={mask(formatCOP(bal))}
+                    size={22}
+                    className="font-display"
+                    style={{ marginTop: 4 }}
+                  />
                 </button>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button

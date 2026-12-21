@@ -60,12 +60,9 @@ export function WebAssistantSection({
   const send = (q: string) => {
     const text = q.trim().slice(0, MAX_QUESTION);
     if (!text) return;
-    const answer = answerQuestion(
-      { transactions, categories, pockets, goals, prefs },
-      text,
-      now,
-      { hideAmounts: hidden },
-    );
+    const answer = answerQuestion({ transactions, categories, pockets, goals, prefs }, text, now, {
+      hideAmounts: hidden,
+    });
     setMessages((prev) => [
       ...prev,
       { id: nextId.current++, from: 'me', text },
