@@ -329,10 +329,11 @@ Todo el trabajo de L y D está fusionado (hasta #60). Como el plan gratis de Sup
 4. **Variables de EAS** (`production` y `preview`): `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Son públicas (van dentro de la app). Sin ellas la APK normal se cierra al abrir, porque `.env.local` no se sube a EAS.
 5. **APK normal:** `eas build -p android --profile production`. EAS la firma con la llave que guarda y sube solo el número de versión.
 6. **Descarga:** el QR "Descargar app" de la web abre `/app`, que redirige a `APP_DOWNLOAD_URL` (variable de Vercel, tipo Config).
-   - Por ahora apunta al archivo de la compilación en Expo (`https://expo.dev/artifacts/eas/…apk`).
-   - Los archivos de Expo del plan gratis no son permanentes. Por eso, cuando la APK esté subida al GitHub Release `v1.0.0` con el nombre `Numis.apk`, hay que cambiar la variable a `https://github.com/jmorenoyepes-ai/Numis/releases/latest/download/Numis.apk`, que sirve también para las versiones siguientes.
+   - Apunta a `https://github.com/jmorenoyepes-ai/Numis/releases/latest/download/Numis.apk`: la APK del último GitHub Release publicado (hoy `v1.0.0`). El repositorio es público, así que baja sin iniciar sesión.
+   - En las versiones siguientes basta publicar el Release nuevo con el archivo llamado `Numis.apk`; la variable no cambia.
+   - Para editar la variable, Vercel pide un código al correo de la cuenta (se puede borrar y volver a crear sin código).
    - Un cambio de variable solo aplica con un despliegue nuevo. El "Redeploy" manual de Vercel pide un código al correo de la cuenta; también sirve fusionar cualquier PR a `main`.
 
-**Para las próximas versiones:** subir `version` en `apps/mobile/app.json`, compilar con el mismo perfil, crear el Release `vX.Y.Z` y cambiar `APP_DOWNLOAD_URL`. Las migraciones nuevas se corren en este mismo proyecto. Es producción: nada de datos de prueba. Para probar, crear una cuenta y borrarla desde la app.
+**Para las próximas versiones:** subir `version` en `apps/mobile/app.json`, compilar con el mismo perfil, crear el Release `vX.Y.Z` con el archivo `Numis.apk` (el enlace de descarga no cambia). Las migraciones nuevas se corren en este mismo proyecto. Es producción: nada de datos de prueba. Para probar, crear una cuenta y borrarla desde la app.
 
 Opcional, después de la v1.0: pruebas E2E con Maestro y de componentes con RNTL (docs/14), y presupuestos y recurrentes en `GET /web/data` para que el chat de la web responda igual que el del celular.
